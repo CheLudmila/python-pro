@@ -1,0 +1,48 @@
+{% extends "catalog/base.html" %}
+{% block title %}Кошик{% endblock %}
+{% block content %}
+<h1>Кошик</h1>
+{% if request.session.last_book_order and user.is_authenticated %}
+  <p><a href="{% url 'catalog:order_detail' request.session.last_book_order %}">Останнє замовлення</a></p>
+{% endif %}
+{% if items %}
+  <ul class="list-group mb-3">
+    {% for item in items %}
+      <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+        <div>
+          {% if item.book %}
+            <a href="{% url 'catalog:book_detail' item.book.pk %}">{{ item.book.title }}</a>
+            × {{ item.quantity }} · {{ item.total }} грн
+          {% else %}
+            Книгу видалено з каталогу
+          {% endif %}
+          {% if not item.available %}<p class="text-danger mb-0">Недоступна в цій кількості</p>{% endif %}
+        </div>
+        <form method="post" action="{% url 'catalog:cart_remove' item.book_id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-danger btn-sm">Видалити</button>
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+  <p><strong>Разом {{ total }} грн</strong></p>
+  {% if can_checkout %}
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'catalog:checkout' %}" class="mb-3">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Створити замовлення</button>
+      </form>
+    {% else %}
+      <p><a href="{% url 'accounts:login' %}?next={% url 'catalog:cart' %}">Увійти для оформлення</a></p>
+    {% endif %}
+  {% endif %}
+  <form method="post" action="{% url 'catalog:cart_clear' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-secondary">Очистити кошик</button>
+  </form>
+{% else %}
+  <p>Кошик порожній.</p>
+{% endif %}
+<a class="d-inline-block mt-3" href="{% url 'catalog:book_list' %}">До каталогу</a>
+{% endblock %}

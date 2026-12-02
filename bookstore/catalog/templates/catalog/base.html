@@ -13,6 +13,7 @@
     <div class="container gap-2">
       <a class="navbar-brand" href="{% url 'catalog:book_list' %}">Книжковий магазин</a>
       <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:cart' %}">Кошик</a>
         {% if perms.catalog.add_book %}
           <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:book_create' %}">Додати книгу</a>
         {% endif %}
@@ -33,6 +34,9 @@
     </div>
   </nav>
   <main class="container py-4 py-md-5">
+    {% for message in messages %}
+      <div class="alert {% if message.level_tag == 'error' %}alert-danger{% else %}alert-info{% endif %}" role="status">{{ message }}</div>
+    {% endfor %}
     {% block content %}{% endblock %}
   </main>
 </body>
