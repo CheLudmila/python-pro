@@ -9,6 +9,14 @@
     <p>{{ book.author }}</p>
     <p><strong>{{ book.price }} грн</strong> · Залишок: {{ book.stock }}</p>
     {% if book.description %}{{ book.description|linebreaks }}{% endif %}
+    {% if book.stock %}
+      <form method="post" action="{% url 'catalog:cart_add' book.pk %}" class="d-flex align-items-center gap-2 mb-3">
+        {% csrf_token %}
+        <label for="quantity">Кількість</label>
+        <input id="quantity" name="quantity" type="number" min="1" max="{{ book.stock }}" value="1" required class="form-control w-auto">
+        <button class="btn btn-success" type="submit">До кошика</button>
+      </form>
+    {% endif %}
     {% if perms.catalog.change_book %}
       <a class="btn btn-primary" href="{% url 'catalog:book_update' book.pk %}">Редагувати</a>
     {% endif %}

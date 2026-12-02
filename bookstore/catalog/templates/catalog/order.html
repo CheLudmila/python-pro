@@ -1,0 +1,22 @@
+{% extends "catalog/base.html" %}
+{% block title %}Замовлення{% endblock %}
+{% block content %}
+<h1>Замовлення</h1>
+<p>№ {{ order.pk }}</p>
+<ul>
+  {% for item in order.items.all %}
+    <li>{{ item.title }} × {{ item.quantity }} · {{ item.total }} грн</li>
+  {% endfor %}
+</ul>
+<p><strong>Разом {{ order.total }} грн</strong></p>
+{% if order.paid_at %}
+  <p class="text-success">Оплачено</p>
+{% else %}
+  <p>Очікує оплати</p>
+  <form method="post" action="{% url 'catalog:order_pay' order.pk %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">Оплатити через Stripe</button>
+  </form>
+{% endif %}
+<a class="d-inline-block mt-3" href="{% url 'catalog:cart' %}">До кошика</a>
+{% endblock %}
