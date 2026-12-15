@@ -38,8 +38,12 @@ class Cart:
         self.session[self.session_key] = self.data
 
     def __iter__(self):
+        return self.items()
+
+    def items(self, lock=False):
+        """Yield cart rows; ``lock=True`` row-locks the books (use inside ``atomic()``)."""
         items = self.data["items"]
-        books = Book.objects.in_bulk(items)
+        books = (Book.objects.select_for_update() if lock else Book.objects).in_bulk(items)
         for book_id, quantity in items.items():
             book = books.get(int(book_id))
             yield {

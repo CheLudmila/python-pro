@@ -31,6 +31,25 @@ class CheckoutForm(forms.Form):
     email = forms.EmailField(label=gettext_lazy("Email for confirmation"))
 
 
+def _to_minor_units(amount):
+    """Convert a UAH ``Decimal`` to kopiykas, rounding explicitly instead of truncating."""
+    return int((amount * 100).quantize(Decimal("1")))
+
+
+def _mark_order_paid(session):
+    """Mark the order of a paid Stripe session as paid (idempotent); log anything suspicious."""
+    order = Order.objects.prefetch_related("items").filter(stripe_session_id=session.id).first()
+    if order is None:
+        logger.warning("Stripe webhook for unknown session %s", session.id)
+    elif session.currency != "uah" or session.amount_total != _to_minor_units(order.total):
+        logger.warning(
+            "Stripe webhook amount mismatch for order %s: got %s %s, expected %s uah",
+            order.pk, session.amount_total, session.currency, _to_minor_units(order.total),
+        )
+    else:
+        Order.objects.filter(pk=order.pk, paid_at__isnull=True).update(paid_at=timezone.now())
+
+
 def _render_cart(request, form):
     items = list(Cart(request))
     return render(request, "catalog/cart.html", {
@@ -43,11 +62,13 @@ def _render_cart(request, form):
 
 @require_GET
 def cart_detail(request):
+    """Show the session cart with its total and, if every item is available, the checkout form."""
     return _render_cart(request, CheckoutForm(initial={"email": getattr(request.user, "email", "")}))
 
 
 @require_POST
 def cart_add(request, book_id):
+    """POST: add ``quantity`` copies of a book to the cart; flash an error if invalid or above stock."""
     book = get_object_or_404(Book, pk=book_id)
     form = QuantityForm(request.POST)
     if form.is_valid():
@@ -62,17 +83,20 @@ def cart_add(request, book_id):
 
 @require_POST
 def cart_remove(request, book_id):
+    """POST: remove a book from the cart (no-op if it is not there)."""
     Cart(request).remove(book_id)
     return redirect("catalog:cart")
 
 
 @require_POST
 def cart_clear(request):
+    """POST: empty the cart."""
     Cart(request).clear()
     return redirect("catalog:cart")
 
 
 def _send_order_email(order):
+    """E-mail the order confirmation in the active language."""
     send_mail(
         _("Order created"),
         _("Order No. %(order)s has been created. Amount due: %(total)s UAH.")
@@ -85,13 +109,18 @@ def _send_order_email(order):
 @login_required
 @require_POST
 def create_order(request):
+    """POST (login required): turn the cart into an ``Order`` with price/title snapshots.
+
+    Books are row-locked inside one transaction; the confirmation e-mail is sent on commit.
+    Re-submitting the same cart is idempotent (same order id).
+    """
     cart = Cart(request)
     form = CheckoutForm(request.POST)
     if not form.is_valid():
         return _render_cart(request, form)
 
     with transaction.atomic():
-        items = list(cart)
+        items = list(cart.items(lock=True))  # lock books so price/stock stay consistent
         if not items or not all(item["available"] for item in items):
             messages.error(request, _("Check book availability and quantities in your cart."))
             return redirect("catalog:cart")
@@ -113,18 +142,25 @@ def create_order(request):
 
 
 def _get_order(request, order_id):
+    """Return the current user's order or raise 404 (other users' orders are never exposed)."""
     return get_object_or_404(Order.objects.prefetch_related("items"), pk=order_id, user=request.user)
 
 
 @login_required
 @require_GET
 def order_detail(request, order_id):
+    """Show one of the user's orders with its items, total and payment status."""
     return render(request, "catalog/order.html", {"order": _get_order(request, order_id)})
 
 
 @login_required
 @require_POST
 def order_pay(request, order_id):
+    """POST: redirect to Stripe Checkout for an unpaid order.
+
+    Reuses an existing Stripe session when one was already created; Stripe errors,
+    expired sessions and missing API keys are reported through flash messages.
+    """
     order = _get_order(request, order_id)
     if order.paid_at:
         return redirect("catalog:order_detail", order_id=order.pk)
@@ -153,7 +189,7 @@ def order_pay(request, order_id):
                         "quantity": item.quantity,
                         "price_data": {
                             "currency": "uah",
-                            "unit_amount": int(item.unit_price * 100),
+                            "unit_amount": _to_minor_units(item.unit_price),
                             "product_data": {"name": item.title},
                         },
                     }
@@ -179,6 +215,11 @@ def order_pay(request, order_id):
 @csrf_exempt
 @require_POST
 def stripe_webhook(request):
+    """Stripe webhook: verify the signature, then mark the matching order paid.
+
+    Returns 503 without a configured secret, 400 for a bad payload/signature, otherwise 200.
+    The order is only marked paid when currency and amount match (see ``_mark_order_paid``).
+    """
     if not settings.STRIPE_WEBHOOK_SECRET:
         return HttpResponse(status=503)
     try:
@@ -191,7 +232,5 @@ def stripe_webhook(request):
     if event.type in {"checkout.session.completed", "checkout.session.async_payment_succeeded"}:
         session = event.data.object
         if session.payment_status in {"paid", "no_payment_required"}:
-            order = Order.objects.prefetch_related("items").filter(stripe_session_id=session.id).first()
-            if order is not None and session.currency == "uah" and session.amount_total == int(order.total * 100):
-                Order.objects.filter(pk=order.pk, paid_at__isnull=True).update(paid_at=timezone.now())
+            _mark_order_paid(session)
     return HttpResponse(status=200)
