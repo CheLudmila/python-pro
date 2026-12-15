@@ -1,27 +1,28 @@
 {% extends "catalog/base.html" %}
+{% load i18n %}
 {% block title %}{{ book.title }}{% endblock %}
 {% block content %}
-<a href="{% url 'catalog:book_list' %}">До каталогу</a>
+<a href="{% url 'catalog:book_list' %}">{% translate "Back to catalog" %}</a>
 <article class="card mt-3">
   <div class="card-body">
     <p class="text-body-secondary mb-2">{{ book.category }}</p>
     <h1>{{ book.title }}</h1>
     <p>{{ book.author }}</p>
-    <p><strong>{{ book.price }} грн</strong> · Залишок: {{ book.stock }}</p>
+    <p><strong>{{ book.price }} {% translate "UAH" %}</strong> · {% translate "Stock" %}: {{ book.stock }}</p>
     {% if book.description %}{{ book.description|linebreaks }}{% endif %}
     {% if book.stock %}
       <form method="post" action="{% url 'catalog:cart_add' book.pk %}" class="d-flex align-items-center gap-2 mb-3">
         {% csrf_token %}
-        <label for="quantity">Кількість</label>
+        <label for="quantity">{% translate "Quantity" %}</label>
         <input id="quantity" name="quantity" type="number" min="1" max="{{ book.stock }}" value="1" required class="form-control w-auto">
-        <button class="btn btn-success" type="submit">До кошика</button>
+        <button class="btn btn-success" type="submit">{% translate "Add to cart" %}</button>
       </form>
     {% endif %}
     {% if perms.catalog.change_book %}
-      <a class="btn btn-primary" href="{% url 'catalog:book_update' book.pk %}">Редагувати</a>
+      <a class="btn btn-primary" href="{% url 'catalog:book_update' book.pk %}">{% translate "Edit" %}</a>
     {% endif %}
     {% if perms.catalog.delete_book %}
-      <a class="btn btn-outline-danger" href="{% url 'catalog:book_delete' book.pk %}">Видалити</a>
+      <a class="btn btn-outline-danger" href="{% url 'catalog:book_delete' book.pk %}">{% translate "Delete" %}</a>
     {% endif %}
   </div>
 </article>

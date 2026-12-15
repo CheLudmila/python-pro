@@ -1,0 +1,154 @@
+"""Rebuild locale/<lang>/LC_MESSAGES/django.po and django.mo without GNU gettext.
+
+Usage (from the ``bookstore`` folder)::
+
+    python scripts/build_locale.py
+
+With GNU gettext installed the standard ``manage.py makemessages -l uk -l en``
+and ``manage.py compilemessages`` produce equivalent files. This script keeps
+the Ukrainian translations in one reviewed table so the catalogs can be
+regenerated on machines (e.g. Windows) that have no ``xgettext``/``msgfmt``.
+"""
+
+from pathlib import Path
+
+import polib
+
+ROOT = Path(__file__).resolve().parent.parent
+LOCALE = ROOT / "locale"
+
+UK_PLURALS = (
+    "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : "
+    "n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);"
+)
+
+# msgid -> Ukrainian translation
+SINGULAR = {
+    "Name": "Назва",
+    "Slug": "Slug",
+    "Category": "Категорія",
+    "Categories": "Категорії",
+    "Title": "Назва",
+    "Author": "Автор",
+    "Price, UAH": "Ціна, грн",
+    "Description": "Опис",
+    "Stock": "Залишок",
+    "Book": "Книга",
+    "Books": "Книги",
+    "Email": "Email",
+    "Created": "Створено",
+    "Paid": "Оплачено",
+    "Order": "Замовлення",
+    "Orders": "Замовлення",
+    "Book title": "Назва книги",
+    "Quantity": "Кількість",
+    "Unit price, UAH": "Ціна за одиницю, грн",
+    "Order item": "Позиція замовлення",
+    "Order items": "Позиції замовлення",
+    "Email address": "Електронна пошта",
+    "Title or author": "Назва або автор",
+    "All categories": "Усі категорії",
+    "In stock only": "Лише в наявності",
+    "Email for confirmation": "Email для підтвердження",
+    "Number of books": "Кількість книг",
+    "Not enough copies in stock.": "На складі недостатньо примірників.",
+    "Enter a whole quantity greater than zero.": "Введіть цілу кількість, більшу за нуль.",
+    "Order created": "Замовлення створено",
+    "Order No. %(order)s has been created. Amount due: %(total)s UAH.":
+        "Замовлення № %(order)s створено. Сума до оплати: %(total)s грн.",
+    "Check book availability and quantities in your cart.":
+        "Перевірте наявність книг і кількість у кошику.",
+    "Stripe payment is not available yet.": "Оплата Stripe поки недоступна.",
+    "The payment period has expired. Create a new order from the catalog.":
+        "Термін оплати минув. Створіть нове замовлення через каталог.",
+    "Stripe is processing the payment. Refresh the page in a few seconds.":
+        "Stripe обробляє оплату. Оновіть сторінку за кілька секунд.",
+    "Could not open Stripe Checkout. Please try again.":
+        "Не вдалося відкрити Stripe Checkout. Спробуйте ще раз.",
+    "Book not found.": "Книгу не знайдено.",
+    "Authentication required.": "Потрібна автентифікація.",
+    # templates
+    "Bookstore": "Книжковий магазин",
+    "Main navigation": "Основна навігація",
+    "Cart": "Кошик",
+    "Add book": "Додати книгу",
+    "Admin": "Адмінка",
+    "Log out": "Вийти",
+    "Log in": "Увійти",
+    "Register": "Реєстрація",
+    "Book catalog": "Каталог книг",
+    "Apply": "Застосувати",
+    "Reset": "Скинути",
+    "UAH": "грн",
+    "In stock": "У наявності",
+    "Out of stock": "Немає в наявності",
+    "No books found.": "Книг не знайдено.",
+    "Catalog pages": "Сторінки каталогу",
+    "Previous": "Назад",
+    "Next": "Далі",
+    "%(number)s of %(total)s": "%(number)s з %(total)s",
+    "Latest order": "Останнє замовлення",
+    "The book was removed from the catalog": "Книгу видалено з каталогу",
+    "Not available in this quantity": "Недоступна в цій кількості",
+    "Remove": "Видалити",
+    "Total %(total)s UAH": "Разом %(total)s грн",
+    "Create order": "Створити замовлення",
+    "Log in to check out": "Увійти для оформлення",
+    "Clear cart": "Очистити кошик",
+    "Your cart is empty.": "Кошик порожній.",
+    "Back to catalog": "До каталогу",
+    "No. %(number)s": "№ %(number)s",
+    "Awaiting payment": "Очікує оплати",
+    "Pay with Stripe": "Оплатити через Stripe",
+    "Back to cart": "До кошика",
+    "Edit book": "Редагування книги",
+    "New book": "Нова книга",
+    "Save": "Зберегти",
+    "Cancel": "Скасувати",
+    "Add to cart": "До кошика",
+    "Edit": "Редагувати",
+    "Delete": "Видалити",
+    "Delete book": "Видалення книги",
+    "Delete “%(title)s” from the catalog?": "Видалити «%(title)s» з каталогу?",
+    "Sign up": "Зареєструватися",
+}
+
+# (msgid, msgid_plural) -> uk forms
+PLURAL = {
+    ("%(counter)s book found", "%(counter)s books found"): [
+        "Знайдено %(counter)s книгу",
+        "Знайдено %(counter)s книги",
+        "Знайдено %(counter)s книг",
+    ],
+}
+
+
+def build(lang):
+    po = polib.POFile()
+    po.metadata = {
+        "Project-Id-Version": "bookstore 1.0",
+        "Language": lang,
+        "MIME-Version": "1.0",
+        "Content-Type": "text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding": "8bit",
+        "Plural-Forms": UK_PLURALS if lang == "uk" else "nplurals=2; plural=(n != 1);",
+    }
+    for msgid, uk in SINGULAR.items():
+        po.append(polib.POEntry(msgid=msgid, msgstr=uk if lang == "uk" else ""))
+    for (singular, plural), forms in PLURAL.items():
+        entry = polib.POEntry(msgid=singular, msgid_plural=plural)
+        entry.msgstr_plural = (
+            dict(enumerate(forms)) if lang == "uk" else {0: "", 1: ""}
+        )
+        po.append(entry)
+    path = LOCALE / lang / "LC_MESSAGES"
+    path.mkdir(parents=True, exist_ok=True)
+    po.save(str(path / "django.po"))
+    po.save_as_mofile(str(path / "django.mo"))
+    return po
+
+
+if __name__ == "__main__":
+    for language in ("uk", "en"):
+        catalog = build(language)
+        print(f"{language}: {len(catalog)} entries")

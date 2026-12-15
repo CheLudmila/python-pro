@@ -1,0 +1,219 @@
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import pytest
+from django.urls import reverse
+
+from catalog.models import Book, Order
+
+from .factories import BookFactory, CategoryFactory, OrderFactory, OrderItemFactory, PaidOrderFactory
+
+pytestmark = pytest.mark.django_db
+
+
+# --- catalog -------------------------------------------------------------
+
+def test_book_list_is_public_and_paginated(client):
+    BookFactory.create_batch(13)
+    response = client.get(reverse("catalog:book_list"))
+    assert response.status_code == 200
+    assert len(response.context["books"]) == 12
+    assert client.get(reverse("catalog:book_list"), {"page": 2}).context["page_obj"].number == 2
+
+
+def test_book_list_filters_by_query_category_and_stock(client):
+    cat = CategoryFactory(slug="fic")
+    BookFactory(title="Wanted", category=cat, stock=1)
+    BookFactory(title="Wanted sold out", category=cat, stock=0)
+    BookFactory(title="Wanted elsewhere", stock=1)
+    response = client.get(reverse("catalog:book_list"), {"q": "wanted", "category": "fic", "in_stock": "on"})
+    assert [b.title for b in response.context["books"]] == ["Wanted"]
+
+
+def test_book_list_empty_state(client):
+    assert "Книг не знайдено." in client.get(reverse("catalog:book_list")).content.decode()
+
+
+def test_book_detail_shows_book_and_hides_add_form_when_sold_out(client):
+    sold_out = BookFactory(stock=0)
+    html = client.get(reverse("catalog:book_detail", args=[sold_out.pk])).content.decode()
+    assert sold_out.title in html
+    assert "До кошика" not in html
+
+
+def test_book_detail_404(client):
+    assert client.get(reverse("catalog:book_detail", args=[999])).status_code == 404
+
+
+def test_book_create_requires_login_and_permission(client, user, category):
+    url = reverse("catalog:book_create")
+    assert client.get(url).status_code == 302
+    client.force_login(user)
+    assert client.get(url).status_code == 403
+
+
+def test_editor_can_create_update_and_delete_book(client, editor, category):
+    client.force_login(editor)
+    response = client.post(reverse("catalog:book_create"), {
+        "title": "New", "author": "Me", "category": category.pk, "price": "9.99", "stock": 1,
+    })
+    book = Book.objects.get(title="New")
+    assert response.status_code == 302 and response.url == reverse("catalog:book_detail", args=[book.pk])
+    client.post(reverse("catalog:book_update", args=[book.pk]), {
+        "title": "Renamed", "author": "Me", "category": category.pk, "price": "9.99", "stock": 1,
+    })
+    book.refresh_from_db()
+    assert book.title == "Renamed"
+    client.post(reverse("catalog:book_delete", args=[book.pk]))
+    assert not Book.objects.filter(pk=book.pk).exists()
+
+
+def test_book_create_invalid_form_shows_errors(client, editor, category):
+    client.force_login(editor)
+    response = client.post(reverse("catalog:book_create"), {"title": "", "category": category.pk})
+    assert response.status_code == 200
+    assert response.context["form"].errors
+
+
+# --- cart ----------------------------------------------------------------
+
+def test_cart_add_and_remove(client, book):
+    client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 2})
+    response = client.get(reverse("catalog:cart"))
+    assert response.context["total"] == book.price * 2
+    client.post(reverse("catalog:cart_remove", args=[book.pk]))
+    assert client.get(reverse("catalog:cart")).context["items"] == []
+
+
+def test_cart_rejects_quantity_above_stock(client, book):
+    response = client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 99}, follow=True)
+    assert "На складі недостатньо примірників." in response.content.decode()
+    assert response.context["items"] == []
+
+
+def test_cart_rejects_invalid_quantity(client, book):
+    response = client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": "abc"}, follow=True)
+    assert "Введіть цілу кількість" in response.content.decode()
+
+
+def test_cart_clear_and_get_not_allowed(client, book):
+    client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 1})
+    client.post(reverse("catalog:cart_clear"))
+    assert client.get(reverse("catalog:cart")).context["items"] == []
+    assert client.get(reverse("catalog:cart_add", args=[book.pk])).status_code == 405
+
+
+def test_cart_marks_deleted_book_unavailable(client, book):
+    client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 1})
+    Book.objects.filter(pk=book.pk).delete()
+    response = client.get(reverse("catalog:cart"))
+    assert response.context["can_checkout"] is False
+    assert "Книгу видалено з каталогу" in response.content.decode()
+
+
+# --- orders / payment (Stripe and e-mail mocked) -------------------------
+
+def test_checkout_requires_login(client):
+    assert client.post(reverse("catalog:checkout"), {"email": "a@b.com"}).status_code == 302
+
+
+def test_checkout_invalid_email_rerenders_cart(auth_client, book):
+    auth_client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 1})
+    response = auth_client.post(reverse("catalog:checkout"), {"email": "bad"})
+    assert response.status_code == 200
+    assert response.context["form"].errors
+
+
+def test_checkout_empty_cart_redirects_with_error(auth_client):
+    response = auth_client.post(reverse("catalog:checkout"), {"email": "a@b.com"}, follow=True)
+    assert "Перевірте наявність книг" in response.content.decode()
+    assert Order.objects.count() == 0
+
+
+def test_checkout_sends_confirmation_email_via_mock(auth_client, book, django_capture_on_commit_callbacks):
+    auth_client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 2})
+    with patch("catalog.checkout.send_mail") as send_mail:
+        with django_capture_on_commit_callbacks(execute=True):
+            auth_client.post(reverse("catalog:checkout"), {"email": "buyer@example.com"})
+    send_mail.assert_called_once()
+    subject, body, _sender, recipients = send_mail.call_args.args
+    assert subject == "Замовлення створено"
+    assert "85.00" in body and recipients == ["buyer@example.com"]
+
+
+def test_order_detail_is_private_to_owner(auth_client):
+    foreign = OrderFactory()
+    assert auth_client.get(reverse("catalog:order_detail", args=[foreign.pk])).status_code == 404
+
+
+def test_order_pay_without_stripe_keys_shows_message(auth_client, user, settings):
+    settings.STRIPE_SECRET_KEY = ""
+    order = OrderFactory(user=user)
+    response = auth_client.post(reverse("catalog:order_pay", args=[order.pk]), follow=True)
+    assert "Оплата Stripe поки недоступна." in response.content.decode()
+
+
+def test_order_pay_creates_session_with_mocked_stripe(auth_client, user, stripe_settings):
+    order = OrderFactory(user=user)
+    OrderItemFactory(order=order, quantity=2, unit_price="12.34")
+    session = SimpleNamespace(id="cs_1", url="https://checkout.stripe.com/pay/cs_1", status="open")
+    with patch("stripe.checkout.Session.create", return_value=session) as create:
+        response = auth_client.post(reverse("catalog:order_pay", args=[order.pk]))
+    assert response.url == session.url
+    assert create.call_args.kwargs["line_items"][0]["price_data"]["unit_amount"] == 1234
+    order.refresh_from_db()
+    assert order.stripe_session_id == "cs_1"
+
+
+def test_order_pay_handles_stripe_error(auth_client, user, stripe_settings):
+    import stripe
+
+    order = OrderFactory(user=user)
+    OrderItemFactory(order=order)
+    with patch("stripe.checkout.Session.create", side_effect=stripe.APIConnectionError("boom")):
+        response = auth_client.post(reverse("catalog:order_pay", args=[order.pk]), follow=True)
+    assert "Не вдалося відкрити Stripe Checkout" in response.content.decode()
+
+
+def test_order_pay_already_paid_redirects_without_stripe_call(auth_client, user, stripe_settings):
+    order = PaidOrderFactory(user=user)
+    with patch("stripe.checkout.Session.create") as create:
+        response = auth_client.post(reverse("catalog:order_pay", args=[order.pk]))
+    assert response.status_code == 302
+    create.assert_not_called()
+
+
+def test_webhook_without_secret_returns_503(client, settings):
+    settings.STRIPE_WEBHOOK_SECRET = ""
+    assert client.post(reverse("catalog:stripe_webhook"), "{}", content_type="application/json").status_code == 503
+
+
+def test_webhook_marks_order_paid_with_mocked_event(client, stripe_settings):
+    order = OrderFactory(stripe_session_id="cs_9")
+    OrderItemFactory(order=order, quantity=1, unit_price="10.00")
+    event = SimpleNamespace(type="checkout.session.completed", data=SimpleNamespace(object=SimpleNamespace(
+        id="cs_9", payment_status="paid", currency="uah", amount_total=1000)))
+    with patch("stripe.Webhook.construct_event", return_value=event):
+        response = client.post(reverse("catalog:stripe_webhook"), "{}", content_type="application/json")
+    assert response.status_code == 200
+    order.refresh_from_db()
+    assert order.paid_at is not None
+
+
+def test_webhook_ignores_wrong_amount(client, stripe_settings):
+    order = OrderFactory(stripe_session_id="cs_9")
+    OrderItemFactory(order=order, quantity=1, unit_price="10.00")
+    event = SimpleNamespace(type="checkout.session.completed", data=SimpleNamespace(object=SimpleNamespace(
+        id="cs_9", payment_status="paid", currency="uah", amount_total=1)))
+    with patch("stripe.Webhook.construct_event", return_value=event):
+        client.post(reverse("catalog:stripe_webhook"), "{}", content_type="application/json")
+    order.refresh_from_db()
+    assert order.paid_at is None
+
+
+def test_webhook_bad_signature_returns_400(client, stripe_settings):
+    import stripe
+
+    with patch("stripe.Webhook.construct_event", side_effect=stripe.SignatureVerificationError("x", "sig")):
+        response = client.post(reverse("catalog:stripe_webhook"), "{}", content_type="application/json")
+    assert response.status_code == 400

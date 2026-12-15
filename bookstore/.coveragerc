@@ -1,0 +1,20 @@
+[run]
+source = .
+branch = True
+omit =
+    .venv/*
+    */migrations/*
+    manage.py
+    config/wsgi.py
+    config/asgi.py
+    scripts/*
+    staticfiles/*
+    */tests.py
+    */test_*.py
+    tests/*
+    conftest.py
+
+[report]
+show_missing = True
+fail_under = 70
+skip_covered = False

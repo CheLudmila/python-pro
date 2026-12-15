@@ -245,3 +245,40 @@ SQLite має обмеження пошуку без урахування рег
 За замовчуванням лист виводиться в консоль. Для доставки налаштуйте
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_USE_TLS`
 і `DEFAULT_FROM_EMAIL` за параметрами поштового сервера.
+
+## Інтернаціоналізація (uk / en)
+
+Мова за замовчуванням — українська (`LANGUAGE_CODE = "uk"`), доступна й
+англійська. `LocaleMiddleware` визначає мову за сесією/cookie/`Accept-Language`;
+перемикач `UK | EN` у шапці надсилає форму на `i18n/setlang/`. Перекладено моделі
+(`verbose_name`), форми, шаблони (`{% translate %}`, `{% blocktranslate %}`
+із множиною), повідомлення у views та лист підтвердження замовлення.
+Вихідні рядки в коді — англійські, переклади — у `locale/uk/LC_MESSAGES/django.po`
+(+ скомпільований `django.mo`).
+
+Оновити каталоги без GNU gettext (Windows): відредагуйте таблицю в
+`scripts/build_locale.py` і виконайте
+
+```powershell
+.\.venv\Scripts\python.exe scripts/build_locale.py
+```
+
+З встановленим gettext працюють стандартні
+`manage.py makemessages -l uk -l en` та `manage.py compilemessages`.
+
+## Async API
+
+`catalog/async_views.py` — async views з async ORM (`aget`, `async for`,
+`acount`, `aexists`, `request.auser()`):
+`/api/books/?q=&in_stock=1`, `/api/books/<id>/`, `/api/stats/`, `/api/orders/`.
+
+## Тести
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest --cov
+```
+
+`pytest-django` + `factory-boy` (`tests/factories.py`); Stripe і пошта
+мокаються (`unittest.mock.patch`, `mailoutbox`). Поріг coverage — 70%
+(`.coveragerc`, фактично ≈97%).

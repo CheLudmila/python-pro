@@ -1,7 +1,8 @@
 {% extends "catalog/base.html" %}
-{% block title %}{% if object %}Редагування книги{% else %}Нова книга{% endif %}{% endblock %}
+{% load i18n %}
+{% block title %}{% if object %}{% translate "Edit book" %}{% else %}{% translate "New book" %}{% endif %}{% endblock %}
 {% block content %}
-<h1 class="mb-4">{% if object %}Редагування книги{% else %}Нова книга{% endif %}</h1>
+<h1 class="mb-4">{% if object %}{% translate "Edit book" %}{% else %}{% translate "New book" %}{% endif %}</h1>
 <form class="card card-body book-form" method="post">
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="text-danger">{{ error }}</p>{% endfor %}
@@ -13,11 +14,11 @@
     </div>
   {% endfor %}
   <div>
-    <button class="btn btn-primary" type="submit">Зберегти</button>
+    <button class="btn btn-primary" type="submit">{% translate "Save" %}</button>
     {% if object %}
-      <a class="btn btn-outline-secondary" href="{% url 'catalog:book_detail' object.pk %}">Скасувати</a>
+      <a class="btn btn-outline-secondary" href="{% url 'catalog:book_detail' object.pk %}">{% translate "Cancel" %}</a>
     {% else %}
-      <a class="btn btn-outline-secondary" href="{% url 'catalog:book_list' %}">Скасувати</a>
+      <a class="btn btn-outline-secondary" href="{% url 'catalog:book_list' %}">{% translate "Cancel" %}</a>
     {% endif %}
   </div>
 </form>

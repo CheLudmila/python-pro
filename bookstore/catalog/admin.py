@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
 
 from .models import Book, Category, Order, OrderItem
 from .queries import category_statistics
@@ -21,7 +22,7 @@ class CategoryAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         return category_statistics()
 
-    @admin.display(description="Кількість книг", ordering="book_count")
+    @admin.display(description=_("Number of books"), ordering="book_count")
     def book_count(self, obj):
         return obj.book_count
 
