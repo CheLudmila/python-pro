@@ -311,3 +311,9 @@ AI-згенерованими тестами — 95% (вимога ≥ 60%).
   (кожен тест містить коментар `Generated with AI, reviewed and modified`).
 - **Документація** — docstrings для всіх views та цей README.
 - **Список промптів** — [AI_PROMPTS.md](AI_PROMPTS.md).
+
+### Скріншоти прогону тестів
+
+![pytest: 167 passed, coverage 97%](docs/screenshots/pytest_result.png)
+
+![HTML coverage report](docs/screenshots/coverage_report.png)
