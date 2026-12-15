@@ -1,22 +1,23 @@
 {% extends "catalog/base.html" %}
-{% block title %}Замовлення{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Order" %}{% endblock %}
 {% block content %}
-<h1>Замовлення</h1>
-<p>№ {{ order.pk }}</p>
+<h1>{% translate "Order" %}</h1>
+<p>{% blocktranslate with number=order.pk %}No. {{ number }}{% endblocktranslate %}</p>
 <ul>
   {% for item in order.items.all %}
-    <li>{{ item.title }} × {{ item.quantity }} · {{ item.total }} грн</li>
+    <li>{{ item.title }} × {{ item.quantity }} · {{ item.total }} {% translate "UAH" %}</li>
   {% endfor %}
 </ul>
-<p><strong>Разом {{ order.total }} грн</strong></p>
+<p><strong>{% blocktranslate with total=order.total %}Total {{ total }} UAH{% endblocktranslate %}</strong></p>
 {% if order.paid_at %}
-  <p class="text-success">Оплачено</p>
+  <p class="text-success">{% translate "Paid" %}</p>
 {% else %}
-  <p>Очікує оплати</p>
+  <p>{% translate "Awaiting payment" %}</p>
   <form method="post" action="{% url 'catalog:order_pay' order.pk %}">
     {% csrf_token %}
-    <button type="submit" class="btn btn-primary">Оплатити через Stripe</button>
+    <button type="submit" class="btn btn-primary">{% translate "Pay with Stripe" %}</button>
   </form>
 {% endif %}
-<a class="d-inline-block mt-3" href="{% url 'catalog:cart' %}">До кошика</a>
+<a class="d-inline-block mt-3" href="{% url 'catalog:cart' %}">{% translate "Back to cart" %}</a>
 {% endblock %}

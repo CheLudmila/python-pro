@@ -1,11 +1,12 @@
 {% extends "catalog/base.html" %}
+{% load i18n %}
 
-{% block title %}Реєстрація · Книжковий магазин{% endblock %}
+{% block title %}{% translate "Register" %} · {% translate "Bookstore" %}{% endblock %}
 {% block content %}
-  <h1>Реєстрація</h1>
+  <h1>{% translate "Register" %}</h1>
   <form method="post" class="mt-3">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit" class="btn btn-primary">Зареєструватися</button>
+    <button type="submit" class="btn btn-primary">{% translate "Sign up" %}</button>
   </form>
 {% endblock %}

@@ -1,0 +1,258 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: bookstore 1.0\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Name"
+msgstr "Назва"
+
+msgid "Slug"
+msgstr "Slug"
+
+msgid "Category"
+msgstr "Категорія"
+
+msgid "Categories"
+msgstr "Категорії"
+
+msgid "Title"
+msgstr "Назва"
+
+msgid "Author"
+msgstr "Автор"
+
+msgid "Price, UAH"
+msgstr "Ціна, грн"
+
+msgid "Description"
+msgstr "Опис"
+
+msgid "Stock"
+msgstr "Залишок"
+
+msgid "Book"
+msgstr "Книга"
+
+msgid "Books"
+msgstr "Книги"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Created"
+msgstr "Створено"
+
+msgid "Paid"
+msgstr "Оплачено"
+
+msgid "Order"
+msgstr "Замовлення"
+
+msgid "Orders"
+msgstr "Замовлення"
+
+msgid "Book title"
+msgstr "Назва книги"
+
+msgid "Quantity"
+msgstr "Кількість"
+
+msgid "Unit price, UAH"
+msgstr "Ціна за одиницю, грн"
+
+msgid "Order item"
+msgstr "Позиція замовлення"
+
+msgid "Order items"
+msgstr "Позиції замовлення"
+
+msgid "Email address"
+msgstr "Електронна пошта"
+
+msgid "Title or author"
+msgstr "Назва або автор"
+
+msgid "All categories"
+msgstr "Усі категорії"
+
+msgid "In stock only"
+msgstr "Лише в наявності"
+
+msgid "Email for confirmation"
+msgstr "Email для підтвердження"
+
+msgid "Number of books"
+msgstr "Кількість книг"
+
+msgid "Not enough copies in stock."
+msgstr "На складі недостатньо примірників."
+
+msgid "Enter a whole quantity greater than zero."
+msgstr "Введіть цілу кількість, більшу за нуль."
+
+msgid "Order created"
+msgstr "Замовлення створено"
+
+msgid "Order No. %(order)s has been created. Amount due: %(total)s UAH."
+msgstr "Замовлення № %(order)s створено. Сума до оплати: %(total)s грн."
+
+msgid "Check book availability and quantities in your cart."
+msgstr "Перевірте наявність книг і кількість у кошику."
+
+msgid "Stripe payment is not available yet."
+msgstr "Оплата Stripe поки недоступна."
+
+msgid "The payment period has expired. Create a new order from the catalog."
+msgstr "Термін оплати минув. Створіть нове замовлення через каталог."
+
+msgid "Stripe is processing the payment. Refresh the page in a few seconds."
+msgstr "Stripe обробляє оплату. Оновіть сторінку за кілька секунд."
+
+msgid "Could not open Stripe Checkout. Please try again."
+msgstr "Не вдалося відкрити Stripe Checkout. Спробуйте ще раз."
+
+msgid "Book not found."
+msgstr "Книгу не знайдено."
+
+msgid "Authentication required."
+msgstr "Потрібна автентифікація."
+
+msgid "Bookstore"
+msgstr "Книжковий магазин"
+
+msgid "Main navigation"
+msgstr "Основна навігація"
+
+msgid "Cart"
+msgstr "Кошик"
+
+msgid "Add book"
+msgstr "Додати книгу"
+
+msgid "Admin"
+msgstr "Адмінка"
+
+msgid "Log out"
+msgstr "Вийти"
+
+msgid "Log in"
+msgstr "Увійти"
+
+msgid "Register"
+msgstr "Реєстрація"
+
+msgid "Book catalog"
+msgstr "Каталог книг"
+
+msgid "Apply"
+msgstr "Застосувати"
+
+msgid "Reset"
+msgstr "Скинути"
+
+msgid "UAH"
+msgstr "грн"
+
+msgid "In stock"
+msgstr "У наявності"
+
+msgid "Out of stock"
+msgstr "Немає в наявності"
+
+msgid "No books found."
+msgstr "Книг не знайдено."
+
+msgid "Catalog pages"
+msgstr "Сторінки каталогу"
+
+msgid "Previous"
+msgstr "Назад"
+
+msgid "Next"
+msgstr "Далі"
+
+msgid "%(number)s of %(total)s"
+msgstr "%(number)s з %(total)s"
+
+msgid "Latest order"
+msgstr "Останнє замовлення"
+
+msgid "The book was removed from the catalog"
+msgstr "Книгу видалено з каталогу"
+
+msgid "Not available in this quantity"
+msgstr "Недоступна в цій кількості"
+
+msgid "Remove"
+msgstr "Видалити"
+
+msgid "Total %(total)s UAH"
+msgstr "Разом %(total)s грн"
+
+msgid "Create order"
+msgstr "Створити замовлення"
+
+msgid "Log in to check out"
+msgstr "Увійти для оформлення"
+
+msgid "Clear cart"
+msgstr "Очистити кошик"
+
+msgid "Your cart is empty."
+msgstr "Кошик порожній."
+
+msgid "Back to catalog"
+msgstr "До каталогу"
+
+msgid "No. %(number)s"
+msgstr "№ %(number)s"
+
+msgid "Awaiting payment"
+msgstr "Очікує оплати"
+
+msgid "Pay with Stripe"
+msgstr "Оплатити через Stripe"
+
+msgid "Back to cart"
+msgstr "До кошика"
+
+msgid "Edit book"
+msgstr "Редагування книги"
+
+msgid "New book"
+msgstr "Нова книга"
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgid "Add to cart"
+msgstr "До кошика"
+
+msgid "Edit"
+msgstr "Редагувати"
+
+msgid "Delete"
+msgstr "Видалити"
+
+msgid "Delete book"
+msgstr "Видалення книги"
+
+msgid "Delete “%(title)s” from the catalog?"
+msgstr "Видалити «%(title)s» з каталогу?"
+
+msgid "Sign up"
+msgstr "Зареєструватися"
+
+msgid "%(counter)s book found"
+msgid_plural "%(counter)s books found"
+msgstr[0] "Знайдено %(counter)s книгу"
+msgstr[1] "Знайдено %(counter)s книги"
+msgstr[2] "Знайдено %(counter)s книг"

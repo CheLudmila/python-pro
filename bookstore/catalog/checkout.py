@@ -12,6 +12,8 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
@@ -26,7 +28,7 @@ class QuantityForm(forms.Form):
 
 
 class CheckoutForm(forms.Form):
-    email = forms.EmailField(label="Email для підтвердження")
+    email = forms.EmailField(label=gettext_lazy("Email for confirmation"))
 
 
 def _render_cart(request, form):
@@ -54,7 +56,7 @@ def cart_add(request, book_id):
         except ValueError as error:
             messages.error(request, str(error))
     else:
-        messages.error(request, "Введіть цілу кількість, більшу за нуль.")
+        messages.error(request, _("Enter a whole quantity greater than zero."))
     return redirect("catalog:cart")
 
 
@@ -72,8 +74,9 @@ def cart_clear(request):
 
 def _send_order_email(order):
     send_mail(
-        "Замовлення створено",
-        f"Замовлення № {order.pk} створено. Сума до оплати: {order.total:.2f} грн.",
+        _("Order created"),
+        _("Order No. %(order)s has been created. Amount due: %(total)s UAH.")
+        % {"order": order.pk, "total": f"{order.total:.2f}"},
         settings.DEFAULT_FROM_EMAIL,
         [order.email],
     )
@@ -90,7 +93,7 @@ def create_order(request):
     with transaction.atomic():
         items = list(cart)
         if not items or not all(item["available"] for item in items):
-            messages.error(request, "Перевірте наявність книг і кількість у кошику.")
+            messages.error(request, _("Check book availability and quantities in your cart."))
             return redirect("catalog:cart")
 
         order, created = Order.objects.get_or_create(
@@ -126,7 +129,7 @@ def order_pay(request, order_id):
     if order.paid_at:
         return redirect("catalog:order_detail", order_id=order.pk)
     if not settings.STRIPE_SECRET_KEY or not settings.STRIPE_WEBHOOK_SECRET:
-        messages.error(request, "Оплата Stripe поки недоступна.")
+        messages.error(request, _("Stripe payment is not available yet."))
         return redirect("catalog:order_detail", order_id=order.pk)
 
     try:
@@ -164,12 +167,12 @@ def order_pay(request, order_id):
         if session.status == "open" and session.url:
             return redirect(session.url)
         if session.status == "expired":
-            messages.error(request, "Термін оплати минув. Створіть нове замовлення через каталог.")
+            messages.error(request, _("The payment period has expired. Create a new order from the catalog."))
         else:
-            messages.info(request, "Stripe обробляє оплату. Оновіть сторінку за кілька секунд.")
+            messages.info(request, _("Stripe is processing the payment. Refresh the page in a few seconds."))
     except stripe.StripeError:
         logger.exception("Stripe Checkout failed for order %s", order.pk)
-        messages.error(request, "Не вдалося відкрити Stripe Checkout. Спробуйте ще раз.")
+        messages.error(request, _("Could not open Stripe Checkout. Please try again."))
     return redirect("catalog:order_detail", order_id=order.pk)
 
 

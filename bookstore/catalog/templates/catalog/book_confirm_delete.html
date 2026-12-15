@@ -1,11 +1,12 @@
 {% extends "catalog/base.html" %}
-{% block title %}Видалення книги{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Delete book" %}{% endblock %}
 {% block content %}
-<h1>Видалення книги</h1>
-<p>Видалити «{{ book.title }}» з каталогу?</p>
+<h1>{% translate "Delete book" %}</h1>
+<p>{% blocktranslate with title=book.title %}Delete “{{ title }}” from the catalog?{% endblocktranslate %}</p>
 <form method="post">
   {% csrf_token %}
-  <button class="btn btn-danger" type="submit">Видалити</button>
-  <a class="btn btn-outline-secondary" href="{% url 'catalog:book_detail' book.pk %}">Скасувати</a>
+  <button class="btn btn-danger" type="submit">{% translate "Delete" %}</button>
+  <a class="btn btn-outline-secondary" href="{% url 'catalog:book_detail' book.pk %}">{% translate "Cancel" %}</a>
 </form>
 {% endblock %}

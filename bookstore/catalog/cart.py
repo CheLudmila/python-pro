@@ -1,5 +1,7 @@
 import uuid
 
+from django.utils.translation import gettext as _
+
 from .models import Book
 
 
@@ -19,7 +21,7 @@ class Cart:
         items = self.data["items"]
         new_quantity = items.get(key, 0) + quantity
         if quantity < 1 or new_quantity > book.stock:
-            raise ValueError("На складі недостатньо примірників.")
+            raise ValueError(_("Not enough copies in stock."))
         items[key] = new_quantity
         self._save()
 

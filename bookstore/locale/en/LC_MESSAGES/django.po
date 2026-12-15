@@ -1,0 +1,257 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: bookstore 1.0\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Name"
+msgstr ""
+
+msgid "Slug"
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "Categories"
+msgstr ""
+
+msgid "Title"
+msgstr ""
+
+msgid "Author"
+msgstr ""
+
+msgid "Price, UAH"
+msgstr ""
+
+msgid "Description"
+msgstr ""
+
+msgid "Stock"
+msgstr ""
+
+msgid "Book"
+msgstr ""
+
+msgid "Books"
+msgstr ""
+
+msgid "Email"
+msgstr ""
+
+msgid "Created"
+msgstr ""
+
+msgid "Paid"
+msgstr ""
+
+msgid "Order"
+msgstr ""
+
+msgid "Orders"
+msgstr ""
+
+msgid "Book title"
+msgstr ""
+
+msgid "Quantity"
+msgstr ""
+
+msgid "Unit price, UAH"
+msgstr ""
+
+msgid "Order item"
+msgstr ""
+
+msgid "Order items"
+msgstr ""
+
+msgid "Email address"
+msgstr ""
+
+msgid "Title or author"
+msgstr ""
+
+msgid "All categories"
+msgstr ""
+
+msgid "In stock only"
+msgstr ""
+
+msgid "Email for confirmation"
+msgstr ""
+
+msgid "Number of books"
+msgstr ""
+
+msgid "Not enough copies in stock."
+msgstr ""
+
+msgid "Enter a whole quantity greater than zero."
+msgstr ""
+
+msgid "Order created"
+msgstr ""
+
+msgid "Order No. %(order)s has been created. Amount due: %(total)s UAH."
+msgstr ""
+
+msgid "Check book availability and quantities in your cart."
+msgstr ""
+
+msgid "Stripe payment is not available yet."
+msgstr ""
+
+msgid "The payment period has expired. Create a new order from the catalog."
+msgstr ""
+
+msgid "Stripe is processing the payment. Refresh the page in a few seconds."
+msgstr ""
+
+msgid "Could not open Stripe Checkout. Please try again."
+msgstr ""
+
+msgid "Book not found."
+msgstr ""
+
+msgid "Authentication required."
+msgstr ""
+
+msgid "Bookstore"
+msgstr ""
+
+msgid "Main navigation"
+msgstr ""
+
+msgid "Cart"
+msgstr ""
+
+msgid "Add book"
+msgstr ""
+
+msgid "Admin"
+msgstr ""
+
+msgid "Log out"
+msgstr ""
+
+msgid "Log in"
+msgstr ""
+
+msgid "Register"
+msgstr ""
+
+msgid "Book catalog"
+msgstr ""
+
+msgid "Apply"
+msgstr ""
+
+msgid "Reset"
+msgstr ""
+
+msgid "UAH"
+msgstr ""
+
+msgid "In stock"
+msgstr ""
+
+msgid "Out of stock"
+msgstr ""
+
+msgid "No books found."
+msgstr ""
+
+msgid "Catalog pages"
+msgstr ""
+
+msgid "Previous"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "%(number)s of %(total)s"
+msgstr ""
+
+msgid "Latest order"
+msgstr ""
+
+msgid "The book was removed from the catalog"
+msgstr ""
+
+msgid "Not available in this quantity"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Total %(total)s UAH"
+msgstr ""
+
+msgid "Create order"
+msgstr ""
+
+msgid "Log in to check out"
+msgstr ""
+
+msgid "Clear cart"
+msgstr ""
+
+msgid "Your cart is empty."
+msgstr ""
+
+msgid "Back to catalog"
+msgstr ""
+
+msgid "No. %(number)s"
+msgstr ""
+
+msgid "Awaiting payment"
+msgstr ""
+
+msgid "Pay with Stripe"
+msgstr ""
+
+msgid "Back to cart"
+msgstr ""
+
+msgid "Edit book"
+msgstr ""
+
+msgid "New book"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Add to cart"
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Delete book"
+msgstr ""
+
+msgid "Delete “%(title)s” from the catalog?"
+msgstr ""
+
+msgid "Sign up"
+msgstr ""
+
+msgid "%(counter)s book found"
+msgid_plural "%(counter)s books found"
+msgstr[0] ""
+msgstr[1] ""
