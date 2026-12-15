@@ -282,3 +282,32 @@ SQLite має обмеження пошуку без урахування рег
 `pytest-django` + `factory-boy` (`tests/factories.py`); Stripe і пошта
 мокаються (`unittest.mock.patch`, `mailoutbox`). Поріг coverage — 70%
 (`.coveragerc`, фактично ≈97%).
+
+## Структура проєкту
+
+| Шлях | Призначення |
+|---|---|
+| `catalog/` | книги, категорії, кошик, замовлення, Stripe (`checkout.py`), async API (`async_views.py`) |
+| `accounts/` | кастомний `User`, реєстрація та вхід |
+| `config/` | налаштування, URL, middleware логування запитів |
+| `locale/` | переклади uk/en (`.po`/`.mo`) |
+| `tests/` | pytest-тести, `factories.py` (factory-boy) |
+| `docs/` | звіт coverage (`coverage_report.txt`, `htmlcov/`) |
+
+Усі views мають docstrings (що робить, метод, права, коди відповіді). Звіт про покриття:
+[docs/coverage_report.txt](docs/coverage_report.txt) — загалом ≈97%, моделі (`catalog/models.py`) за
+AI-згенерованими тестами — 95% (вимога ≥ 60%).
+
+## AI Usage
+
+Для покращення проєкту використано **Claude Code** (Claude Sonnet 5.5). Усе згенероване перевірялось
+вручну й тестами.
+
+- **Code review** трьох складних views (`create_order`, `order_pay`, `stripe_webhook`) — оригінальний код,
+  рекомендації AI, що прийнято/відхилено та фінальний код: [AI_REVIEW.md](AI_REVIEW.md).
+  Прийнято: блокування книг при оформленні (`select_for_update`), явне округлення в копійки,
+  логування розбіжностей у вебхуку.
+- **Генерація тестів** для моделей `Category`, `Book`, `Order`, `OrderItem` — `tests/test_ai_models.py`
+  (кожен тест містить коментар `Generated with AI, reviewed and modified`).
+- **Документація** — docstrings для всіх views та цей README.
+- **Список промптів** — [AI_PROMPTS.md](AI_PROMPTS.md).

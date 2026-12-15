@@ -1,0 +1,43 @@
+# Full suite
+...................................................................... [ 41%]
+........................................................................ [ 85%]
+.........................                                                [100%]
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.13.3-final-0 _______________
+Name                     Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------
+accounts\__init__.py         0      0      0      0   100%
+accounts\admin.py           10      0      0      0   100%
+accounts\forms.py            9      0      0      0   100%
+accounts\models.py           3      0      0      0   100%
+accounts\urls.py             7      0      0      0   100%
+catalog\__init__.py          0      0      0      0   100%
+catalog\admin.py            49      0      0      0   100%
+catalog\apps.py              3      0      0      0   100%
+catalog\async_views.py      37      0      8      0   100%
+catalog\cart.py             36      0      6      1    98%   29->exit
+catalog\checkout.py        123      1     28      3    97%   131->139, 208, 232->236
+catalog\forms.py            12      0      0      0   100%
+catalog\models.py           58      0      0      0   100%
+catalog\queries.py          11      0      2      0   100%
+catalog\urls.py              4      0      0      0   100%
+catalog\views.py            41      0      8      1    98%   21->29
+config\__init__.py           0      0      0      0   100%
+config\middleware.py        12      0      0      0   100%
+config\settings.py          44      4     10      5    83%   89, 99, 105, 168, 192->197
+config\urls.py               7      0      2      1    89%   30->exit
+--------------------------------------------------------------------
+TOTAL                      466      5     64     11    97%
+Required test coverage of 70.0% reached. Total coverage: 96.98%
+167 passed, 2 subtests passed in 4.63s
+
+# AI-generated model tests only (tests/test_ai_models.py) -> catalog/models.py
+...................                                                      [100%]
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.13.3-final-0 _______________
+Name                Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------
+catalog\models.py      58      3      0      0    95%   20, 47, 64
+---------------------------------------------------------------
+TOTAL                  58      3      0      0    95%
+19 passed in 0.59s
