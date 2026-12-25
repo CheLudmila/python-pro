@@ -706,16 +706,13 @@ msgstr ""
 msgid "No books found."
 msgstr ""
 
-msgid "Catalog pages"
+msgid "Pages"
 msgstr ""
 
 msgid "Previous"
 msgstr ""
 
 msgid "Next"
-msgstr ""
-
-msgid "%(number)s of %(total)s"
 msgstr ""
 
 msgid "The book was removed from the catalog"

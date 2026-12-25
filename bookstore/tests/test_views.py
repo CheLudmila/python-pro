@@ -1,3 +1,4 @@
+import re
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -122,6 +123,23 @@ def test_checkout_invalid_email_rerenders_cart(auth_client, book):
     response = auth_client.post(reverse("catalog:checkout"), {"email": "bad"})
     assert response.status_code == 200
     assert response.context["form"].errors
+
+
+@pytest.mark.parametrize("current, shown", [
+    (1, ["1", "2", "…", "9"]), (5, ["1", "…", "4", "5", "6", "…", "9"]), (9, ["1", "…", "8", "9"]),
+])
+def test_page_numbers(client, category, current, shown):
+    BookFactory.create_batch(12 * 8 + 1, category=category)
+    html = client.get(reverse("catalog:book_list"), {"category": category.pk, "page": current}).content.decode()
+    nav = html[html.index('<ul class="pagination'):]
+    nav = nav[:nav.index("</ul>")]
+    labels = re.findall(r'class="page-link"[^>]*>([^<]+)<', nav)
+    assert labels == ["Назад", *shown, "Далі"]
+    assert f'aria-current="page">{current}<' in nav
+    # The filters stay in the links; there is nowhere to go back from the first page or on from the last one.
+    links = re.findall(r'href="([^"]+)"', nav)
+    assert links and all(f"category={category.pk}" in link for link in links)
+    assert (f"page={current - 1}" in nav, f"page={current + 1}" in nav) == (current > 1, current < 9)
 
 
 def test_checkout_empty_cart_redirects_with_error(auth_client):
