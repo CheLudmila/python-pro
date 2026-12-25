@@ -45,7 +45,17 @@ class ProfileForm(StyledFormMixin, UniqueEmailMixin, forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ("first_name", "last_name", "email")
+        fields = ("first_name", "last_name", "birth_date", "email")
+        widgets = {"birth_date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        field = self.fields["birth_date"]
+        field.disabled = bool(self.instance.birth_date)  # otherwise the gift could be taken again and again
+        field.help_text = (
+            _("Only the shop can change it.") if field.disabled
+            else _("For a birthday bonus. You can enter it only once.")
+        )
 
     def clean(self):
         super().clean()

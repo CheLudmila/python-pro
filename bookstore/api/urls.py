@@ -36,6 +36,7 @@ urlpatterns = [
     path("v1/token/verify/", TokenVerifyView.as_view(), name="token_verify"),
     path("v1/profile/", views.ProfileView.as_view(), name="profile"),
     path("v1/loyalty/", views.LoyaltyView.as_view(), name="loyalty"),
+    path("v1/bonuses/", views.BonusView.as_view(), name="bonuses"),
     path("v1/reports/sales/", views.SalesReportView.as_view(), name="sales_report"),
     path("v1/", include(router.urls)),
 ]

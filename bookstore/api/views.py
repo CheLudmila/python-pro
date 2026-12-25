@@ -21,9 +21,11 @@ from catalog.demo_payment import DemoCardForm, PaymentDeclined, pay_with_demo_ca
 from catalog.ebooks import ebook_response
 from catalog.loyalty import loyalty_of
 from catalog.models import (
-    Book, Cart, CartItem, DeliveryMethod, News, Offer, Order, PromoCode, Promotion, ReturnRequest, Review, StockAlert,
+    Bonus, Book, Cart, CartItem, DeliveryMethod, News, Offer, Order, PromoCode, Promotion, ReturnRequest, Review,
+    StockAlert,
     WishlistItem,
 )
+from catalog.bonuses import balance, first_order_percent
 from catalog.news import close, with_closed
 from catalog.orders import OrderError, cancel_order, change_status, return_stock
 from catalog.pricing import CheckoutError
@@ -37,7 +39,7 @@ from .permissions import IsOwnerOrReadOnly, ModelPermissions, PublicReadModelWri
 from .serializers import (
     AddressSerializer, AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer,
     CartSerializer, CategorySerializer, CheckoutChoicesSerializer, DeliveryMethodSerializer,
-    LoyaltySerializer, NewsSerializer, OfferSerializer,
+    BonusesSerializer, LoyaltySerializer, NewsSerializer, OfferSerializer,
     DemoPaymentSerializer, OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer,
     PromotionSerializer, PublisherSerializer, QuoteSerializer, ReturnAnswerSerializer, ReturnCreateSerializer,
     ReturnSerializer,
@@ -324,6 +326,20 @@ class LoyaltyView(views.APIView):
     @extend_schema(responses=LoyaltySerializer)
     def get(self, request):
         return Response(LoyaltySerializer(loyalty_of(request.user)).data)
+
+
+class BonusView(views.APIView):
+    """The current user's bonuses and first-order discount."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses=BonusesSerializer)
+    def get(self, request):
+        user = request.user
+        return Response(BonusesSerializer({
+            "balance": balance(user), "first_order_percent": first_order_percent(user),
+            "bonuses": Bonus.objects.with_left().filter(user=user),
+        }).data)
 
 
 class CartViewSet(viewsets.GenericViewSet):

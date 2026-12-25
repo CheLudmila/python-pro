@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import PasswordChangeView, RedirectURLMixin
@@ -11,9 +12,10 @@ from django.views import View
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
+from catalog.bonuses import balance, first_order_percent
 from catalog.ebooks import library
 from catalog.loyalty import loyalty_of
-from catalog.models import Book, LoyaltyTier, Order
+from catalog.models import Bonus, Book, LoyaltyTier, Order
 
 from .forms import AddressForm, ProfileForm, StyledPasswordChangeForm
 from .models import Address, User
@@ -120,13 +122,17 @@ class MyEbooksView(LoginRequiredMixin, ListView):
 
 
 class DiscountView(LoginRequiredMixin, TemplateView):
-    """The loyalty discount of the current user and how much is left to the next tier."""
+    """The loyalty discount and the bonuses of the current user."""
 
     template_name = "accounts/discount.html"
 
     def get_context_data(self, **kwargs):
+        user = self.request.user
         return super().get_context_data(
-            loyalty=loyalty_of(self.request.user), tiers=LoyaltyTier.objects.all(), **kwargs,
+            balance=balance(user),  # first: it may give a birthday bonus
+            bonuses=Bonus.objects.with_left().filter(user=user).select_related("book"),
+            first_order_percent=first_order_percent(user), rules=settings,
+            loyalty=loyalty_of(user), tiers=LoyaltyTier.objects.all(), **kwargs,
         )
 
 

@@ -83,6 +83,7 @@ def test_order_copies_prices_address_and_discount(api, user, cart):
     quote = api.post(QUOTE, choices).data
     assert quote == {
         "goods": "85.00", "discount": "8.50", "promo_code": "TEN", "loyalty_percent": 0, "delivery": "80.00",
+        "first_order_discount": "0.00", "bonus_used": "0.00",
         "total": "156.50",
     }
     assert not Order.objects.exists()

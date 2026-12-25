@@ -5,6 +5,7 @@ from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models.functions import Lower
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 EMAIL_TAKEN = _("An account with this email address already exists.")
@@ -16,7 +17,14 @@ def validate_phone(value):
         raise ValidationError(_("Enter a phone number, for example +380 44 123 45 67."))
 
 
+def validate_birth_date(value):
+    if value > timezone.localdate() or value.year < 1900:
+        raise ValidationError(_("Enter your real date of birth."))
+
+
 class User(AbstractUser):
+    birth_date = models.DateField(_("Date of birth"), null=True, blank=True, validators=[validate_birth_date])
+
     class Meta(AbstractUser.Meta):
         constraints = [
             # Accounts without an email are allowed: they are created by the admin or the command line.

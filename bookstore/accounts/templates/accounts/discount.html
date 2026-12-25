@@ -1,11 +1,35 @@
 {% extends "catalog/base.html" %}
 {% load i18n l10n %}
 
-{% block title %}{% translate "My discount" %} · {% translate "Bookstore" %}{% endblock %}
+{% block title %}{% translate "Discount and bonuses" %} · {% translate "Bookstore" %}{% endblock %}
 {% block content %}
-  <h1>{% translate "My discount" %}</h1>
+  <h1>{% translate "Discount and bonuses" %}</h1>
   {% include "accounts/_nav.html" %}
+  {% if first_order_percent %}
+    <p class="alert alert-success book-form" id="first-order">{% blocktranslate %}Your first order gets {{ first_order_percent }}% off on top of the other discounts.{% endblocktranslate %}</p>
+  {% endif %}
+  <div class="card card-body book-form mb-4" id="bonuses">
+    <h2 class="h5">{% translate "Bonuses" %}</h2>
+    <p class="display-6">{{ balance }} {% translate "UAH" %}</p>
+    {% if bonuses %}
+      <ul class="list-group mb-3">
+        {% for bonus in bonuses %}
+          <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+            <span>{{ bonus }}<br><span class="small text-body-secondary">{{ bonus.get_state_display }}</span></span>
+            <strong>{{ bonus.left|floatformat:2 }} / {{ bonus.amount|floatformat:2 }} {% translate "UAH" %}</strong>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <ul class="small text-body-secondary mb-0">
+      {% if rules.REVIEW_BONUS %}<li>{% blocktranslate with sum=rules.REVIEW_BONUS %}{{ sum }} UAH for the first review of every book you have bought.{% endblocktranslate %}</li>{% endif %}
+      {% if rules.BIRTHDAY_BONUS %}<li>{% blocktranslate with sum=rules.BIRTHDAY_BONUS %}{{ sum }} UAH for your birthday.{% endblocktranslate %}
+        {% if not user.birth_date %}<a href="{% url 'accounts:profile' %}">{% translate "Enter your date of birth" %}</a>{% endif %}</li>{% endif %}
+      <li>{% blocktranslate with days=rules.BONUS_DAYS percent=rules.BONUS_MAX_PERCENT %}Bonuses can be used within {{ days }} days and pay for up to {{ percent }}% of the books in an order.{% endblocktranslate %}</li>
+    </ul>
+  </div>
   <div class="card card-body book-form">
+    <h2 class="h5">{% translate "Loyalty discount" %}</h2>
     <p class="display-6 mb-1">{{ loyalty.percent }}%</p>
     <p>{% translate "You have bought books for" %} <strong>{{ loyalty.spent }} {% translate "UAH" %}</strong></p>
     {% if loyalty.next_tier %}

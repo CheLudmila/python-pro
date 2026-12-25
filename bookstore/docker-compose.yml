@@ -26,7 +26,7 @@ services:
   scheduler:
     build: .
     env_file: .env
-    command: ["sh", "-c", "while true; do python manage.py cancel_expired_orders || true; python manage.py send_stock_alerts || true; sleep 600; done"]
+    command: ["sh", "-c", "while true; do python manage.py cancel_expired_orders || true; python manage.py send_stock_alerts || true; python manage.py give_birthday_bonuses || true; sleep 600; done"]
     init: true
     depends_on:
       web:

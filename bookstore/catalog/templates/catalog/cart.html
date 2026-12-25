@@ -41,7 +41,8 @@
   </ul>
   <p><strong>{% blocktranslate %}Total {{ total }} UAH{% endblocktranslate %}</strong></p>
   {% if savings.discount %}
-    <p id="savings">{% include "catalog/_discount.html" with percent=savings.loyalty_percent %}: −{{ savings.discount }} {% translate "UAH" %}<br>
+    <p id="savings">{% if savings.base_discount %}{% include "catalog/_discount.html" with percent=savings.loyalty_percent %}: −{{ savings.base_discount }} {% translate "UAH" %}<br>{% endif %}
+      {% if savings.first_order_discount %}{% translate "First order discount" %}: −{{ savings.first_order_discount }} {% translate "UAH" %}<br>{% endif %}
       {% translate "With the discount" %}: <strong>{{ savings.total }} {% translate "UAH" %}</strong></p>
   {% endif %}
   {% if can_checkout %}
@@ -56,7 +57,9 @@
         {% if quote %}
           <dl class="book-facts" id="quote">
             <dt>{% translate "Books" %}</dt><dd>{{ quote.goods }} {% translate "UAH" %}</dd>
-            {% if quote.discount %}<dt>{% include "catalog/_discount.html" with promo=quote.promo percent=quote.loyalty_percent %}</dt><dd>−{{ quote.discount }} {% translate "UAH" %}</dd>{% endif %}
+            {% if quote.base_discount %}<dt>{% include "catalog/_discount.html" with promo=quote.promo percent=quote.loyalty_percent %}</dt><dd>−{{ quote.base_discount }} {% translate "UAH" %}</dd>{% endif %}
+            {% if quote.first_order_discount %}<dt>{% translate "First order discount" %}</dt><dd>−{{ quote.first_order_discount }} {% translate "UAH" %}</dd>{% endif %}
+            {% if quote.bonus_used %}<dt>{% translate "Bonuses" %}</dt><dd>−{{ quote.bonus_used }} {% translate "UAH" %}</dd>{% endif %}
             <dt>{% translate "Delivery" %}</dt><dd>{{ quote.delivery }} {% translate "UAH" %}</dd>
             <dt>{% translate "To pay" %}</dt><dd><strong>{{ quote.total }} {% translate "UAH" %}</strong></dd>
           </dl>

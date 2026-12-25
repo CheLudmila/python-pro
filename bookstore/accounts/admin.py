@@ -20,6 +20,7 @@ class AddressInline(admin.StackedInline):
 class AccountAdmin(UserAdmin):
     add_form = UserAddForm
     inlines = (AddressInline,)
+    fieldsets = (*UserAdmin.fieldsets, (None, {"fields": ("birth_date",)}))
 
     def get_inlines(self, request, obj):
         return self.inlines if obj else ()

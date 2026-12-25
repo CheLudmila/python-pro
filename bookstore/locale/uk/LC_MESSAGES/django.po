@@ -940,8 +940,116 @@ msgid ""
 "The promo code was not used: your prices are already better without it."
 msgstr "Промокод не використано: без нього ваші ціни вже вигідніші."
 
-msgid "My discount"
-msgstr "Моя знижка"
+msgid "Discount and bonuses"
+msgstr "Знижка й бонуси"
+
+msgid "Bonus"
+msgstr "Бонус"
+
+msgid "Bonuses"
+msgstr "Бонуси"
+
+msgid "Used bonus"
+msgstr "Використаний бонус"
+
+msgid "Used bonuses"
+msgstr "Використані бонуси"
+
+msgid "For a review"
+msgstr "За відгук"
+
+msgid "For the review of “%(title)s”"
+msgstr "За відгук про «%(title)s»"
+
+msgid "Birthday gift"
+msgstr "Подарунок на день народження"
+
+msgid "Kind"
+msgstr "Вид"
+
+msgid "Left, UAH"
+msgstr "Залишок, грн"
+
+msgid "Valid until %(date)s"
+msgstr "Діє до %(date)s"
+
+msgid "Expired on %(date)s"
+msgstr "Строк минув %(date)s"
+
+msgid "Year"
+msgstr "Рік"
+
+msgid "Taken back"
+msgstr "Забрано"
+
+msgid "Taken back: the review is hidden or deleted"
+msgstr "Забрано: відгук приховано або видалено"
+
+msgid "First order discount"
+msgstr "Знижка на перше замовлення"
+
+msgid "First order discount, UAH"
+msgstr "Знижка на перше замовлення, грн"
+
+msgid "Paid with bonuses, UAH"
+msgstr "Сплачено бонусами, грн"
+
+msgid ""
+"Your first order gets %(first_order_percent)s%% off on top of the other "
+"discounts."
+msgstr ""
+"На перше замовлення ви маєте %(first_order_percent)s%% знижки додатково до "
+"інших."
+
+msgid "%(sum)s UAH for the first review of every book you have bought."
+msgstr "%(sum)s грн за перший відгук про кожну куплену книгу."
+
+msgid "%(sum)s UAH for your birthday."
+msgstr "%(sum)s грн на день народження."
+
+msgid "Enter your date of birth"
+msgstr "Вказати дату народження"
+
+msgid ""
+"Bonuses can be used within %(days)s days and pay for up to %(percent)s%% of "
+"the books in an order."
+msgstr ""
+"Бонуси діють %(days)s днів і покривають до %(percent)s%% вартості книг у "
+"замовленні."
+
+msgid "Use bonuses: you have %(sum)s UAH"
+msgstr "Використати бонуси: у вас %(sum)s грн"
+
+msgid "They pay for up to %(percent)s%% of the books."
+msgstr "Вони покривають до %(percent)s%% вартості книг."
+
+msgid "You have no bonuses now."
+msgstr "Зараз у вас немає бонусів."
+
+msgid "You have received a bonus: %(sum)s UAH."
+msgstr "Ви отримали бонус: %(sum)s грн."
+
+msgid "A birthday gift from the bookstore"
+msgstr "Подарунок на день народження від книжкового магазину"
+
+msgid ""
+"We give you %(sum)s UAH for your birthday. You can pay with them for a part "
+"of an order until %(date)s."
+msgstr ""
+"Даруємо вам %(sum)s грн на день народження. Ними можна оплатити частину "
+"замовлення до %(date)s."
+
+msgid "Date of birth"
+msgstr "Дата народження"
+
+msgid "Enter your real date of birth."
+msgstr "Вкажіть справжню дату народження."
+
+msgid "Only the shop can change it."
+msgstr "Змінити її може лише магазин."
+
+msgid "For a birthday bonus. You can enter it only once."
+msgstr "Для бонусу на день народження. Вказати можна лише один раз."
 
 msgid "You have bought books for"
 msgstr "Ви купили книг на"

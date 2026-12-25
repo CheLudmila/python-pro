@@ -14,6 +14,12 @@ def _use_locmem_email(settings):
 
 
 @pytest.fixture(autouse=True)
+def _no_first_order_discount(settings):
+    """Tests of prices should not depend on the number of the order; test_bonuses.py turns it on."""
+    settings.FIRST_ORDER_PERCENT = 0
+
+
+@pytest.fixture(autouse=True)
 def _temporary_media(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path / "media"
     settings.PRIVATE_ROOT = tmp_path / "private"

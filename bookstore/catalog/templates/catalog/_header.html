@@ -48,7 +48,7 @@
       <div class="site-menu" id="account-menu" popover>
         <a href="{% url 'accounts:orders' %}">{% translate "My orders" %}</a>
         <a href="{% url 'accounts:ebooks' %}">{% translate "My e-books" %}</a>
-        <a href="{% url 'accounts:discount' %}">{% translate "My discount" %}</a>
+        <a href="{% url 'accounts:discount' %}">{% translate "Discount and bonuses" %}</a>
         <a href="{% url 'accounts:profile' %}">{% translate "Profile" %}</a>
         <a href="{% url 'accounts:addresses' %}">{% translate "Addresses" %}</a>
         {% if user.is_staff or perms.catalog.add_book or perms.catalog.view_sales_report or perms.catalog.view_returnrequest %}

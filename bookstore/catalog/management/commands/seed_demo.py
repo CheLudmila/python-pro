@@ -274,6 +274,12 @@ class Command(BaseCommand):
                     street="вул. Хрещатик, 1", postal_code="01001",
                 )
 
+    def add_birthday(self):
+        """The demo customer has a birthday on the day of the first run, so there is a bonus to try."""
+        User.objects.filter(username="demo_customer", birth_date=None).update(
+            birth_date=timezone.localdate().replace(year=1996),
+        )
+
     def fill_english(self):
         """Give the demo records their English texts; a text entered by the staff is kept."""
         tables = [
@@ -365,4 +371,5 @@ class Command(BaseCommand):
         self.fill_english()
         self.add_ebooks()
         self.add_offer()
+        self.add_birthday()
         self.stdout.write(self.style.SUCCESS(f"Demo books added: {created_count} of {len(BOOKS)}."))
