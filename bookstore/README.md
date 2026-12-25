@@ -1,7 +1,58 @@
-# Книжковий інтернет-магазин — Django
+# Книжковий інтернет-магазин
 
-Каталог книг із публічними сторінками списку та деталей, формами керування
-книгами, адмінкою, кошиком, замовленнями, оплатою через Stripe та REST API.
+[![Перевірки](https://github.com/CheLudmila/python-pro/actions/workflows/bookstore.yml/badge.svg)](https://github.com/CheLudmila/python-pro/actions/workflows/bookstore.yml)
+
+Навчальний магазин на Django: від каталогу й кошика до оплати, доставки та звіту про продажі.
+Усе, що можна зробити на сайті, доступне й через REST API за тими самими правилами.
+
+![Каталог книг](docs/screenshots/catalog.jpg)
+
+**Покупець:** пошук і фільтри, кошик гостя, який переходить у кошик користувача після входу, доставка,
+промокоди, оплата через Stripe, історія замовлень, адреси, відновлення пароля, обране, відгуки.
+
+**Персонал:** каталог, статуси замовлень, номери відправлень, облік залишку, промокоди, модерація відгуків,
+звіт про продажі з CSV. Права поділено між групами.
+
+**Технології:** Python 3.13, Django 6, Django REST Framework, PostgreSQL 17, Redis, Stripe, Docker Compose,
+pytest, GitHub Actions. Інтерфейс — українською та англійською.
+
+| Оформлення замовлення | Звіт про продажі |
+|---|---|
+| ![Кошик](docs/screenshots/checkout.jpg) | ![Звіт](docs/screenshots/sales_report.jpg) |
+
+## Як влаштовано
+
+```mermaid
+erDiagram
+    User ||--o{ Address : "має"
+    User ||--o| Cart : "має"
+    User ||--o{ Order : "оформлює"
+    User ||--o{ Review : "пише"
+    User ||--o{ WishlistItem : "зберігає"
+    Cart ||--o{ CartItem : "містить"
+    Category ||--o{ Book : "містить"
+    Publisher |o--o{ Book : "видає"
+    Author }o--o{ Book : "написав"
+    Book ||--o{ Review : "отримує"
+    Book ||--o{ WishlistItem : "у списках"
+    Book ||--o{ CartItem : "у кошиках"
+    Book ||--o{ StockMovement : "рух залишку"
+    Order ||--|{ OrderItem : "містить"
+    Order ||--o{ OrderStatusHistory : "історія"
+    Order |o--o{ StockMovement : "спричиняє"
+    DeliveryMethod |o--o{ Order : "доставляє"
+    PromoCode |o--o{ Order : "знижує ціну"
+```
+
+Кілька рішень, на які варто звернути увагу:
+
+- **Останній примірник не продається двічі.** Залишок списується під блокуванням рядків; це перевіряє тест,
+  у якому шестеро покупців одночасно оформлюють замовлення на PostgreSQL.
+- **Повторний клік не створює друге замовлення,** а кошик, змінений в іншій вкладці, не оформлюється наосліп.
+- **Скасоване замовлення не можна оплатити:** спершу закривається сесія Stripe, потім повертається залишок.
+- **Замовлення зберігає копії** цін, назв, адреси та знижки.
+- **Правила — в одному місці:** `catalog/orders.py` (статуси), `catalog/pricing.py` (вартість),
+  `catalog/checkout.py` (оформлення). Сайт, адмінка й API викликають той самий код.
 
 ## Запуск у Docker Compose
 
@@ -64,6 +115,21 @@ http://127.0.0.1:8000/admin/ з обліковими даними, які зад
 У Docker: `docker compose exec web python manage.py seed_demo`. Команда додає 25 книг, авторів,
 видавництва, категорії й намальовані обкладинки. Повторний запуск не змінює наявні записи.
 Назви та автори справжні; видавництва, ціни, залишки, роки видань та ISBN вигадані.
+Команда також додає способи доставки та промокоди `WELCOME10` і `MINUS100`.
+
+Для ручних перевірок і автотестів інтерфейсу можна створити ще й користувачів `demo_customer` (з адресою),
+`demo_editor`, `demo_manager` і `demo_warehouse`. Пароль задаєте ви; не робіть цього на публічному сервері.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py seed_demo --users-password "ваш-пароль"
+```
+
+## Публічний сервер
+
+Задайте `DJANGO_DEBUG=0`, власний `DJANGO_SECRET_KEY` (без нього застосунок не запуститься),
+`DJANGO_ALLOWED_HOSTS` і параметри SMTP. За HTTPS-проксі, який сам встановлює `X-Forwarded-Proto`, додайте
+`DJANGO_HTTPS=1` і `DJANGO_CSRF_TRUSTED_ORIGINS=https://ваш-домен`: увімкнуться перехід на HTTPS, захищені
+cookie та HSTS (`DJANGO_HSTS_SECONDS`, спершу 1 година).
 
 ## Облікові записи та права
 
@@ -178,17 +244,17 @@ ISBN можна вводити з дефісами або у форматі ISBN
 
 ```python
 from decimal import Decimal
-from catalog.models import Book, Category
+from catalog.models import Author, Book, Category
 
 category = Category.objects.create(name="Програмування", slug="programming")
 book = Book.objects.create(
     title="Вивчаємо Python",
-    author="Автор прикладу",
     price=Decimal("450.00"),
     description="Навчальна книга",
     stock=10,
     category=category,
 )
+book.authors.add(Author.objects.create(name="Автор прикладу"))
 ```
 
 `filter` — книги в наявності до 500 грн:
@@ -204,9 +270,9 @@ list(books)
 from django.db.models import Q
 
 books = Book.objects.filter(
-    Q(title__icontains="Python") | Q(author__icontains="Автор"),
+    Q(title__icontains="Python") | Q(authors__name__icontains="Автор"),
     stock__gt=0,
-)
+).distinct()
 list(books)
 ```
 
@@ -254,7 +320,8 @@ list(category_statistics().values(
 ```powershell
 .\.venv\Scripts\python.exe manage.py check
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
-.\.venv\Scripts\python.exe manage.py test
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m pytest
 ```
 
 Тести використовують окрему тимчасову базу й перевіряють ORM, обмеження
@@ -436,13 +503,17 @@ Invoke-RestMethod "$api/orders/" -Method Post -Headers $headers
 
 `pytest-django` + `factory-boy` (`tests/factories.py`); Stripe і пошта
 мокаються (`unittest.mock.patch`, `mailoutbox`). Поріг coverage — 70%
-(`.coveragerc`, фактично ≈97%).
+(`.coveragerc`, фактично ≈98%).
+
+Без `POSTGRES_HOST` тести працюють на SQLite й пропускають перевірки одночасних дій: SQLite не блокує рядки.
+GitHub Actions (`.github/workflows/bookstore.yml`) на кожен PR запускає тести на SQLite й PostgreSQL, `ruff`,
+перевірку міграцій і схеми API.
 
 ## Структура проєкту
 
 | Шлях | Призначення |
 |---|---|
-| `catalog/` | книги, категорії, кошик, замовлення, Stripe (`checkout.py`), async API (`async_views.py`) |
+| `catalog/` | каталог, кошик, замовлення (`orders.py`), вартість (`pricing.py`), оформлення й Stripe (`checkout.py`), відгуки (`community.py`), звіт (`reports.py`) |
 | `api/` | REST API: серіалізатори, ViewSets, фільтри, права доступу |
 | `accounts/` | кастомний `User`, адреси, вхід, реєстрація та кабінет покупця |
 | `config/` | налаштування, URL, middleware логування запитів |

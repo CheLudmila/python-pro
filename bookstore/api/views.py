@@ -151,7 +151,9 @@ class ReviewViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset, user = super().get_queryset(), self.request.user
-        return queryset if user.has_perm("catalog.view_review") else queryset.filter(Q(is_visible=True) | Q(user_id=user.pk))
+        if user.has_perm("catalog.view_review"):
+            return queryset
+        return queryset.filter(Q(is_visible=True) | Q(user_id=user.pk))
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
@@ -302,7 +304,9 @@ class OrderViewSet(viewsets.ModelViewSet):
     do not affect it. The books are written off the stock and return when the order is cancelled.
     """
 
-    queryset = Order.objects.select_related("user", "delivery_method", "promo_code").prefetch_related("items", "history")
+    queryset = (
+        Order.objects.select_related("user", "delivery_method", "promo_code").prefetch_related("items", "history")
+    )
     serializer_class = OrderSerializer
     permission_classes = [IsAuthenticated, IsOwnerOrReadOnly]
     filterset_class = OrderFilter

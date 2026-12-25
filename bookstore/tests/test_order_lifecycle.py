@@ -20,7 +20,9 @@ from rest_framework.test import APIClient
 from catalog.models import Book, Order, StockMovement
 from catalog.orders import TRANSITIONS, OrderError, cancel_order, change_status
 
-from .factories import AdminFactory, BookFactory, OrderFactory, OrderItemFactory, PaidOrderFactory, StaffFactory, UserFactory
+from .factories import (
+    AdminFactory, BookFactory, OrderFactory, OrderItemFactory, PaidOrderFactory, StaffFactory, UserFactory,
+)
 
 pytestmark = pytest.mark.django_db
 Status = Order.Status

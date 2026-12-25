@@ -5,3 +5,4 @@ pytest-asyncio>=1,<2
 pytest-cov>=6,<8
 factory-boy>=3.3,<4
 polib>=1.2,<2
+ruff>=0.8,<1

@@ -258,8 +258,8 @@ def _stripe_lines(order):
 
 def _get_order(request, order_id):
     """Return the current user's order or raise 404 (other users' orders are never exposed)."""
-    return get_object_or_404(Order.objects.select_related("delivery_method", "promo_code").prefetch_related("items", "history"),
-        pk=order_id, user=request.user)
+    orders = Order.objects.select_related("delivery_method", "promo_code").prefetch_related("items", "history")
+    return get_object_or_404(orders, pk=order_id, user=request.user)
 
 
 @login_required
