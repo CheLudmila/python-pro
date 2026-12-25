@@ -1,0 +1,102 @@
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.views import PasswordChangeView
+from django.contrib.messages.views import SuccessMessageMixin
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse_lazy
+from django.utils.decorators import method_decorator
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
+from django.views import View
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.generic import CreateView, ListView, UpdateView
+
+from catalog.models import Order
+
+from .forms import AddressForm, ProfileForm, StyledPasswordChangeForm
+from .models import Address, User
+
+
+@method_decorator(sensitive_post_parameters("current_password"), name="dispatch")
+class ProfileView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+    """Name and email of the current user."""
+
+    form_class = ProfileForm
+    template_name = "accounts/profile.html"
+    success_url = reverse_lazy("accounts:profile")
+    success_message = gettext_lazy("Your profile has been saved.")
+
+    def get_object(self, queryset=None):
+        # A separate instance: rejected values must not leak into ``request.user`` in the page header.
+        return User.objects.get(pk=self.request.user.pk)
+
+
+class ChangePasswordView(SuccessMessageMixin, PasswordChangeView):
+    form_class = StyledPasswordChangeForm
+    template_name = "accounts/password_change.html"
+    success_url = reverse_lazy("accounts:profile")
+    success_message = gettext_lazy("Your password has been changed.")
+
+
+class OwnAddressesMixin(LoginRequiredMixin):
+    """Someone else's address answers 404."""
+
+    model = Address
+    form_class = AddressForm
+    template_name = "accounts/address_form.html"
+    success_url = reverse_lazy("accounts:addresses")
+
+    def get_queryset(self):
+        return Address.objects.filter(user=self.request.user)
+
+
+class AddressListView(OwnAddressesMixin, ListView):
+    template_name = "accounts/addresses.html"
+    context_object_name = "addresses"
+
+
+class AddressCreateView(OwnAddressesMixin, CreateView):
+    def form_valid(self, form):
+        form.instance.user = self.request.user
+        return super().form_valid(form)
+
+
+class AddressUpdateView(OwnAddressesMixin, UpdateView):
+    pass
+
+
+class AddressDeleteView(OwnAddressesMixin, View):
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        get_object_or_404(self.get_queryset(), pk=pk).delete()
+        messages.info(request, _("The address has been deleted."))
+        return redirect(self.success_url)
+
+
+class AddressDefaultView(OwnAddressesMixin, View):
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        address = get_object_or_404(self.get_queryset(), pk=pk)
+        address.is_default = True
+        address.save()
+        return redirect(self.success_url)
+
+
+class MyOrdersView(LoginRequiredMixin, ListView):
+    """Orders of the current user, newest first; ``?status=`` narrows the list."""
+
+    template_name = "accounts/orders.html"
+    context_object_name = "orders"
+    paginate_by = 10
+
+    def get_queryset(self):
+        orders = Order.objects.filter(user=self.request.user).prefetch_related("items").order_by("-created_at", "pk")
+        self.status = self.request.GET.get("status")
+        if self.status not in Order.Status.values:
+            self.status = ""
+        return orders.filter(status=self.status) if self.status else orders
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(statuses=Order.Status.choices, current_status=self.status, **kwargs)

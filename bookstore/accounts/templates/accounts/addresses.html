@@ -1,0 +1,31 @@
+{% extends "catalog/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Addresses" %} · {% translate "Bookstore" %}{% endblock %}
+{% block content %}
+  <h1>{% translate "Addresses" %}</h1>
+  {% include "accounts/_nav.html" %}
+  {% for address in addresses %}
+    <div class="card card-body mb-3">
+      <p class="mb-1"><strong>{{ address.recipient }}</strong>, {{ address.phone }}
+        {% if address.is_default %}<span class="badge text-bg-success">{% translate 'Default address' %}</span>{% endif %}</p>
+      <p>{{ address }}</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'accounts:address_update' address.pk %}">{% translate 'Edit' %}</a>
+        {% if not address.is_default %}
+          <form method="post" action="{% url 'accounts:address_default' address.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-outline-secondary btn-sm" type="submit">{% translate 'Make default' %}</button>
+          </form>
+        {% endif %}
+        <form method="post" action="{% url 'accounts:address_delete' address.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-outline-danger btn-sm" type="submit">{% translate 'Delete' %}</button>
+        </form>
+      </div>
+    </div>
+  {% empty %}
+    <p>{% translate 'You have no saved addresses.' %}</p>
+  {% endfor %}
+  <a class="btn btn-primary" href="{% url 'accounts:address_create' %}">{% translate 'Add address' %}</a>
+{% endblock %}

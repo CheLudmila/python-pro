@@ -79,12 +79,9 @@ def test_last_copy_is_sold_once_on_site_and_api():
 
 def test_repeated_submit_of_the_last_copies_returns_the_same_order(auth_client, book):
     auth_client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": book.stock})
-    cart = dict(auth_client.session["book_cart"])
-    first = auth_client.post(reverse("catalog:checkout"), {"email": "a@b.com"})
-    session = auth_client.session
-    session["book_cart"] = cart
-    session.save()
-    again = auth_client.post(reverse("catalog:checkout"), {"email": "a@b.com"})
+    form = auth_client.get(reverse("catalog:cart")).context["form"].initial
+    first = auth_client.post(reverse("catalog:checkout"), form)
+    again = auth_client.post(reverse("catalog:checkout"), form)
     assert again.url == first.url
     assert (Order.objects.count(), stock(book)) == (1, 0)
 

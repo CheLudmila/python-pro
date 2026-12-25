@@ -29,5 +29,5 @@
     <li>{{ entry.created_at|date:"d.m.Y H:i" }} — {{ entry.get_status_display }}{% if entry.note %} ({% translate entry.note %}){% endif %}</li>
   {% endfor %}
 </ul>
-<a class="d-inline-block mt-3" href="{% url 'catalog:cart' %}">{% translate "Back to cart" %}</a>
+<a class="d-inline-block mt-3" href="{% url 'accounts:orders' %}">{% translate "My orders" %}</a>
 {% endblock %}

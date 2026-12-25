@@ -122,6 +122,126 @@ msgstr ""
 msgid "Authentication required."
 msgstr ""
 
+msgid "An account with this email address already exists."
+msgstr ""
+
+msgid "Enter a phone number, for example +380 44 123 45 67."
+msgstr ""
+
+msgid "Recipient"
+msgstr ""
+
+msgid "Phone"
+msgstr ""
+
+msgid "City"
+msgstr ""
+
+msgid "Street, building, apartment"
+msgstr ""
+
+msgid "Postal code"
+msgstr ""
+
+msgid "Default address"
+msgstr ""
+
+msgid "Address"
+msgstr ""
+
+msgid "Addresses"
+msgstr ""
+
+msgid "Current password"
+msgstr ""
+
+msgid "Needed only to change the email address."
+msgstr ""
+
+msgid "Enter your current password to change the email address."
+msgstr ""
+
+msgid "Your profile has been saved."
+msgstr ""
+
+msgid "Your password has been changed."
+msgstr ""
+
+msgid "The address has been deleted."
+msgstr ""
+
+msgid "My orders"
+msgstr ""
+
+msgid "Profile"
+msgstr ""
+
+msgid "Password"
+msgstr ""
+
+msgid "Change password"
+msgstr ""
+
+msgid "Forgot your password?"
+msgstr ""
+
+msgid "Password reset"
+msgstr ""
+
+msgid "Enter the email address of your account and we will send you a link."
+msgstr ""
+
+msgid "Send the link"
+msgstr ""
+
+msgid ""
+"If there is an account with this email address, we have sent a link to it. "
+"Check the spam folder too."
+msgstr ""
+
+msgid "New password"
+msgstr ""
+
+msgid "This link has already been used or has expired."
+msgstr ""
+
+msgid "Request a new link"
+msgstr ""
+
+msgid "Make default"
+msgstr ""
+
+msgid "You have no saved addresses."
+msgstr ""
+
+msgid "Add address"
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+msgid "Total"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "There are no orders here yet."
+msgstr ""
+
+msgid "Hello, %(name)s!"
+msgstr ""
+
+msgid "Follow this link to set a new password:"
+msgstr ""
+
+msgid ""
+"If you did not ask for it, ignore this email: your password stays the same."
+msgstr ""
+
+msgid "Your cart has changed. Check it and create the order again."
+msgstr ""
+
 msgid "Status"
 msgstr ""
 
@@ -389,9 +509,6 @@ msgstr ""
 msgid "%(number)s of %(total)s"
 msgstr ""
 
-msgid "Latest order"
-msgstr ""
-
 msgid "The book was removed from the catalog"
 msgstr ""
 
@@ -426,9 +543,6 @@ msgid "Awaiting payment"
 msgstr ""
 
 msgid "Pay with Stripe"
-msgstr ""
-
-msgid "Back to cart"
 msgstr ""
 
 msgid "Edit book"

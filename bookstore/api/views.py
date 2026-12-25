@@ -3,7 +3,7 @@ from django.db.models import ProtectedError
 from django.utils.translation import gettext as _
 from drf_spectacular.helpers import forced_singular_serializer
 from drf_spectacular.utils import extend_schema
-from rest_framework import status, viewsets
+from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
@@ -11,6 +11,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from accounts.models import Address, User
+from catalog.cart import UserCart
 from catalog.checkout import fill_order
 from catalog.models import Book, Cart, CartItem, Order
 from catalog.orders import OrderError, cancel_order, change_status, return_stock
@@ -20,8 +22,8 @@ from .exceptions import Conflict
 from .filters import BookFilter, OrderFilter
 from .permissions import IsOwnerOrReadOnly
 from .serializers import (
-    AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer, CartSerializer,
-    CategorySerializer, OrderSerializer, PublisherSerializer,
+    AddressSerializer, AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer, CartSerializer,
+    CategorySerializer, OrderSerializer, ProfileSerializer, PublisherSerializer,
 )
 
 
@@ -30,6 +32,33 @@ class LoginView(TokenObtainPairView):
 
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "login"
+
+
+class ProfileView(generics.RetrieveUpdateAPIView):
+    """The current user's profile. Changing the email needs ``current_password``."""
+
+    serializer_class = ProfileSerializer
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def get_object(self):
+        return User.objects.get(pk=self.request.user.pk)
+
+
+class AddressViewSet(viewsets.ModelViewSet):
+    """Delivery addresses of the current user. The first one becomes the default."""
+
+    queryset = Address.objects.all()
+    serializer_class = AddressSerializer
+    permission_classes = [IsAuthenticated]
+    filter_backends = []
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        return super().get_queryset().filter(user_id=self.request.user.pk)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 class PublicReadAdminWriteMixin:
@@ -117,7 +146,7 @@ class CartViewSet(viewsets.GenericViewSet):
     @action(detail=False, methods=["delete"])
     def clear(self, request):
         """Remove every item from the cart."""
-        CartItem.objects.filter(cart__user=request.user).delete()
+        UserCart(request.user).clear()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -140,6 +169,15 @@ class CartItemViewSet(viewsets.ModelViewSet):
             # The row lock keeps parallel requests from adding the same book twice.
             cart, _created = Cart.objects.select_for_update().get_or_create(user=self.request.user)
             serializer.save(cart=cart)
+            cart.touch()
+
+    def perform_update(self, serializer):
+        serializer.save()
+        serializer.instance.cart.touch()
+
+    def perform_destroy(self, instance):
+        instance.delete()
+        instance.cart.touch()
 
 
 class OrderViewSet(viewsets.ModelViewSet):
@@ -180,6 +218,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             except OrderError as error:
                 raise ValidationError(str(error)) from error
             cart.items.all().delete()
+            cart.touch()
 
     def perform_update(self, serializer):
         if serializer.instance.status != Order.Status.NEW:

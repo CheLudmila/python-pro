@@ -122,6 +122,130 @@ msgstr "Книгу не знайдено."
 msgid "Authentication required."
 msgstr "Потрібна автентифікація."
 
+msgid "An account with this email address already exists."
+msgstr "Обліковий запис із цією адресою вже існує."
+
+msgid "Enter a phone number, for example +380 44 123 45 67."
+msgstr "Введіть номер телефону, наприклад +380 44 123 45 67."
+
+msgid "Recipient"
+msgstr "Отримувач"
+
+msgid "Phone"
+msgstr "Телефон"
+
+msgid "City"
+msgstr "Місто"
+
+msgid "Street, building, apartment"
+msgstr "Вулиця, будинок, квартира"
+
+msgid "Postal code"
+msgstr "Поштовий індекс"
+
+msgid "Default address"
+msgstr "Основна адреса"
+
+msgid "Address"
+msgstr "Адреса"
+
+msgid "Addresses"
+msgstr "Адреси"
+
+msgid "Current password"
+msgstr "Поточний пароль"
+
+msgid "Needed only to change the email address."
+msgstr "Потрібен лише для зміни електронної пошти."
+
+msgid "Enter your current password to change the email address."
+msgstr "Щоб змінити електронну пошту, введіть поточний пароль."
+
+msgid "Your profile has been saved."
+msgstr "Профіль збережено."
+
+msgid "Your password has been changed."
+msgstr "Пароль змінено."
+
+msgid "The address has been deleted."
+msgstr "Адресу видалено."
+
+msgid "My orders"
+msgstr "Мої замовлення"
+
+msgid "Profile"
+msgstr "Профіль"
+
+msgid "Password"
+msgstr "Пароль"
+
+msgid "Change password"
+msgstr "Змінити пароль"
+
+msgid "Forgot your password?"
+msgstr "Забули пароль?"
+
+msgid "Password reset"
+msgstr "Відновлення пароля"
+
+msgid "Enter the email address of your account and we will send you a link."
+msgstr ""
+"Введіть електронну пошту свого облікового запису, і ми надішлемо посилання."
+
+msgid "Send the link"
+msgstr "Надіслати посилання"
+
+msgid ""
+"If there is an account with this email address, we have sent a link to it. "
+"Check the spam folder too."
+msgstr ""
+"Якщо обліковий запис із цією адресою існує, ми надіслали на неї посилання. "
+"Перевірте також спам."
+
+msgid "New password"
+msgstr "Новий пароль"
+
+msgid "This link has already been used or has expired."
+msgstr "Посилання вже використано або воно застаріло."
+
+msgid "Request a new link"
+msgstr "Надіслати нове посилання"
+
+msgid "Make default"
+msgstr "Зробити основною"
+
+msgid "You have no saved addresses."
+msgstr "Збережених адрес немає."
+
+msgid "Add address"
+msgstr "Додати адресу"
+
+msgid "All"
+msgstr "Усі"
+
+msgid "Total"
+msgstr "Разом"
+
+msgid "Details"
+msgstr "Докладніше"
+
+msgid "There are no orders here yet."
+msgstr "Тут ще немає замовлень."
+
+msgid "Hello, %(name)s!"
+msgstr "Вітаємо, %(name)s!"
+
+msgid "Follow this link to set a new password:"
+msgstr "Перейдіть за посиланням, щоб задати новий пароль:"
+
+msgid ""
+"If you did not ask for it, ignore this email: your password stays the same."
+msgstr ""
+"Якщо ви цього не просили, не зважайте на лист: пароль залишиться тим самим."
+
+msgid "Your cart has changed. Check it and create the order again."
+msgstr "Кошик змінився. Перевірте його та створіть замовлення ще раз."
+
 msgid "Status"
 msgstr "Статус"
 
@@ -390,9 +514,6 @@ msgstr "Далі"
 msgid "%(number)s of %(total)s"
 msgstr "%(number)s з %(total)s"
 
-msgid "Latest order"
-msgstr "Останнє замовлення"
-
 msgid "The book was removed from the catalog"
 msgstr "Книгу видалено з каталогу"
 
@@ -428,9 +549,6 @@ msgstr "Очікує оплати"
 
 msgid "Pay with Stripe"
 msgstr "Оплатити через Stripe"
-
-msgid "Back to cart"
-msgstr "До кошика"
 
 msgid "Edit book"
 msgstr "Редагування книги"

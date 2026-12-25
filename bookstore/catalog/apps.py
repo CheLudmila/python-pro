@@ -2,6 +2,7 @@ import re
 from functools import lru_cache
 
 from django.apps import AppConfig
+from django.contrib.auth.signals import user_logged_in
 from django.db.backends.signals import connection_created
 
 
@@ -32,4 +33,7 @@ class CatalogConfig(AppConfig):
     name = "catalog"
 
     def ready(self):
+        from .cart import merge_session_cart
+
+        user_logged_in.connect(merge_session_cart, dispatch_uid="catalog.merge_session_cart")
         connection_created.connect(use_unicode_like, dispatch_uid="catalog.use_unicode_like")

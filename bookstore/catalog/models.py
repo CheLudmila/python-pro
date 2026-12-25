@@ -227,9 +227,10 @@ class StockMovement(models.Model):
 
 
 class Cart(models.Model):
-    """Cart of an API user. The website keeps its own cart in the session (``catalog.cart``)."""
+    """Cart of a user, shared by the website and the API. Guests keep theirs in the session."""
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cart")
+    order_id = models.UUIDField(null=True, editable=False)
 
     class Meta:
         verbose_name = _("Cart")
@@ -241,6 +242,11 @@ class Cart(models.Model):
     @property
     def total(self):
         return sum((item.total for item in self.items.all()), Decimal("0.00"))
+
+    def touch(self):
+        """Call after every change: a checkout form opened before it becomes outdated."""
+        self.order_id = uuid.uuid4()
+        self.save(update_fields=["order_id"])
 
 
 class CartItem(models.Model):
