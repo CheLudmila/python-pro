@@ -733,6 +733,40 @@ msgstr "Каталог"
 msgid "Dark theme"
 msgstr "Темна тема"
 
+msgid "Offer"
+msgstr "Пропозиція"
+
+msgid "Offers"
+msgstr "Пропозиції"
+
+msgid "All offers"
+msgstr "Усі пропозиції"
+
+msgid "Books of the offer"
+msgstr "Книги пропозиції"
+
+msgid "This offer has ended."
+msgstr "Ця пропозиція завершилася."
+
+msgid "There are no offers now."
+msgstr "Зараз пропозицій немає."
+
+msgid "Customers do not see this offer yet."
+msgstr "Покупці ще не бачать цієї пропозиції."
+
+msgid "Picture"
+msgstr "Картинка"
+
+msgid "The picture must not be larger than 5 MB."
+msgstr "Картинка має бути не більшою за 5 МБ."
+
+msgid "The address of the page."
+msgstr "Адреса сторінки."
+
+msgid "Its books are shown on the page, and the offer ends together with it."
+msgstr ""
+"Її книги показуються на сторінці, і пропозиція завершується разом із нею."
+
 msgid "News"
 msgstr "Новини"
 

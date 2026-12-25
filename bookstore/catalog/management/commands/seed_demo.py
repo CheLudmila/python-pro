@@ -21,7 +21,7 @@ from accounts.models import Address, User
 from catalog import demo_english as english
 from catalog.fields import isbn13_check_digit
 from catalog.models import (
-    Author, Book, Category, DeliveryMethod, LoyaltyTier, News, PromoCode, Promotion, Publisher, reduced,
+    Author, Book, Category, DeliveryMethod, LoyaltyTier, News, Offer, PromoCode, Promotion, Publisher, reduced,
 )
 
 CATEGORIES = {
@@ -189,6 +189,14 @@ NEWS = {
     "text_en": "You can download the file right after the payment. Use the filter “Available as an e-book”.",
 }
 
+OFFER_PROMOTION = ("П'ять книг місяця", "Five books of the month", 25, 30, [2, 5, 7, 9, 11])
+OFFER = {
+    "title": "П'ять книг місяця зі знижкою",
+    "title_en": "Five books of the month on sale",
+    "text": "Щомісяця ми вибираємо п'ять книг, які варто прочитати.\nЗнижка вже врахована в ціні.",
+    "text_en": "Every month we choose five books worth reading.\nThe discount is already included in the price.",
+}
+
 # username: group; the customer also gets an address
 DEMO_USERS = {
     "demo_customer": None, "demo_editor": "Catalog editors", "demo_manager": "Order managers",
@@ -209,11 +217,10 @@ def demo_isbn(number):
     return first12 + isbn13_check_digit(first12)
 
 
-def draw_cover(seed):
+def draw_cover(seed, width=400, height=600):
     """An abstract cover; the same number always gives the same picture."""
     rng = random.Random(seed)
     background, *colors = PALETTES[seed % len(PALETTES)]
-    width, height = 400, 600
     image = Image.new("RGB", (width, height), background)
     draw = ImageDraw.Draw(image)
     for _index in range(7):
@@ -291,6 +298,19 @@ class Command(BaseCommand):
                 book.ebook_file.save(f"book-{number:02}.txt", ebook_text(number, book), save=False)
                 book.save(update_fields=["ebook_price", "ebook_file"])
 
+    def add_offer(self):
+        """One marketing page with a promotion of its own."""
+        if Offer.objects.exists():
+            return
+        name, name_en, percent, days, numbers = OFFER_PROMOTION
+        promotion, created = Promotion.objects.get_or_create(name=name, defaults={
+            "name_en": name_en, "percent": percent, "ends_at": timezone.now() + timedelta(days=days),
+        })
+        if created:
+            promotion.books.set(Book.objects.filter(isbn__in=[demo_isbn(number) for number in numbers]))
+        offer = Offer(slug="books-of-the-month", promotion=promotion, **OFFER)
+        offer.image.save("demo-offer.png", draw_cover(3, 1600, 700))
+
     @transaction.atomic
     def handle(self, *args, **options):
         if options["users_password"]:
@@ -344,4 +364,5 @@ class Command(BaseCommand):
             News.objects.create(**NEWS)
         self.fill_english()
         self.add_ebooks()
+        self.add_offer()
         self.stdout.write(self.style.SUCCESS(f"Demo books added: {created_count} of {len(BOOKS)}."))

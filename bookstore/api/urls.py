@@ -18,6 +18,7 @@ router.register("delivery-methods", views.DeliveryMethodViewSet, basename="deliv
 router.register("promo-codes", views.PromoCodeViewSet, basename="promo-code")
 router.register("promotions", views.PromotionViewSet, basename="promotion")
 router.register("news", views.NewsViewSet, basename="news")
+router.register("offers", views.OfferViewSet, basename="offer")
 router.register("orders", views.OrderViewSet, basename="order")
 router.register("returns", views.ReturnViewSet, basename="return")
 router.register("reviews", views.ReviewViewSet, basename="review")

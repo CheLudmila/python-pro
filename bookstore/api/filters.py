@@ -1,6 +1,7 @@
 from django_filters import rest_framework as filters
 
-from catalog.models import Book, News, Order, ReturnRequest
+from catalog.models import Book, News, Offer, Order, ReturnRequest
+from catalog.offers import offer_books
 
 
 class BookFilter(filters.FilterSet):
@@ -16,12 +17,13 @@ class BookFilter(filters.FilterSet):
     in_stock = filters.BooleanFilter(method="filter_in_stock")
     on_sale = filters.BooleanFilter(method="filter_on_sale")
     ebook = filters.BooleanFilter(method="filter_ebook")
+    offer = filters.NumberFilter(method="filter_offer", help_text="Books of a running offer, by its id.")
 
     class Meta:
         model = Book
         fields = (
             "category", "author", "author_id", "publisher", "language", "year_min", "year_max",
-            "price_min", "price_max", "in_stock", "on_sale", "ebook",
+            "price_min", "price_max", "in_stock", "on_sale", "ebook", "offer",
         )
 
     def filter_in_stock(self, queryset, name, value):
@@ -29,6 +31,10 @@ class BookFilter(filters.FilterSet):
 
     def filter_on_sale(self, queryset, name, value):
         return queryset.filter(sale__gt=0) if value else queryset.filter(sale=0)
+
+    def filter_offer(self, queryset, name, value):
+        offer = Offer.objects.running().filter(pk=value).first()
+        return queryset.filter(pk__in=offer_books(offer).values("pk")) if offer else queryset.none()
 
     def filter_ebook(self, queryset, name, value):
         return queryset.with_ebook() if value else queryset.exclude(pk__in=Book.objects.with_ebook().values("pk"))
@@ -44,6 +50,18 @@ class NewsFilter(filters.FilterSet):
 
     def filter_running(self, queryset, name, value):
         running = News.objects.running().values("pk")
+        return queryset.filter(pk__in=running) if value else queryset.exclude(pk__in=running)
+
+
+class OfferFilter(filters.FilterSet):
+    running = filters.BooleanFilter(method="filter_running")
+
+    class Meta:
+        model = Offer
+        fields = ("running", "slug")
+
+    def filter_running(self, queryset, name, value):
+        running = Offer.objects.running().values("pk")
         return queryset.filter(pk__in=running) if value else queryset.exclude(pk__in=running)
 
 

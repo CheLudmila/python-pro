@@ -21,7 +21,7 @@ from catalog.demo_payment import DemoCardForm, PaymentDeclined, pay_with_demo_ca
 from catalog.ebooks import ebook_response
 from catalog.loyalty import loyalty_of
 from catalog.models import (
-    Book, Cart, CartItem, DeliveryMethod, News, Order, PromoCode, Promotion, ReturnRequest, Review, StockAlert,
+    Book, Cart, CartItem, DeliveryMethod, News, Offer, Order, PromoCode, Promotion, ReturnRequest, Review, StockAlert,
     WishlistItem,
 )
 from catalog.news import close, with_closed
@@ -32,12 +32,12 @@ from catalog.reports import PeriodForm, sales_report
 from catalog.returns import change_return, create_return
 
 from .exceptions import Conflict, PaymentRequired
-from .filters import BookFilter, NewsFilter, OrderFilter, ReturnFilter
+from .filters import BookFilter, NewsFilter, OfferFilter, OrderFilter, ReturnFilter
 from .permissions import IsOwnerOrReadOnly, ModelPermissions, PublicReadModelWrite, needs
 from .serializers import (
     AddressSerializer, AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer,
     CartSerializer, CategorySerializer, CheckoutChoicesSerializer, DeliveryMethodSerializer,
-    LoyaltySerializer, NewsSerializer,
+    LoyaltySerializer, NewsSerializer, OfferSerializer,
     DemoPaymentSerializer, OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer,
     PromotionSerializer, PublisherSerializer, QuoteSerializer, ReturnAnswerSerializer, ReturnCreateSerializer,
     ReturnSerializer,
@@ -298,6 +298,22 @@ class NewsViewSet(viewsets.ModelViewSet):
         """Do not show this news to the current user any more; it may be repeated."""
         close(request.user, self.get_object())
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class OfferViewSet(viewsets.ModelViewSet):
+    """Marketing pages. Visitors see the published ones; their books are at ``/api/v1/books/?offer=<id>``."""
+
+    queryset = Offer.objects.select_related("promotion")
+    serializer_class = OfferSerializer
+    permission_classes = [PublicReadModelWrite]
+    filterset_class = OfferFilter
+    search_fields = ("title", "title_en", "text", "text_en")
+    ordering_fields = ("starts_at",)
+
+    def get_queryset(self):
+        if self.request.user.has_perm("catalog.view_offer"):
+            return super().get_queryset()
+        return Offer.objects.published()
 
 
 class LoyaltyView(views.APIView):

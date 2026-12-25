@@ -7,7 +7,7 @@ from factory.django import DjangoModelFactory
 
 from accounts.models import Address
 from catalog.models import (
-    Author, Book, Category, DeliveryMethod, LoyaltyTier, News, Order, OrderItem, OrderStatusHistory, PromoCode,
+    Author, Book, Category, DeliveryMethod, LoyaltyTier, News, Offer, Order, OrderItem, OrderStatusHistory, PromoCode,
     Promotion, Publisher,
 )
 
@@ -138,6 +138,15 @@ class NewsFactory(DjangoModelFactory):
         model = News
 
     title = factory.Sequence(lambda n: f"News {n}")
+    text = "Text"
+
+
+class OfferFactory(DjangoModelFactory):
+    class Meta:
+        model = Offer
+
+    title = factory.Sequence(lambda n: f"Offer {n}")
+    slug = factory.Sequence(lambda n: f"offer-{n}")
     text = "Text"
 
 
