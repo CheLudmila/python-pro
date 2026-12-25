@@ -10,7 +10,8 @@ body {
   aspect-ratio: 2 / 3;
   border-radius: var(--bs-card-inner-border-radius, 0.375rem);
   display: block;
-  object-fit: cover;
+  background-color: #e9ecf2;
+  object-fit: contain;
   width: 100%;
 }
 
