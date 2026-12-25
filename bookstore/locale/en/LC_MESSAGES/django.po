@@ -754,6 +754,70 @@ msgstr ""
 msgid "Pay with Stripe"
 msgstr ""
 
+msgid "Pay with a demo card"
+msgstr ""
+
+msgid "Demo payment"
+msgstr ""
+
+msgid "Demo payment is not available."
+msgstr ""
+
+msgid ""
+"This is a learning shop: no money is taken. Never enter a real card here."
+msgstr ""
+
+msgid "Demo cards"
+msgstr ""
+
+msgid "Any future date and any 3 digits of the CVC will do."
+msgstr ""
+
+msgid "The payment goes through"
+msgstr ""
+
+msgid "The bank declined the card. Try another one."
+msgstr ""
+
+msgid "There is not enough money on the card."
+msgstr ""
+
+msgid "Card number"
+msgstr ""
+
+msgid "Valid until (MM/YY)"
+msgstr ""
+
+msgid "CVC"
+msgstr ""
+
+msgid "Only the demo cards are accepted here."
+msgstr ""
+
+msgid "Enter the month and the year as MM/YY."
+msgstr ""
+
+msgid "The card has expired."
+msgstr ""
+
+msgid "Enter the 3 digits of the CVC."
+msgstr ""
+
+msgid "The order has been paid."
+msgstr ""
+
+msgid "Pay"
+msgstr ""
+
+msgid "Back to the order"
+msgstr ""
+
+msgid "This book is no longer in your cart."
+msgstr ""
+
+msgid "Update"
+msgstr ""
+
 msgid "Edit book"
 msgstr ""
 

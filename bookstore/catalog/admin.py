@@ -158,7 +158,7 @@ class OrderAdmin(admin.ModelAdmin):
         def cancel(order):
             was_paid = order.status == Order.Status.PAID
             cancel_order(order, user=request.user, allow_paid=True)
-            if was_paid:
+            if was_paid and order.stripe_session_id:
                 self.message_user(
                     request, gettext("%(order)s: refund the money in Stripe.") % {"order": order.pk},
                     messages.WARNING,

@@ -148,6 +148,7 @@ def test_order_detail_is_private_to_owner(auth_client):
 
 def test_order_pay_without_stripe_keys_shows_message(auth_client, user, settings):
     settings.STRIPE_SECRET_KEY = ""
+    settings.DEMO_PAYMENT = False
     order = OrderFactory(user=user)
     response = auth_client.post(reverse("catalog:order_pay", args=[order.pk]), follow=True)
     assert "Оплата Stripe поки недоступна." in response.content.decode()

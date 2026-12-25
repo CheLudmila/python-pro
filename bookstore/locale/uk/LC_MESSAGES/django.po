@@ -760,6 +760,72 @@ msgstr "Очікує оплати"
 msgid "Pay with Stripe"
 msgstr "Оплатити через Stripe"
 
+msgid "Pay with a demo card"
+msgstr "Оплатити тестовою карткою"
+
+msgid "Demo payment"
+msgstr "Тестова оплата"
+
+msgid "Demo payment is not available."
+msgstr "Тестова оплата недоступна."
+
+msgid ""
+"This is a learning shop: no money is taken. Never enter a real card here."
+msgstr ""
+"Це навчальний магазин: гроші не списуються. Ніколи не вводьте тут справжню "
+"картку."
+
+msgid "Demo cards"
+msgstr "Тестові картки"
+
+msgid "Any future date and any 3 digits of the CVC will do."
+msgstr "Підійде будь-яка майбутня дата й будь-які 3 цифри CVC."
+
+msgid "The payment goes through"
+msgstr "Оплата проходить"
+
+msgid "The bank declined the card. Try another one."
+msgstr "Банк відхилив картку. Спробуйте іншу."
+
+msgid "There is not enough money on the card."
+msgstr "На картці недостатньо коштів."
+
+msgid "Card number"
+msgstr "Номер картки"
+
+msgid "Valid until (MM/YY)"
+msgstr "Діє до (ММ/РР)"
+
+msgid "CVC"
+msgstr "CVC"
+
+msgid "Only the demo cards are accepted here."
+msgstr "Тут приймаються лише тестові картки."
+
+msgid "Enter the month and the year as MM/YY."
+msgstr "Введіть місяць і рік у форматі ММ/РР."
+
+msgid "The card has expired."
+msgstr "Термін дії картки минув."
+
+msgid "Enter the 3 digits of the CVC."
+msgstr "Введіть 3 цифри CVC."
+
+msgid "The order has been paid."
+msgstr "Замовлення оплачено."
+
+msgid "Pay"
+msgstr "Оплатити"
+
+msgid "Back to the order"
+msgstr "До замовлення"
+
+msgid "This book is no longer in your cart."
+msgstr "Цієї книги вже немає у вашому кошику."
+
+msgid "Update"
+msgstr "Оновити"
+
 msgid "Edit book"
 msgstr "Редагування книги"
 

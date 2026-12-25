@@ -19,10 +19,20 @@
           {% endif %}
           {% if not item.available %}<p class="text-danger mb-0">{% translate "Not available in this quantity" %}</p>{% endif %}
         </div>
-        <form method="post" action="{% url 'catalog:cart_remove' item.book_id %}">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-outline-danger btn-sm">{% translate "Remove" %}</button>
-        </form>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          {% if item.book.stock %}
+            <form method="post" action="{% url 'catalog:cart_update' item.book_id %}" class="d-flex align-items-center gap-2">
+              {% csrf_token %}
+              <label for="quantity-{{ item.book_id }}">{% translate "Quantity" %}</label>
+              <input id="quantity-{{ item.book_id }}" name="quantity" type="number" min="1" max="{{ item.book.stock }}" value="{{ item.quantity }}" required class="form-control form-control-sm w-auto">
+              <button type="submit" class="btn btn-outline-primary btn-sm">{% translate "Update" %}</button>
+            </form>
+          {% endif %}
+          <form method="post" action="{% url 'catalog:cart_remove' item.book_id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm">{% translate "Remove" %}</button>
+          </form>
+        </div>
       </li>
     {% endfor %}
   </ul>

@@ -47,6 +47,12 @@ class SessionCart(BaseCart):
         items[str(book.pk)] = _checked(book, items.get(str(book.pk), 0), quantity)
         self.session[self.session_key] = self.data
 
+    def set(self, book, quantity):
+        """Replace the quantity of a book that is already in the cart."""
+        _current(self, book)
+        self.data["items"][str(book.pk)] = _checked(book, 0, quantity)
+        self.session[self.session_key] = self.data
+
     def remove(self, book_id):
         if self.data["items"].pop(str(book_id), None) is not None:
             self.session[self.session_key] = self.data
@@ -83,6 +89,14 @@ class UserCart(BaseCart):
             item.save()
             self.stored.touch()
 
+    def set(self, book, quantity):
+        """Replace the quantity of a book that is already in the cart."""
+        with transaction.atomic():
+            self.lock()
+            if _current(self, book) != _checked(book, 0, quantity):
+                self.stored.items.filter(book=book).update(quantity=quantity)
+                self.stored.touch()
+
     def remove(self, book_id):
         with transaction.atomic():
             self.lock()
@@ -94,6 +108,13 @@ class UserCart(BaseCart):
             self.lock()
             self.stored.items.all().delete()
             self.stored.touch()
+
+
+def _current(cart, book):
+    quantity = cart.quantities().get(book.pk)
+    if quantity is None:
+        raise ValueError(_("This book is no longer in your cart."))
+    return quantity
 
 
 def _checked(book, current, added):

@@ -19,6 +19,7 @@ from django.views.decorators.http import require_GET, require_POST
 from accounts.forms import StyledFormMixin
 
 from .cart import UserCart, get_cart
+from .demo_payment import demo_payment_enabled
 from .models import Book, DeliveryMethod, Order, OrderItem
 from .orders import PAYMENT_EXPIRED, OrderError, cancel_order, change_status, register_order
 from .pricing import CheckoutError, check_delivery, find_promo, make_quote
@@ -107,19 +108,29 @@ def cart_detail(request):
     ))
 
 
-@require_POST
-def cart_add(request, book_id):
-    """POST: add ``quantity`` copies of a book to the cart; flash an error if invalid or above stock."""
+def _change_quantity(request, book_id, change):
     book = get_object_or_404(Book, pk=book_id)
     form = QuantityForm(request.POST)
     if form.is_valid():
         try:
-            get_cart(request).add(book, form.cleaned_data["quantity"])
+            change(get_cart(request), book, form.cleaned_data["quantity"])
         except ValueError as error:
             messages.error(request, str(error))
     else:
         messages.error(request, _("Enter a whole quantity greater than zero."))
     return redirect("catalog:cart")
+
+
+@require_POST
+def cart_add(request, book_id):
+    """POST: add ``quantity`` copies of a book to the cart; flash an error if invalid or above stock."""
+    return _change_quantity(request, book_id, lambda cart, book, quantity: cart.add(book, quantity))
+
+
+@require_POST
+def cart_update(request, book_id):
+    """POST: set the ``quantity`` of a book in the cart; flash an error if invalid or above stock."""
+    return _change_quantity(request, book_id, lambda cart, book, quantity: cart.set(book, quantity))
 
 
 @require_POST
@@ -269,6 +280,7 @@ def order_detail(request, order_id):
     order = _get_order(request, order_id)
     return render(request, "catalog/order.html", {
         "order": order, "awaits_payment": order.status == Order.Status.NEW,
+        "demo_payment": demo_payment_enabled() and not order.stripe_session_id,
     })
 
 
@@ -287,7 +299,7 @@ def order_cancel(request, order_id):
 @login_required
 @require_POST
 def order_pay(request, order_id):
-    """POST: redirect to Stripe Checkout for an unpaid order.
+    """POST: redirect to Stripe Checkout (or, without its keys, to the demo payment) for an unpaid order.
 
     Reuses an existing Stripe session when one was already created; Stripe errors,
     expired sessions and missing API keys are reported through flash messages.
@@ -295,6 +307,8 @@ def order_pay(request, order_id):
     order = _get_order(request, order_id)
     if order.status != Order.Status.NEW:
         return redirect("catalog:order_detail", order_id=order.pk)
+    if demo_payment_enabled() and not order.stripe_session_id:
+        return redirect("catalog:demo_payment", order_id=order.pk)
     if not settings.STRIPE_SECRET_KEY or not settings.STRIPE_WEBHOOK_SECRET:
         messages.error(request, _("Stripe payment is not available yet."))
         return redirect("catalog:order_detail", order_id=order.pk)
