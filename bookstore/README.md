@@ -139,7 +139,7 @@ POSTGRES_PASSWORD=той самий, що в .env
 .\.venv\Scripts\python.exe manage.py seed_demo
 ```
 
-У Docker: `docker compose exec web python manage.py seed_demo`. Команда додає 25 книг, авторів,
+У Docker: `docker compose exec web python manage.py seed_demo`. Команда додає 52 книги, авторів,
 видавництва, категорії й намальовані обкладинки. Повторний запуск не змінює наявні записи.
 Назви та автори справжні; видавництва, ціни, залишки, роки видань та ISBN вигадані.
 Команда також додає способи доставки та промокоди `WELCOME10` і `MINUS100`.
