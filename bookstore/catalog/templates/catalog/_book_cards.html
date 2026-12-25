@@ -8,6 +8,7 @@
           <p class="text-body-secondary small mb-2">{{ book.category }}</p>
           <h2 class="h5"><a class="stretched-link" href="{% url 'catalog:book_detail' book.pk %}">{{ book.title }}</a></h2>
           <p class="mb-2">{{ book.author_names }}</p>
+          {% include "catalog/_rating.html" %}
           <p class="mb-0"><strong>{{ book.price }} {% translate "UAH" %}</strong> ·
             {% if book.stock %}{% translate "In stock" %}{% else %}{% translate "Out of stock" %}{% endif %}
           </p>

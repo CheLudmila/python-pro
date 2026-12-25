@@ -1,0 +1,1 @@
+{% load i18n %}{% if book.review_count %}<p class="mb-2"><span class="text-warning-emphasis" aria-hidden="true">★</span> {{ book.average_rating|floatformat:1 }} · {% blocktranslate count counter=book.review_count %}{{ counter }} review{% plural %}{{ counter }} reviews{% endblocktranslate %}</p>{% endif %}

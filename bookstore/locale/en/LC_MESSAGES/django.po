@@ -122,6 +122,65 @@ msgstr ""
 msgid "Authentication required."
 msgstr ""
 
+msgid "Customer"
+msgstr ""
+
+msgid "Rating"
+msgstr ""
+
+msgid "Review"
+msgstr ""
+
+msgid "Reviews"
+msgstr ""
+
+msgid "Visible"
+msgstr ""
+
+msgid "Wishlist"
+msgstr ""
+
+msgid "Wishlist item"
+msgstr ""
+
+msgid "Wishlist items"
+msgstr ""
+
+msgid "Add to wishlist"
+msgstr ""
+
+msgid "Remove from wishlist"
+msgstr ""
+
+msgid "You can review a book after you have received it."
+msgstr ""
+
+msgid "You have already reviewed this book."
+msgstr ""
+
+msgid "A review cannot be moved to another book."
+msgstr ""
+
+msgid "Thank you for your review."
+msgstr ""
+
+msgid ""
+"Choose a rating from 1 to 5; the text must not be longer than 2000 "
+"characters."
+msgstr ""
+
+msgid "Your review has been deleted."
+msgstr ""
+
+msgid "The shop has hidden your review."
+msgstr ""
+
+msgid "Save review"
+msgstr ""
+
+msgid "There are no reviews yet."
+msgstr ""
+
 msgid "Free from, UAH"
 msgstr ""
 
@@ -685,6 +744,11 @@ msgstr ""
 
 msgid "Sign up"
 msgstr ""
+
+msgid "%(counter)s review"
+msgid_plural "%(counter)s reviews"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "%(counter)s book"
 msgid_plural "%(counter)s books"

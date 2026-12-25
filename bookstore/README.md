@@ -295,6 +295,12 @@ list(category_statistics().values(
 
 Ручні зміни залишку редакторами в «Рух залишків» не записуються.
 
+### Відгуки та обране
+
+Відгук (оцінка 1–5 і текст) залишає покупець, замовлення якого з цією книгою має статус «Доставлено»;
+один відгук на книгу. Персонал може приховати відгук: тоді він не впливає на оцінку, а бачать його лише
+автор і персонал. За оцінкою можна сортувати каталог. Обране доступне в кабінеті та через API.
+
 ### Доставка і промокоди
 
 Способи доставки й промокоди створює персонал в адмінці або через API; `seed_demo` додає приклади
@@ -361,6 +367,11 @@ list(category_statistics().values(
 | `/api/v1/cart/items/`, `cart/items/<id>/` | GET, POST, PATCH, DELETE | власник |
 | `/api/v1/profile/` | GET, PATCH | власник |
 | `/api/v1/addresses/`, `addresses/<id>/` | GET, POST, PATCH, DELETE | власник |
+| `/api/v1/reviews/`, `reviews/<id>/` | GET | усі |
+| | POST | покупець, який отримав книгу |
+| | PATCH, DELETE | власник |
+| `/api/v1/reviews/<id>/hide/`, `show/` | POST | адміністратор (`is_staff`) |
+| `/api/v1/wishlist/`, `wishlist/<id>/` | GET, POST, DELETE | власник |
 | `/api/v1/cart/quote/` | POST | власник; розрахунок без створення замовлення |
 | `/api/v1/delivery-methods/`, `delivery-methods/<id>/` | GET | усі |
 | | POST, PUT, PATCH, DELETE | адміністратор (`is_staff`) |

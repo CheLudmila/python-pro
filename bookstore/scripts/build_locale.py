@@ -67,6 +67,27 @@ SINGULAR = {
         "Не вдалося відкрити Stripe Checkout. Спробуйте ще раз.",
     "Book not found.": "Книгу не знайдено.",
     "Authentication required.": "Потрібна автентифікація.",
+    # reviews and wishlist
+    "Customer": "Покупець",
+    "Rating": "Оцінка",
+    "Review": "Відгук",
+    "Reviews": "Відгуки",
+    "Visible": "Показувати",
+    "Wishlist": "Обране",
+    "Wishlist item": "Обрана книга",
+    "Wishlist items": "Обрані книги",
+    "Add to wishlist": "Додати в обране",
+    "Remove from wishlist": "Прибрати з обраного",
+    "You can review a book after you have received it.": "Відгук можна залишити після отримання книги.",
+    "You have already reviewed this book.": "Ви вже залишили відгук про цю книгу.",
+    "A review cannot be moved to another book.": "Відгук не можна перенести на іншу книгу.",
+    "Thank you for your review.": "Дякуємо за відгук.",
+    "Choose a rating from 1 to 5; the text must not be longer than 2000 characters.":
+        "Оберіть оцінку від 1 до 5; текст має бути не довшим за 2000 символів.",
+    "Your review has been deleted.": "Відгук видалено.",
+    "The shop has hidden your review.": "Магазин приховав ваш відгук.",
+    "Save review": "Зберегти відгук",
+    "There are no reviews yet.": "Відгуків ще немає.",
     # delivery and promo codes
     "Free from, UAH": "Безкоштовно від, грн",
     "Cost of the books from which delivery is free. Empty: never free.":
@@ -278,6 +299,7 @@ SINGULAR = {
 
 # (msgid, msgid_plural) -> uk forms
 PLURAL = {
+    ("%(counter)s review", "%(counter)s reviews"): ["%(counter)s відгук", "%(counter)s відгуки", "%(counter)s відгуків"],
     ("%(counter)s book", "%(counter)s books"): ["%(counter)s книга", "%(counter)s книги", "%(counter)s книг"],
     ("%(counter)s book found", "%(counter)s books found"): [
         "Знайдено %(counter)s книгу",

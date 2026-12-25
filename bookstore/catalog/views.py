@@ -1,10 +1,12 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404
 from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
+from .community import ReviewForm
 from .forms import BookForm, BookFilterForm
-from .models import Author, Book, Publisher
+from .models import Author, Book, Publisher, Review, WishlistItem
 from .queries import authors_with_book_count, publishers_with_book_count, search_books
 
 
@@ -32,6 +34,20 @@ class BookDetailView(DetailView):
     """Public detail page of one book (404 if missing)."""
 
     queryset = Book.objects.with_related()
+
+    def get_context_data(self, **kwargs):
+        """Add a page of reviews and, for a customer who may review the book, the review form."""
+        reviews = Review.objects.filter(book=self.object, is_visible=True).select_related("user")
+        page = Paginator(reviews, 10).get_page(self.request.GET.get("page"))
+        context = {"page_obj": page, "paginator": page.paginator, "is_paginated": page.has_other_pages()}
+        user = self.request.user
+        if user.is_authenticated:
+            own = Review.objects.filter(book=self.object, user=user).first()
+            context["own_review"] = own
+            context["in_wishlist"] = WishlistItem.objects.filter(book=self.object, user=user).exists()
+            if own or Review.allowed(user, self.object):
+                context["review_form"] = ReviewForm(instance=own)
+        return super().get_context_data(**context, **kwargs)
 
 
 class AuthorListView(ListView):

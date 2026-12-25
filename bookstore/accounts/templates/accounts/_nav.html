@@ -2,6 +2,7 @@
 {% with page=request.resolver_match.url_name %}
 <ul class="nav nav-tabs mb-4">
   <li class="nav-item"><a class="nav-link {% if page == 'orders' %}active{% endif %}" href="{% url 'accounts:orders' %}">{% translate "My orders" %}</a></li>
+  <li class="nav-item"><a class="nav-link {% if page == 'wishlist' %}active{% endif %}" href="{% url 'accounts:wishlist' %}">{% translate "Wishlist" %}</a></li>
   <li class="nav-item"><a class="nav-link {% if page == 'profile' %}active{% endif %}" href="{% url 'accounts:profile' %}">{% translate "Profile" %}</a></li>
   <li class="nav-item"><a class="nav-link {% if 'address' in page %}active{% endif %}" href="{% url 'accounts:addresses' %}">{% translate "Addresses" %}</a></li>
   <li class="nav-item"><a class="nav-link {% if page == 'password_change' %}active{% endif %}" href="{% url 'accounts:password_change' %}">{% translate "Password" %}</a></li>

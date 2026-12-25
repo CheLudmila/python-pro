@@ -1,0 +1,26 @@
+{% load i18n %}
+<section class="mt-4" id="reviews">
+  <h2 class="h4">{% translate "Reviews" %}</h2>
+  {% if review_form %}
+    <form class="card card-body book-form mb-3" method="post" action="{% url 'catalog:review_save' book.pk %}">
+      {% csrf_token %}
+      {% if own_review and not own_review.is_visible %}<p class="text-danger">{% translate "The shop has hidden your review." %}</p>{% endif %}
+      {% include "catalog/_form_fields.html" with form=review_form %}
+      <div>
+        <button class="btn btn-primary" type="submit">{% translate "Save review" %}</button>
+        {% if own_review %}
+          <button class="btn btn-outline-danger" type="submit" formnovalidate formaction="{% url 'catalog:review_delete' book.pk %}">{% translate "Delete" %}</button>
+        {% endif %}
+      </div>
+    </form>
+  {% endif %}
+  {% for review in page_obj %}
+    <article class="card card-body mb-2">
+      <p class="mb-1"><strong>{{ review.author_name }}</strong> · {{ review.rating }}/5 · {{ review.created_at|date:"d.m.Y" }}</p>
+      {% if review.text %}<div>{{ review.text|linebreaks }}</div>{% endif %}
+    </article>
+  {% empty %}
+    <p>{% translate "There are no reviews yet." %}</p>
+  {% endfor %}
+  {% include "catalog/_pagination.html" %}
+</section>

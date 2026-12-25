@@ -11,6 +11,7 @@ class BookFilterForm(forms.Form):
         "-price": [F("price").desc()],
         "-year": [F("year").desc(nulls_last=True)],
         "newest": [F("pk").desc()],
+        "rating": [F("average_rating").desc(nulls_last=True), F("review_count").desc()],
     }
 
     q = forms.CharField(
@@ -47,6 +48,7 @@ class BookFilterForm(forms.Form):
         choices=[
             ("", _("Title")), ("price", _("Price: low to high")), ("-price", _("Price: high to low")),
             ("-year", _("Publication year")), ("newest", _("Recently added")),
+            ("rating", _("Rating")),
         ],
     )
     in_stock = forms.BooleanField(
