@@ -122,6 +122,27 @@ msgstr "Книгу не знайдено."
 msgid "Authentication required."
 msgstr "Потрібна автентифікація."
 
+msgid "Carts"
+msgstr "Кошики"
+
+msgid "Cart item"
+msgstr "Позиція кошика"
+
+msgid "Cart items"
+msgstr "Позиції кошика"
+
+msgid "Enter an email address for the confirmation."
+msgstr "Вкажіть email для підтвердження."
+
+msgid "A category that contains books cannot be deleted."
+msgstr "Категорію, у якій є книги, видалити не можна."
+
+msgid "A paid order cannot be changed."
+msgstr "Оплачене замовлення змінити не можна."
+
+msgid "An order with a started payment cannot be deleted."
+msgstr "Замовлення, оплату якого розпочато, видалити не можна."
+
 msgid "Bookstore"
 msgstr "Книжковий магазин"
 

@@ -4,6 +4,13 @@ from time import perf_counter
 logger = logging.getLogger("bookstore.requests")
 
 
+def show_toolbar(request):
+    """Usual Debug Toolbar rules, except on the API pages, where the panel covers Swagger's buttons."""
+    from debug_toolbar.middleware import show_toolbar as default_show_toolbar
+
+    return not request.path.startswith("/api/") and default_show_toolbar(request)
+
+
 class RequestLoggingMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response

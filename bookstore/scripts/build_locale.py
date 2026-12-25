@@ -67,6 +67,15 @@ SINGULAR = {
         "Не вдалося відкрити Stripe Checkout. Спробуйте ще раз.",
     "Book not found.": "Книгу не знайдено.",
     "Authentication required.": "Потрібна автентифікація.",
+    # REST API
+    "Carts": "Кошики",
+    "Cart item": "Позиція кошика",
+    "Cart items": "Позиції кошика",
+    "Enter an email address for the confirmation.": "Вкажіть email для підтвердження.",
+    "A category that contains books cannot be deleted.": "Категорію, у якій є книги, видалити не можна.",
+    "A paid order cannot be changed.": "Оплачене замовлення змінити не можна.",
+    "An order with a started payment cannot be deleted.":
+        "Замовлення, оплату якого розпочато, видалити не можна.",
     # templates
     "Bookstore": "Книжковий магазин",
     "Main navigation": "Основна навігація",
