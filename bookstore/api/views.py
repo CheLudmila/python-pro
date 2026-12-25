@@ -13,17 +13,20 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from accounts.models import Address, User
 from catalog.cart import UserCart
-from catalog.checkout import fill_order
-from catalog.models import Book, Cart, CartItem, Order
+from catalog.checkout import place_order, quote_cart
+from catalog.models import Book, Cart, CartItem, DeliveryMethod, Order, PromoCode
 from catalog.orders import OrderError, cancel_order, change_status, return_stock
+from catalog.pricing import CheckoutError
 from catalog.queries import authors_with_book_count, category_statistics, publishers_with_book_count
 
 from .exceptions import Conflict
 from .filters import BookFilter, OrderFilter
 from .permissions import IsOwnerOrReadOnly
 from .serializers import (
-    AddressSerializer, AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer, CartSerializer,
-    CategorySerializer, OrderSerializer, ProfileSerializer, PublisherSerializer,
+    AddressSerializer, AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer,
+    CartSerializer, CategorySerializer, CheckoutChoicesSerializer, DeliveryMethodSerializer,
+    OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer, PublisherSerializer,
+    QuoteSerializer, ShipSerializer,
 )
 
 
@@ -128,6 +131,45 @@ class BookViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
     ordering_fields = ("title", "price", "stock", "year")
 
 
+def _checkout(function, *args, **kwargs):
+    """Run a checkout function and turn its refusal into a 400 with the name of the field."""
+    try:
+        return function(*args, **kwargs)
+    except CheckoutError as error:
+        raise ValidationError({error.field: [str(error)]}) from error
+    except OrderError as error:
+        raise ValidationError(str(error)) from error
+
+
+class DeliveryMethodViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
+    """Delivery methods. Customers see only active ones; one used by orders cannot be deleted (409)."""
+
+    queryset = DeliveryMethod.objects.all()
+    serializer_class = DeliveryMethodSerializer
+    filter_backends = []
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset if self.request.user.is_staff else queryset.filter(is_active=True)
+
+    def perform_destroy(self, instance):
+        try:
+            instance.delete()
+        except ProtectedError as error:
+            raise Conflict(_("It is used by orders. Make it inactive instead.")) from error
+
+
+class PromoCodeViewSet(viewsets.ModelViewSet):
+    """Promo codes (staff only). A used one cannot be deleted (409)."""
+
+    queryset = PromoCode.objects.all()
+    serializer_class = PromoCodeSerializer
+    permission_classes = [IsAdminUser]
+    filterset_fields = ("is_active", "kind")
+    search_fields = ("code",)
+    perform_destroy = DeliveryMethodViewSet.perform_destroy
+
+
 class CartViewSet(viewsets.GenericViewSet):
     """The current user's cart."""
 
@@ -141,6 +183,14 @@ class CartViewSet(viewsets.GenericViewSet):
         """Return the cart with its items and total."""
         cart, _created = Cart.objects.prefetch_related("items__book__authors").get_or_create(user=request.user)
         return Response(self.get_serializer(cart).data)
+
+    @extend_schema(request=CheckoutChoicesSerializer, responses=QuoteSerializer)
+    @action(detail=False, methods=["post"], serializer_class=CheckoutChoicesSerializer)
+    def quote(self, request):
+        """Calculate the cost of the cart with delivery and a promo code without creating an order."""
+        choices = self.get_serializer(data=request.data)
+        choices.is_valid(raise_exception=True)
+        return Response(QuoteSerializer(_checkout(quote_cart, request.user, **choices.validated_data)).data)
 
     @extend_schema(request=None, responses={204: None})
     @action(detail=False, methods=["delete"])
@@ -187,7 +237,7 @@ class OrderViewSet(viewsets.ModelViewSet):
     do not affect it. The books are written off the stock and return when the order is cancelled.
     """
 
-    queryset = Order.objects.select_related("user").prefetch_related("items", "history")
+    queryset = Order.objects.select_related("user", "delivery_method", "promo_code").prefetch_related("items", "history")
     serializer_class = OrderSerializer
     permission_classes = [IsAuthenticated, IsOwnerOrReadOnly]
     filterset_class = OrderFilter
@@ -200,25 +250,17 @@ class OrderViewSet(viewsets.ModelViewSet):
         user = self.request.user
         return queryset if user.is_staff else queryset.filter(user_id=user.pk)
 
-    def perform_create(self, serializer):
-        user = self.request.user
-        email = serializer.validated_data.get("email") or user.email
+    @extend_schema(request=OrderCreateSerializer, responses={201: OrderSerializer})
+    def create(self, request):
+        data = OrderCreateSerializer(data=request.data, context=self.get_serializer_context())
+        data.is_valid(raise_exception=True)
+        choices = dict(data.validated_data)
+        email = choices.pop("email", "") or request.user.email
         if not email:
             raise ValidationError({"email": [_("Enter an email address for the confirmation.")]})
-        with transaction.atomic():
-            cart, _created = Cart.objects.select_for_update().get_or_create(user=user)
-            quantities = dict(cart.items.values_list("book_id", "quantity"))
-            # Lock the books so that price and stock stay consistent, as on the website.
-            books = Book.objects.select_for_update().in_bulk(quantities)
-            if not books or any(books[pk].stock < quantity for pk, quantity in quantities.items()):
-                raise ValidationError(_("Check book availability and quantities in your cart."))
-            order = serializer.save(user=user, email=email)
-            try:
-                fill_order(order, [(books[pk], quantity) for pk, quantity in quantities.items()])
-            except OrderError as error:
-                raise ValidationError(str(error)) from error
-            cart.items.all().delete()
-            cart.touch()
+        order = _checkout(place_order, request.user, email, **choices)
+        order = self.get_queryset().get(pk=order.pk)
+        return Response(self.get_serializer(order).data, status=status.HTTP_201_CREATED)
 
     def perform_update(self, serializer):
         if serializer.instance.status != Order.Status.NEW:
@@ -250,11 +292,21 @@ class OrderViewSet(viewsets.ModelViewSet):
         """Cancel an unpaid order. Staff can also cancel a paid one; the refund is made in Stripe."""
         return self._change(lambda order: cancel_order(order, request.user, allow_paid=request.user.is_staff))
 
-    @extend_schema(request=None, responses=OrderSerializer)
+    @extend_schema(request=ShipSerializer, responses=OrderSerializer)
     @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])
     def ship(self, request, pk=None):
-        """Mark a paid order as shipped (staff only)."""
-        return self._change(lambda order: change_status(order, Order.Status.SHIPPED, request.user))
+        """Mark a paid order as shipped (staff only) and, optionally, save its tracking number."""
+        data = ShipSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        number = data.validated_data.get("tracking_number", "")
+
+        def ship(order):
+            with transaction.atomic():
+                change_status(order, Order.Status.SHIPPED, request.user)
+                if number:
+                    Order.objects.filter(pk=order.pk).update(tracking_number=number)
+
+        return self._change(ship)
 
     @extend_schema(request=None, responses=OrderSerializer)
     @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])

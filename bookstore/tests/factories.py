@@ -5,7 +5,10 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from factory.django import DjangoModelFactory
 
-from catalog.models import Author, Book, Category, Order, OrderItem, Publisher
+from accounts.models import Address
+from catalog.models import (
+    Author, Book, Category, DeliveryMethod, Order, OrderItem, PromoCode, Publisher,
+)
 
 TEST_PASSWORD = "S3cure-pass-for-tests"
 
@@ -68,6 +71,33 @@ class BookFactory(DjangoModelFactory):
         if author:
             book.authors.add(Author.objects.filter(name=author).first() or Author.objects.create(name=author))
         return book
+
+
+class AddressFactory(DjangoModelFactory):
+    class Meta:
+        model = Address
+
+    user = factory.SubFactory(UserFactory)
+    recipient = "Леся Українка"
+    phone = "+380441234567"
+    city = "Київ"
+    street = "вул. Саксаганського, 97"
+
+
+class DeliveryMethodFactory(DjangoModelFactory):
+    class Meta:
+        model = DeliveryMethod
+
+    name = factory.Sequence(lambda n: f"Delivery {n}")
+    price = Decimal("80.00")
+
+
+class PromoCodeFactory(DjangoModelFactory):
+    class Meta:
+        model = PromoCode
+
+    code = factory.Sequence(lambda n: f"PROMO{n}")
+    value = Decimal("10")
 
 
 class OrderFactory(DjangoModelFactory):

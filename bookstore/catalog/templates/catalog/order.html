@@ -9,6 +9,12 @@
     <li>{{ item.title }} × {{ item.quantity }} · {{ item.total }} {% translate "UAH" %}</li>
   {% endfor %}
 </ul>
+{% if order.discount %}<p>{% translate "Discount" %}{% if order.promo_code %} ({{ order.promo_code }}){% endif %}: −{{ order.discount }} {% translate "UAH" %}</p>{% endif %}
+{% if order.delivery_method %}
+  <p>{% translate "Delivery" %}: {{ order.delivery_method.name }} · {{ order.delivery_price }} {% translate "UAH" %}
+    {% if order.delivery_address %}<br>{{ order.recipient }}, {{ order.phone }}<br>{{ order.delivery_address }}{% endif %}
+    {% if order.tracking_number %}<br>{% translate "Tracking number" %}: <strong>{{ order.tracking_number }}</strong>{% endif %}</p>
+{% endif %}
 <p><strong>{% blocktranslate with total=order.total %}Total {{ total }} UAH{% endblocktranslate %}</strong></p>
 <p>{% translate "Status" %}: <strong>{{ order.get_status_display }}</strong></p>
 {% if awaits_payment %}

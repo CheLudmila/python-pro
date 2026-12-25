@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth.views import PasswordChangeView
+from django.contrib.auth.views import PasswordChangeView, RedirectURLMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
@@ -55,7 +55,11 @@ class AddressListView(OwnAddressesMixin, ListView):
     context_object_name = "addresses"
 
 
-class AddressCreateView(OwnAddressesMixin, CreateView):
+class AddressCreateView(RedirectURLMixin, OwnAddressesMixin, CreateView):
+    """``?next=`` returns the buyer to the checkout."""
+
+    next_page = "accounts:addresses"
+
     def form_valid(self, form):
         form.instance.user = self.request.user
         return super().form_valid(form)

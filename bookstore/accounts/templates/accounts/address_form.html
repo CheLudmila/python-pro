@@ -7,6 +7,7 @@
   {% include "accounts/_nav.html" %}
   <form class="card card-body book-form mt-3" method="post">
     {% csrf_token %}
+    {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
     {% include "catalog/_form_fields.html" %}
     <div><button class="btn btn-primary" type="submit">{% translate "Save" %}</button></div>
   </form>

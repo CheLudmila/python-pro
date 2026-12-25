@@ -1,5 +1,5 @@
 import uuid
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -127,6 +127,96 @@ class Book(models.Model):
         return ", ".join(author.name for author in self.authors.all()) if self.pk else ""
 
 
+class DeliveryMethod(models.Model):
+    name = models.CharField(_("Name"), max_length=100, unique=True)
+    description = models.CharField(_("Description"), max_length=255, blank=True)
+    price = models.DecimalField(
+        _("Price, UAH"), max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0"))],
+    )
+    free_from = models.DecimalField(
+        _("Free from, UAH"), max_digits=10, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+        help_text=_("Cost of the books from which delivery is free. Empty: never free."),
+    )
+    needs_address = models.BooleanField(_("Needs an address"), default=True)
+    is_active = models.BooleanField(_("Active"), default=True)
+    position = models.PositiveSmallIntegerField(_("Position"), default=0)
+
+    class Meta:
+        ordering = ["position", "name"]
+        verbose_name = _("Delivery method")
+        verbose_name_plural = _("Delivery methods")
+        constraints = [
+            models.CheckConstraint(condition=models.Q(price__gte=0), name="delivery_price_non_negative"),
+        ]
+
+    def __str__(self):
+        return f"{self.name} — {self.price} {_('UAH')}"
+
+    def price_for(self, goods):
+        return Decimal("0.00") if self.free_from is not None and goods >= self.free_from else self.price
+
+
+class PromoCode(models.Model):
+    """The rules are checked in ``catalog.pricing.find_promo``."""
+
+    class Kind(models.TextChoices):
+        PERCENT = "percent", _("Percent")
+        FIXED = "fixed", _("Fixed amount, UAH")
+
+    code = models.CharField(_("Code"), max_length=30, unique=True)
+    kind = models.CharField(_("Discount type"), max_length=7, choices=Kind, default=Kind.PERCENT)
+    value = models.DecimalField(
+        _("Discount"), max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    min_total = models.DecimalField(
+        _("Minimum order, UAH"), max_digits=10, decimal_places=2, default=Decimal("0"),
+        validators=[MinValueValidator(Decimal("0"))],
+    )
+    starts_at = models.DateTimeField(_("Valid from"), null=True, blank=True)
+    ends_at = models.DateTimeField(_("Valid until"), null=True, blank=True)
+    max_uses = models.PositiveIntegerField(_("Maximum number of uses"), null=True, blank=True)
+    once_per_user = models.BooleanField(_("Once per customer"), default=True)
+    is_active = models.BooleanField(_("Active"), default=True)
+
+    class Meta:
+        ordering = ["code"]
+        verbose_name = _("Promo code")
+        verbose_name_plural = _("Promo codes")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(value__gt=0) & (~models.Q(kind="percent") | models.Q(value__lte=100)),
+                name="promo_value_valid",
+                violation_error_message=_("A percentage must be between 0.01 and 100."),
+            ),
+            models.CheckConstraint(
+                condition=models.Q(starts_at=None) | models.Q(ends_at=None)
+                | models.Q(ends_at__gt=models.F("starts_at")),
+                name="promo_period_valid",
+                violation_error_message=_("The end of the period must be later than its start."),
+            ),
+        ]
+
+    def __str__(self):
+        return self.code
+
+    @staticmethod
+    def normalize(code):
+        return code.strip().upper()
+
+    def clean_fields(self, exclude=None):
+        self.code = self.normalize(self.code)  # before uniqueness is checked
+        super().clean_fields(exclude)
+
+    def save(self, *args, **kwargs):
+        self.code = self.normalize(self.code)
+        super().save(*args, **kwargs)
+
+    def discount_for(self, goods):
+        amount = goods * self.value / 100 if self.kind == self.Kind.PERCENT else self.value
+        return min(amount, goods).quantize(Decimal("0.01"), ROUND_HALF_UP)
+
+
 class Order(models.Model):
     """Change ``status`` only through ``catalog.orders``: it keeps the history and the stock right."""
 
@@ -146,18 +236,42 @@ class Order(models.Model):
     created_at = models.DateTimeField(_("Created"), auto_now_add=True)
     paid_at = models.DateTimeField(_("Paid"), null=True, blank=True)
     stripe_session_id = models.CharField(max_length=255, unique=True, null=True, editable=False)
+    # Prices and the address are copied: later changes in the shop or the account do not affect the order.
+    delivery_method = models.ForeignKey(
+        DeliveryMethod, verbose_name=_("Delivery method"), related_name="orders",
+        on_delete=models.PROTECT, null=True, blank=True,
+    )
+    delivery_price = models.DecimalField(_("Delivery, UAH"), max_digits=8, decimal_places=2, default=Decimal("0"))
+    recipient = models.CharField(_("Recipient"), max_length=200, blank=True)
+    phone = models.CharField(_("Phone"), max_length=25, blank=True)
+    delivery_address = models.CharField(_("Address"), max_length=400, blank=True)
+    tracking_number = models.CharField(_("Tracking number"), max_length=50, blank=True)
+    promo_code = models.ForeignKey(
+        PromoCode, verbose_name=_("Promo code"), related_name="orders",
+        on_delete=models.PROTECT, null=True, blank=True,
+    )
+    discount = models.DecimalField(_("Discount, UAH"), max_digits=10, decimal_places=2, default=Decimal("0"))
 
     class Meta:
         ordering = ["-created_at"]
         verbose_name = _("Order")
         verbose_name_plural = _("Orders")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(discount__gte=0, delivery_price__gte=0), name="order_amounts_non_negative",
+            ),
+        ]
 
     def __str__(self):
         return str(self.pk)
 
     @property
-    def total(self):
+    def goods_total(self):
         return sum((item.total for item in self.items.all()), Decimal("0.00"))
+
+    @property
+    def total(self):
+        return self.goods_total - self.discount + self.delivery_price
 
 
 class OrderItem(models.Model):
