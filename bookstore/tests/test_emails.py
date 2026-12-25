@@ -230,6 +230,15 @@ def test_failed_email_is_repeated_by_the_command(user, sold_out, committed, mail
     assert [mail.subject for mail in mailoutbox] == ["Back in stock: Кобзар"]
 
 
+def test_imported_movements_are_not_announced(user, sold_out, committed, mailoutbox):
+    subscribe(user, sold_out)
+    type(sold_out).objects.filter(pk=sold_out.pk).update(stock=1)
+    movement = StockMovement(book=sold_out, change=1, reason="manual")
+    with committed():
+        movement.save_base(raw=True)  # the way ``loaddata`` saves
+    assert mailoutbox == []
+
+
 def test_one_bad_address_does_not_stop_the_others(sold_out):
     for _number in range(3):
         subscribe(UserFactory(), sold_out)

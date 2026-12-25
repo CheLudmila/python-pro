@@ -1,4 +1,5 @@
 .env
+.env.local
 .git
 .venv
 **/__pycache__

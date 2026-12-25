@@ -111,6 +111,28 @@ http://127.0.0.1:8000/admin/ з обліковими даними, які зад
 `createsuperuser`. Створіть категорію в адмінці, потім поверніться
 до каталогу й натисніть «Додати книгу».
 
+### PostgreSQL у Docker, сайт без Docker
+
+Зручно для розробки: зміни в коді видно одразу, а базу можна відкрити в DBeaver. Потрібен файл `.env`.
+
+```powershell
+docker compose up -d db
+docker compose exec db createdb -U bookstore bookstore_dev
+```
+
+Створіть поруч файл `.env.local` (він не потрапляє в Git; без нього сайт працює із SQLite):
+
+```
+POSTGRES_HOST=127.0.0.1
+POSTGRES_PORT=5433
+POSTGRES_DB=bookstore_dev
+POSTGRES_USER=bookstore
+POSTGRES_PASSWORD=той самий, що в .env
+```
+
+Далі `manage.py migrate` і `manage.py runserver`, як зазвичай. Порт 5433 змінює `POSTGRES_PUBLIC_PORT` у `.env`.
+Для DBeaver: PostgreSQL, хост `127.0.0.1`, порт, база й користувач — ті самі.
+
 ## Демонстраційні дані
 
 ```powershell

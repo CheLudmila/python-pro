@@ -59,7 +59,7 @@ def send_stock_alerts(book_id=None):
     return sent
 
 
-def stock_moved(sender, instance, created, **kwargs):
+def stock_moved(sender, instance, created, raw=False, **kwargs):
     """Signal handler: a cancelled order, a return or an editor has added copies of a book."""
-    if created and instance.change > 0:
+    if created and not raw and instance.change > 0:  # ``raw``: an import, not a real movement
         transaction.on_commit(partial(send_stock_alerts, instance.book_id), robust=True)
