@@ -290,6 +290,7 @@ SINGULAR = {
     "Reset all": "Скинути все",
     "Find": "Знайти",
     "Catalog": "Каталог",
+    "Dark theme": "Темна тема",
     "Sale": "Акції",
     "Promotion": "Акція",
     "Promotions": "Акції",

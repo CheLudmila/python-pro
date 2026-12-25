@@ -724,6 +724,9 @@ msgstr ""
 msgid "Catalog"
 msgstr ""
 
+msgid "Dark theme"
+msgstr ""
+
 msgid "Sale"
 msgstr ""
 

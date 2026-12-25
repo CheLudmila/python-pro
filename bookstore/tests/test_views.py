@@ -202,6 +202,14 @@ def test_search_is_on_every_page_and_keeps_the_filters_of_the_catalog(client, ur
     assert html.count('name="q"') == 1 and f'id="{form}"' in html
 
 
+def test_theme_is_set_before_the_page_is_drawn(client):
+    html = client.get("/").content.decode()
+    head = html[:html.index("</head>")]
+    script = re.search(r'<script src="[^"]*theme[^"]*\.js"[^>]*>', head)[0]
+    assert "defer" not in script and "async" not in script
+    assert 'id="theme-switch"' in html and 'aria-label="Темна тема"' in html
+
+
 def test_pages_have_the_regions_store_js_replaces(auth_client, book):
     """store.js reloads the page when the answer has no region named in ``data-live``."""
     auth_client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 1})

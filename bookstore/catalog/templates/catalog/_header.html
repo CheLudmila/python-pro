@@ -17,7 +17,12 @@
               form="{% if page == 'catalog:book_list' %}filter-form{% else %}search-form{% endif %}">{% translate "Find" %}</button>
     </div>
 
+    <div class="site-settings">
+    <button type="button" class="site-theme" id="theme-switch" aria-pressed="false" aria-label="{% translate 'Dark theme' %}" title="{% translate 'Dark theme' %}">
+      {% include "catalog/_icon.html" with name="moon" %}{% include "catalog/_icon.html" with name="sun" %}
+    </button>
     <button type="button" class="site-language" id="language-open" popovertarget="language-menu" aria-label="{% translate 'Language' %}">{{ LANGUAGE_CODE|upper }}{% include "catalog/_icon.html" with name="down" %}</button>
+    </div>
     <form method="post" action="{% url 'set_language' %}" class="site-menu language-switcher" id="language-menu" popover>
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
