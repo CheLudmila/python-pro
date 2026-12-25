@@ -26,6 +26,10 @@ class StaffFactory(UserFactory):
     is_staff = True
 
 
+class AdminFactory(StaffFactory):
+    is_superuser = True
+
+
 class CategoryFactory(DjangoModelFactory):
     class Meta:
         model = Category

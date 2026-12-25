@@ -14,6 +14,7 @@ from .queries import authors_with_book_count, category_statistics, publishers_wi
 
 class BookInline(admin.TabularInline):
     model = Book
+    form = BookAdminForm
     fields = ("title", "authors", "price", "stock")
     autocomplete_fields = ("authors",)
     extra = 1
@@ -126,6 +127,12 @@ class OrderAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
+    def has_ship_permission(self, request):
+        return request.user.has_perm("catalog.ship_order")
+
+    def has_cancel_permission(self, request):
+        return request.user.has_perm("catalog.cancel_order")
+
     def _apply(self, request, orders, change):
         """Run ``change`` for every selected order and report failures one by one."""
         done = 0
@@ -138,15 +145,15 @@ class OrderAdmin(admin.ModelAdmin):
         if done:
             self.message_user(request, gettext("Orders updated: %(count)s.") % {"count": done})
 
-    @admin.action(description=_("Mark as shipped"), permissions=["change"])
+    @admin.action(description=_("Mark as shipped"), permissions=["ship"])
     def mark_shipped(self, request, queryset):
         self._apply(request, queryset, lambda order: change_status(order, Order.Status.SHIPPED, request.user))
 
-    @admin.action(description=_("Mark as delivered"), permissions=["change"])
+    @admin.action(description=_("Mark as delivered"), permissions=["ship"])
     def mark_delivered(self, request, queryset):
         self._apply(request, queryset, lambda order: change_status(order, Order.Status.DELIVERED, request.user))
 
-    @admin.action(description=_("Cancel and return the books to the stock"), permissions=["change"])
+    @admin.action(description=_("Cancel and return the books to the stock"), permissions=["cancel"])
     def cancel_orders(self, request, queryset):
         def cancel(order):
             was_paid = order.status == Order.Status.PAID

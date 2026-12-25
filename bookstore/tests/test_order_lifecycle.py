@@ -20,7 +20,7 @@ from rest_framework.test import APIClient
 from catalog.models import Book, Order, StockMovement
 from catalog.orders import TRANSITIONS, OrderError, cancel_order, change_status
 
-from .factories import BookFactory, OrderFactory, OrderItemFactory, PaidOrderFactory, StaffFactory, UserFactory
+from .factories import AdminFactory, BookFactory, OrderFactory, OrderItemFactory, PaidOrderFactory, StaffFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
 Status = Order.Status
@@ -265,7 +265,7 @@ def test_customer_cannot_cancel_paid_or_foreign_order(auth_client, user):
 
 def test_api_lifecycle_and_permissions(user, book):
     order = buy(user, book)
-    url, owner, staff = f"{ORDERS}{order.pk}/", api_for(user), api_for(StaffFactory())
+    url, owner, staff = f"{ORDERS}{order.pk}/", api_for(user), api_for(AdminFactory())
     assert owner.patch(url, {"status": "delivered"}).data["status"] == "new"
     assert staff.post(f"{url}ship/").status_code == 409
     change_status(order, Status.PAID)
@@ -283,7 +283,7 @@ def test_api_lifecycle_and_permissions(user, book):
 def test_api_staff_cancels_paid_order_and_delete_returns_stock(user, book):
     order = buy(user, book, 2)
     change_status(order, Status.PAID)
-    assert api_for(StaffFactory()).post(f"{ORDERS}{order.pk}/cancel/").data["status"] == "cancelled"
+    assert api_for(AdminFactory()).post(f"{ORDERS}{order.pk}/cancel/").data["status"] == "cancelled"
     assert stock(book) == 5
     fresh = buy(user, book, 2)
     assert api_for(user).delete(f"{ORDERS}{fresh.pk}/").status_code == 204

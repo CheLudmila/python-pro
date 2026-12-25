@@ -4,7 +4,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -132,6 +132,25 @@ class Book(models.Model):
 
     def __str__(self):
         return f"{self.title} — {self.author_names}" if self.author_names else self.title
+
+    # Set to ``True`` when an editor did not touch the stock: the value in the database is kept,
+    # because orders may have changed it since the book was loaded.
+    keep_stock = False
+
+    def save(self, *args, **kwargs):
+        """Orders move the stock with ``update()``, so a difference found here is a manual change."""
+        fields = kwargs.get("update_fields")
+        if self._state.adding or (fields is not None and "stock" not in fields):
+            return super().save(*args, **kwargs)
+        with transaction.atomic():
+            stock = Book.objects.select_for_update().filter(pk=self.pk).values_list("stock", flat=True).first()
+            if self.keep_stock and stock is not None:
+                self.stock = stock
+            super().save(*args, **kwargs)
+            if stock is not None and self.stock != stock:
+                StockMovement.objects.create(
+                    book=self, change=self.stock - stock, reason=StockMovement.Reason.MANUAL,
+                )
 
     @property
     def author_names(self):
@@ -320,6 +339,11 @@ class Order(models.Model):
         ordering = ["-created_at"]
         verbose_name = _("Order")
         verbose_name_plural = _("Orders")
+        permissions = [
+            ("ship_order", "Can ship and deliver orders"),
+            ("cancel_order", "Can cancel any order, also a paid one"),
+            ("view_sales_report", "Can view the sales report"),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(discount__gte=0, delivery_price__gte=0), name="order_amounts_non_negative",
@@ -378,11 +402,12 @@ class OrderStatusHistory(models.Model):
 
 
 class StockMovement(models.Model):
-    """Stock written off by an order (negative ``change``) or returned by its cancellation."""
+    """Every change of the stock: by an order, by its cancellation or by an editor."""
 
     class Reason(models.TextChoices):
         ORDER = "order", _("Order")
         CANCELLATION = "cancellation", _("Cancellation")
+        MANUAL = "manual", _("Manual change")
 
     book = models.ForeignKey(
         Book, verbose_name=_("Book"), related_name="stock_movements", on_delete=models.CASCADE,

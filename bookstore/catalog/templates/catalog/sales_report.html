@@ -1,0 +1,41 @@
+{% extends "catalog/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Sales report" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Sales report" %}</h1>
+<form method="get" class="card card-body mb-4">
+  {% for error in form.non_field_errors %}<p class="text-danger">{{ error }}</p>{% endfor %}
+  <div class="d-flex flex-wrap gap-3 align-items-end">
+    {% for field in form %}
+      <div>{{ field.label_tag }} {{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">{% translate "Apply" %}</button>
+    <button class="btn btn-outline-secondary" type="submit" name="format" value="csv">{% translate "Download CSV" %}</button>
+  </div>
+</form>
+{% if report %}
+<p class="text-body-secondary">{% translate "Paid orders by payment date, without cancelled ones." %}</p>
+<dl class="book-facts" id="totals">
+  <dt>{% translate "Orders" %}</dt><dd>{{ report.orders }}</dd>
+  <dt>{% translate "Books" %}</dt><dd>{{ report.goods }} {% translate "UAH" %}</dd>
+  <dt>{% translate "Discount" %}</dt><dd>−{{ report.discount }} {% translate "UAH" %}</dd>
+  <dt>{% translate "Delivery" %}</dt><dd>{{ report.delivery }} {% translate "UAH" %}</dd>
+  <dt>{% translate "Revenue, UAH" %}</dt><dd><strong>{{ report.revenue }}</strong></dd>
+  <dt>{% translate "Average order, UAH" %}</dt><dd>{{ report.average_order }}</dd>
+</dl>
+{% if report.orders %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <h2 class="h5">{% translate "By day" %}</h2>
+    <table class="table"><thead><tr><th>{% translate "Date" %}</th><th>{% translate "Orders" %}</th><th>{% translate "Revenue, UAH" %}</th></tr></thead>
+      <tbody>{% for row in report.days %}<tr><td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.orders }}</td><td>{{ row.revenue }}</td></tr>{% endfor %}</tbody></table>
+  </div>
+  <div class="col-lg-7">
+    <h2 class="h5">{% translate "Best-selling books" %}</h2>
+    <table class="table"><thead><tr><th>{% translate "Book" %}</th><th>{% translate "Quantity" %}</th><th>{% translate "Amount, UAH" %}</th></tr></thead>
+      <tbody>{% for row in report.top_books %}<tr><td>{{ row.title }}</td><td>{{ row.quantity }}</td><td>{{ row.amount }}</td></tr>{% endfor %}</tbody></table>
+  </div>
+</div>
+{% else %}<p>{% translate "There were no sales in this period." %}</p>{% endif %}
+{% endif %}
+{% endblock %}

@@ -7,7 +7,7 @@ from rest_framework.test import APIClient
 
 from catalog.models import Book, Order, Review, WishlistItem
 
-from .factories import AuthorFactory, BookFactory, OrderFactory, OrderItemFactory, StaffFactory, UserFactory
+from .factories import AuthorFactory, BookFactory, OrderFactory, OrderItemFactory, AdminFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
 REVIEWS, WISHLIST = "/api/v1/reviews/", "/api/v1/wishlist/"
@@ -87,7 +87,7 @@ def test_database_limits_rating_and_repeats(user, book, rating):
 def test_hidden_review_leaves_rating_and_public_lists(client, api, user, book):
     rate(book, 5)
     own = Review.objects.create(book=book, user=user, rating=1, text="Спойлер")
-    staff, hide = api_for(StaffFactory()), f"{REVIEWS}{own.pk}/hide/"
+    staff, hide = api_for(AdminFactory()), f"{REVIEWS}{own.pk}/hide/"
     book_url = f"/api/v1/books/{book.pk}/"
     assert (client.get(book_url).data["average_rating"], client.get(book_url).data["review_count"]) == (3.0, 2)
     assert api.post(hide).status_code == 403

@@ -21,7 +21,7 @@ from catalog.orders import cancel_order
 from catalog.pricing import CheckoutError, make_quote
 
 from .factories import (
-    AddressFactory, BookFactory, DeliveryMethodFactory, PromoCodeFactory, StaffFactory, UserFactory,
+    AddressFactory, BookFactory, DeliveryMethodFactory, PromoCodeFactory, AdminFactory, UserFactory,
 )
 
 pytestmark = pytest.mark.django_db
@@ -194,7 +194,7 @@ def test_wrong_promo_codes_are_rejected_everywhere(fields):
         promo.full_clean()
     with pytest.raises(IntegrityError), transaction.atomic():
         promo.save()
-    response = api_for(StaffFactory()).post("/api/v1/promo-codes/", {"code": "X", "value": "5", **fields})
+    response = api_for(AdminFactory()).post("/api/v1/promo-codes/", {"code": "X", "value": "5", **fields})
     assert response.status_code == 400
 
 
@@ -217,7 +217,7 @@ def test_stripe_gets_the_final_amount(auth_client, user, cart, stripe_settings, 
 
 
 def test_api_management_and_visibility(api, user, cart):
-    staff = api_for(StaffFactory())
+    staff = api_for(AdminFactory())
     created = staff.post("/api/v1/promo-codes/", {"code": " spring ", "value": "5"}).data
     assert created["code"] == "SPRING"
     assert "code" in staff.post("/api/v1/promo-codes/", {"code": "spring", "value": "5"}).data
@@ -239,7 +239,7 @@ def test_tracking_number(api, auth_client, user, cart):
     Order.objects.update(status="paid")
     url = f"{ORDERS}{order.pk}/"
     assert api.patch(url, {"tracking_number": "HACK"}).data.get("tracking_number", "") == ""
-    data = api_for(StaffFactory()).post(f"{url}ship/", {"tracking_number": "204500"}).data
+    data = api_for(AdminFactory()).post(f"{url}ship/", {"tracking_number": "204500"}).data
     assert (data["status"], data["tracking_number"]) == ("shipped", "204500")
     assert "204500" in auth_client.get(reverse("catalog:order_detail", args=[order.pk])).content.decode()
 

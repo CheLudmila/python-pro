@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import async_views, checkout, community, views
+from . import async_views, checkout, community, reports, views
 
 app_name = "catalog"
 
@@ -14,6 +14,7 @@ urlpatterns = [
     path("cart/orders/<uuid:order_id>/", checkout.order_detail, name="order_detail"),
     path("cart/orders/<uuid:order_id>/pay/", checkout.order_pay, name="order_pay"),
     path("cart/orders/<uuid:order_id>/cancel/", checkout.order_cancel, name="order_cancel"),
+    path("reports/sales/", reports.sales_report_view, name="sales_report"),
     path("stripe/webhook/", checkout.stripe_webhook, name="stripe_webhook"),
     path("api/books/", async_views.book_search_api, name="api_book_search"),
     path("api/books/<int:pk>/", async_views.book_detail_api, name="api_book_detail"),

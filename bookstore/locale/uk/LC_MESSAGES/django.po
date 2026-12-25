@@ -122,6 +122,45 @@ msgstr "Книгу не знайдено."
 msgid "Authentication required."
 msgstr "Потрібна автентифікація."
 
+msgid "Manual change"
+msgstr "Ручна зміна"
+
+msgid "Sales report"
+msgstr "Звіт про продажі"
+
+msgid "From"
+msgstr "Від"
+
+msgid "To"
+msgstr "До"
+
+msgid "The start of the period must not be later than its end."
+msgstr "Початок періоду не може бути пізніше за кінець."
+
+msgid "Revenue, UAH"
+msgstr "Виторг, грн"
+
+msgid "Amount, UAH"
+msgstr "Сума, грн"
+
+msgid "Average order, UAH"
+msgstr "Середнє замовлення, грн"
+
+msgid "Download CSV"
+msgstr "Завантажити CSV"
+
+msgid "Paid orders by payment date, without cancelled ones."
+msgstr "Оплачені замовлення за датою оплати, без скасованих."
+
+msgid "By day"
+msgstr "За днями"
+
+msgid "Best-selling books"
+msgstr "Найпопулярніші книги"
+
+msgid "There were no sales in this period."
+msgstr "За цей період продажів не було."
+
 msgid "Customer"
 msgstr "Покупець"
 
