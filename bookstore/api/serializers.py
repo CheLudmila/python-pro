@@ -8,7 +8,7 @@ from accounts.models import EMAIL_TAKEN, Address, User
 from catalog.ebooks import PAID, check_ebook
 from catalog.fields import normalize_isbn
 from catalog.models import (
-    EBOOK_INCOMPLETE, Author, Book, Cart, CartItem, Category, DeliveryMethod, LoyaltyTier, Order, OrderItem,
+    EBOOK_INCOMPLETE, Author, Bonus, Book, Cart, CartItem, Category, DeliveryMethod, LoyaltyTier, Order, OrderItem,
     News, Offer, OrderStatusHistory, PromoCode, Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockAlert,
     WishlistItem,
 )
@@ -22,13 +22,18 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ("username", "first_name", "last_name", "email", "current_password")
+        fields = ("username", "first_name", "last_name", "birth_date", "email", "current_password")
         read_only_fields = ("username",)
 
     def validate_email(self, email):
         if User.email_taken(email, exclude_pk=self.instance.pk):
             raise serializers.ValidationError(EMAIL_TAKEN, code="unique")
         return email
+
+    def validate_birth_date(self, value):
+        if self.instance.birth_date and value != self.instance.birth_date:
+            raise serializers.ValidationError(_("Only the shop can change it."))
+        return value
 
     def validate(self, data):
         password = data.pop("current_password", "")
@@ -437,12 +442,27 @@ class OwnAddressField(serializers.PrimaryKeyRelatedField):
         return Address.objects.filter(user_id=self.context["request"].user.pk)
 
 
+class BonusSerializer(serializers.ModelSerializer):
+    left = serializers.DecimalField(max_digits=10, decimal_places=2)
+
+    class Meta:
+        model = Bonus
+        fields = ("id", "kind", "book", "amount", "left", "created_at", "expires_at", "is_revoked")
+
+
+class BonusesSerializer(serializers.Serializer):
+    balance = serializers.DecimalField(max_digits=10, decimal_places=2, help_text="What can be spent now.")
+    first_order_percent = serializers.IntegerField(help_text="0 if the customer already has an order.")
+    bonuses = BonusSerializer(many=True)
+
+
 class CheckoutChoicesSerializer(serializers.Serializer):
     delivery_method = serializers.PrimaryKeyRelatedField(
         queryset=DeliveryMethod.objects.filter(is_active=True), required=False, allow_null=True,
     )
     address = OwnAddressField(queryset=Address.objects.none(), required=False, allow_null=True)
     promo_code = serializers.CharField(max_length=30, required=False, allow_blank=True)
+    use_bonuses = serializers.BooleanField(required=False, help_text="Pay for a part of the books with bonuses.")
 
 
 class OrderCreateSerializer(CheckoutChoicesSerializer):
@@ -453,7 +473,11 @@ class OrderCreateSerializer(CheckoutChoicesSerializer):
 
 class QuoteSerializer(serializers.Serializer):
     goods = serializers.DecimalField(max_digits=20, decimal_places=2)
-    discount = serializers.DecimalField(max_digits=20, decimal_places=2)
+    discount = serializers.DecimalField(
+        max_digits=20, decimal_places=2, help_text="All discounts and bonuses together.",
+    )
+    first_order_discount = serializers.DecimalField(max_digits=20, decimal_places=2)
+    bonus_used = serializers.DecimalField(max_digits=20, decimal_places=2)
     promo_code = serializers.CharField(
         source="promo.code", default=None, help_text="null if the promo code was not better than the other discounts",
     )
@@ -487,7 +511,8 @@ class OrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = (
             "id", "user", "email", "status", "created_at", "paid_at", "items", "goods_total", "promo_code",
-            "loyalty_percent", "discount", "delivery_method", "delivery_price", "recipient", "phone",
+            "loyalty_percent", "discount", "first_order_discount", "bonus_used", "delivery_method",
+            "delivery_price", "recipient", "phone",
             "delivery_address",
             "tracking_number", "total", "history",
         )

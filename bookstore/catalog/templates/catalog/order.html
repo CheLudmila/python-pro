@@ -10,7 +10,9 @@
       {% if item.electronic and can_download %}· <a href="{% url 'catalog:ebook_download' order.pk item.pk %}">{% translate "Download" %}</a>{% endif %}</li>
   {% endfor %}
 </ul>
-{% if order.discount %}<p>{% include "catalog/_discount.html" with promo=order.promo_code percent=order.loyalty_percent %}: −{{ order.discount }} {% translate "UAH" %}</p>{% endif %}
+{% if order.base_discount %}<p>{% include "catalog/_discount.html" with promo=order.promo_code percent=order.loyalty_percent %}: −{{ order.base_discount }} {% translate "UAH" %}</p>{% endif %}
+{% if order.first_order_discount %}<p>{% translate "First order discount" %}: −{{ order.first_order_discount }} {% translate "UAH" %}</p>{% endif %}
+{% if order.bonus_used %}<p>{% translate "Bonuses" %}: −{{ order.bonus_used }} {% translate "UAH" %}</p>{% endif %}
 {% if order.delivery_method %}
   <p>{% translate "Delivery" %}: {{ order.delivery_method|local:"name" }} · {{ order.delivery_price }} {% translate "UAH" %}
     {% if order.delivery_address %}<br>{{ order.recipient }}, {{ order.phone }}<br>{{ order.delivery_address }}{% endif %}

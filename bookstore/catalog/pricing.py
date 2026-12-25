@@ -1,11 +1,13 @@
 """What an order costs: goods, discount and delivery. Used by the website and the API.
 
-Discounts are not added up: every book gets the best of the sale, the loyalty percent and the promo code.
+Every book gets the best of the sale, the loyalty percent and the promo code; these are not added up.
+The first-order discount is taken off what is left after them, and bonuses pay for a part of the rest.
 """
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
+from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -24,11 +26,18 @@ class CheckoutError(OrderError):
 @dataclass(frozen=True)
 class Quote:
     goods: Decimal
-    discount: Decimal
+    discount: Decimal  # everything together: also for the first order and the bonuses
     delivery: Decimal
     promo: PromoCode | None = None
     loyalty_percent: int = 0
     parts: tuple = ()  # the discount of every row
+    first_order_discount: Decimal = Decimal("0.00")
+    bonus_used: Decimal = Decimal("0.00")
+
+    @property
+    def base_discount(self):
+        """The part given by the promo code or the loyalty percent."""
+        return self.discount - self.first_order_discount - self.bonus_used
 
     @property
     def total(self):
@@ -79,9 +88,8 @@ def _percent_parts(rows, percent):
     return parts
 
 
-def _fixed_parts(rows, amount):
-    """Divide a fixed amount between the books that are not on sale; the last one takes the rounding rest."""
-    totals = [Decimal("0.00") if book.sale_percent else book.price * quantity for book, quantity in rows]
+def _share(amount, totals):
+    """Divide ``amount`` in proportion to ``totals``, never above any of them; the last takes the rounding rest."""
     whole = sum(totals)
     left = amount = min(amount, whole)
     parts = []
@@ -96,12 +104,20 @@ def _fixed_parts(rows, amount):
     return parts
 
 
-def make_quote(rows, method=None, promo=None, loyalty_percent=0):
+def _fixed_parts(rows, amount):
+    """A fixed amount goes to the books that are not on sale."""
+    return _share(amount, [Decimal("0.00") if book.sale_percent else book.price * quantity for book, quantity in rows])
+
+
+def make_quote(rows, method=None, promo=None, loyalty_percent=0, first_order_percent=0, bonuses=Decimal("0")):
     """Price ``(book, quantity)`` rows; an ``Ebook`` stands for the electronic edition.
 
     A promo code that is not better than the loyalty discount is not used up.
 
-    Free delivery depends on what the buyer really pays for the paper books, i.e. after the discount.
+    ``bonuses`` is what the buyer has; ``bonus_used`` of the answer is what the order takes.
+
+    Free delivery depends on the price of the paper books after the discounts. Bonuses are a way to pay,
+    so using them does not make the delivery dearer.
     """
     goods = sum((book.sale_price * quantity for book, quantity in rows), Decimal("0.00"))
     parts = _percent_parts(rows, loyalty_percent)
@@ -112,10 +128,18 @@ def make_quote(rows, method=None, promo=None, loyalty_percent=0):
             parts, loyalty_percent = by_code, 0
         else:
             promo = None
-    discount = sum(parts, Decimal("0.00"))
-    paper = sum(
-        (book.sale_price * quantity - part for (book, quantity), part in zip(rows, parts, strict=True)
-         if not book.electronic), Decimal("0.00"),
-    )
+    if not sum(parts):
+        loyalty_percent = 0
+    left = [book.sale_price * quantity - part for (book, quantity), part in zip(rows, parts, strict=True)]
+    first = [(price * first_order_percent / 100).quantize(Decimal("0.01"), ROUND_HALF_UP) for price in left]
+    left = [price - part for price, part in zip(left, first, strict=True)]
+    paper = sum((price for (book, _quantity), price in zip(rows, left, strict=True) if not book.electronic),
+                Decimal("0.00"))
     delivery = method.price_for(paper) if method else Decimal("0.00")
-    return Quote(goods, discount, delivery, promo, loyalty_percent if discount else 0, tuple(parts))
+    limit = (sum(left) * settings.BONUS_MAX_PERCENT / 100).quantize(Decimal("0.01"), ROUND_DOWN) if left else 0
+    by_bonus = _share(min(bonuses, limit), left)
+    parts = tuple(map(sum, zip(parts, first, by_bonus, strict=True)))
+    return Quote(
+        goods, sum(parts, Decimal("0.00")), delivery, promo, loyalty_percent, parts,
+        sum(first, Decimal("0.00")), sum(by_bonus, Decimal("0.00")),
+    )

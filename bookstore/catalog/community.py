@@ -4,12 +4,13 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect
+from django.utils.formats import number_format
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from accounts.forms import StyledFormMixin
 
-from .models import Book, Review, StockAlert, WishlistItem
+from .models import Bonus, Book, Review, StockAlert, WishlistItem
 from .stock_alerts import AlertError, subscribe
 
 
@@ -31,8 +32,15 @@ def review_save(request, pk):
         return redirect("catalog:book_detail", pk=pk)
     form = ReviewForm(request.POST, instance=review)
     if form.is_valid():
-        form.save()
+        bonuses = Bonus.objects.filter(kind=Bonus.Kind.REVIEW, user=request.user, book=book)
+        had_bonus = bonuses.exists()
+        form.save()  # the first review of the book gives a bonus, see catalog.bonuses
         messages.info(request, _("Thank you for your review."))
+        bonus = None if had_bonus else bonuses.first()
+        if bonus:
+            messages.success(request, _("You have received a bonus: %(sum)s UAH.") % {
+                "sum": number_format(bonus.amount, 2),
+            })
     else:
         messages.error(request, _("Choose a rating from 1 to 5; the text must not be longer than 2000 characters."))
     return redirect("catalog:book_detail", pk=pk)

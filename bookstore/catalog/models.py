@@ -11,7 +11,7 @@ from django.db.models.fields.files import FieldFile
 from django.db.models.functions import Coalesce, Round
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.formats import number_format
+from django.utils.formats import date_format, number_format
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 
@@ -551,6 +551,89 @@ class Offer(models.Model):
         return min((end for end in ends if end), default=None)
 
 
+class BonusQuerySet(models.QuerySet):
+    def with_left(self):
+        """Add ``left``: the amount without what live orders have used."""
+        used = (
+            BonusUse.objects.filter(bonus=models.OuterRef("pk")).exclude(order__status=Order.Status.CANCELLED)
+            .order_by().values("bonus").annotate(sum=models.Sum("amount")).values("sum")
+        )
+        money = models.DecimalField(max_digits=10, decimal_places=2)
+        return self.annotate(left=models.F("amount") - Coalesce(
+            models.Subquery(used, output_field=money), Decimal("0"), output_field=money,
+        ))
+
+
+class Bonus(models.Model):
+    """Money the shop gave a customer. See ``catalog.bonuses``."""
+
+    class Kind(models.TextChoices):
+        REVIEW = "review", _("For a review")
+        BIRTHDAY = "birthday", _("Birthday gift")
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name=_("Customer"), related_name="bonuses", on_delete=models.CASCADE,
+    )
+    kind = models.CharField(_("Kind"), max_length=10, choices=Kind)
+    book = models.ForeignKey(Book, verbose_name=_("Book"), on_delete=models.SET_NULL, null=True, blank=True)
+    year = models.PositiveSmallIntegerField(_("Year"), null=True, blank=True)
+    amount = models.DecimalField(_("Amount, UAH"), max_digits=10, decimal_places=2)
+    created_at = models.DateTimeField(_("Created"), auto_now_add=True)
+    expires_at = models.DateTimeField(_("Valid until"))
+    # The review has been hidden or deleted. What is already spent stays spent.
+    is_revoked = models.BooleanField(_("Taken back"), default=False)
+
+    objects = BonusQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = _("Bonus")
+        verbose_name_plural = _("Bonuses")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "book"], condition=models.Q(kind="review"), name="bonus_once_per_reviewed_book",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "year"], condition=models.Q(kind="birthday"), name="bonus_one_birthday_a_year",
+            ),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="bonus_amount_positive"),
+        ]
+
+    def __str__(self):
+        if self.kind == self.Kind.REVIEW and self.book:
+            return _("For the review of “%(title)s”") % {"title": local(self.book, "title")}
+        return str(self.get_kind_display())
+
+    def get_state_display(self):
+        """What the customer can do with it now; needs ``with_left()``."""
+        if self.is_revoked:
+            return _("Taken back: the review is hidden or deleted")
+        if not self.left:
+            return _("Used")
+        day = date_format(timezone.localtime(self.expires_at), "d.m.Y H:i")
+        text = _("Valid until %(date)s") if self.expires_at > timezone.now() else _("Expired on %(date)s")
+        return text % {"date": day}
+
+
+class BonusUse(models.Model):
+    """A part of a bonus that paid for an order; it counts until the order is cancelled."""
+
+    bonus = models.ForeignKey(Bonus, related_name="uses", on_delete=models.CASCADE)
+    order = models.ForeignKey("Order", verbose_name=_("Order"), related_name="bonus_uses", on_delete=models.CASCADE)
+    amount = models.DecimalField(_("Amount, UAH"), max_digits=10, decimal_places=2)
+
+    class Meta:
+        verbose_name = _("Used bonus")
+        verbose_name_plural = _("Used bonuses")
+        constraints = [
+            models.UniqueConstraint(fields=["bonus", "order"], name="bonus_use_once_per_order"),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="bonus_use_amount_positive"),
+        ]
+
+    def __str__(self):
+        return f"{self.order_id}: {self.amount}"
+
+
 class LoyaltyTier(models.Model):
     """Customers who have bought books for ``min_total`` get ``percent`` off. See ``catalog.loyalty``."""
 
@@ -702,7 +785,12 @@ class Order(models.Model):
     )
     # At most one of the promo code and the loyalty percent is set: the better one for the buyer.
     loyalty_percent = models.PositiveSmallIntegerField(_("Loyalty discount, %"), default=0)
+    # Everything taken off the price of the books, the two amounts below included.
     discount = models.DecimalField(_("Discount, UAH"), max_digits=10, decimal_places=2, default=Decimal("0"))
+    first_order_discount = models.DecimalField(
+        _("First order discount, UAH"), max_digits=10, decimal_places=2, default=Decimal("0"),
+    )
+    bonus_used = models.DecimalField(_("Paid with bonuses, UAH"), max_digits=10, decimal_places=2, default=Decimal("0"))
 
     class Meta:
         ordering = ["-created_at"]
@@ -725,6 +813,11 @@ class Order(models.Model):
     @property
     def goods_total(self):
         return sum((item.total for item in self.items.all()), Decimal("0.00"))
+
+    @property
+    def base_discount(self):
+        """The part given by the promo code or the loyalty percent."""
+        return self.discount - self.first_order_discount - self.bonus_used
 
     @property
     def total(self):

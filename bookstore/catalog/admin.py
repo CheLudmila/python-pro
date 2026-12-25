@@ -5,7 +5,8 @@ from django.utils.translation import gettext_lazy as _
 
 from .forms import BookAdminForm
 from .models import (
-    Author, Book, Category, DeliveryMethod, LoyaltyTier, News, Offer, Order, OrderItem, OrderStatusHistory, PromoCode,
+    Author, Bonus, BonusUse, Book, Category, DeliveryMethod, LoyaltyTier, News, Offer, Order, OrderItem,
+    OrderStatusHistory, PromoCode,
     Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockMovement,
 )
 from .orders import OrderError, cancel_order, change_status
@@ -114,7 +115,7 @@ class OrderAdmin(admin.ModelAdmin):
     readonly_fields = (
         "id", "user", "email", "status", "created_at", "paid_at", "stripe_session_id", "delivery_method",
         "delivery_price", "recipient", "phone", "delivery_address", "promo_code", "loyalty_percent",
-        "discount", "total",
+        "discount", "first_order_discount", "bonus_used", "total",
     )
     inlines = (OrderItemInline, OrderHistoryInline)
     actions = ("mark_shipped", "mark_delivered", "cancel_orders")
@@ -204,6 +205,37 @@ class OfferAdmin(admin.ModelAdmin):
     search_fields = ("title", "title_en", "text")
     prepopulated_fields = {"slug": ("title",)}
     autocomplete_fields = ("promotion",)
+
+
+class BonusUseInline(admin.TabularInline):
+    model = BonusUse
+    extra = 0
+    can_delete = False
+    readonly_fields = ("order", "amount")
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Bonus)
+class BonusAdmin(admin.ModelAdmin):
+    """For answering customers' questions: bonuses are given and spent only by their rules."""
+
+    list_display = ("created_at", "user", "kind", "book", "amount", "left", "expires_at", "is_revoked")
+    list_filter = ("kind", "is_revoked")
+    search_fields = ("user__username", "user__email")
+    readonly_fields = ("user", "kind", "book", "year", "amount", "left", "created_at", "expires_at", "is_revoked")
+    inlines = (BonusUseInline,)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).with_left().select_related("user").prefetch_related("book__authors")
+
+    @admin.display(description=_("Left, UAH"))
+    def left(self, obj):
+        return obj.left
+
+    def has_add_permission(self, request):
+        return False
 
 
 @admin.register(LoyaltyTier)

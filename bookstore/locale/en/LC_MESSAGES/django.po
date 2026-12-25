@@ -924,7 +924,109 @@ msgid ""
 "The promo code was not used: your prices are already better without it."
 msgstr ""
 
-msgid "My discount"
+msgid "Discount and bonuses"
+msgstr ""
+
+msgid "Bonus"
+msgstr ""
+
+msgid "Bonuses"
+msgstr ""
+
+msgid "Used bonus"
+msgstr ""
+
+msgid "Used bonuses"
+msgstr ""
+
+msgid "For a review"
+msgstr ""
+
+msgid "For the review of “%(title)s”"
+msgstr ""
+
+msgid "Birthday gift"
+msgstr ""
+
+msgid "Kind"
+msgstr ""
+
+msgid "Left, UAH"
+msgstr ""
+
+msgid "Valid until %(date)s"
+msgstr ""
+
+msgid "Expired on %(date)s"
+msgstr ""
+
+msgid "Year"
+msgstr ""
+
+msgid "Taken back"
+msgstr ""
+
+msgid "Taken back: the review is hidden or deleted"
+msgstr ""
+
+msgid "First order discount"
+msgstr ""
+
+msgid "First order discount, UAH"
+msgstr ""
+
+msgid "Paid with bonuses, UAH"
+msgstr ""
+
+msgid ""
+"Your first order gets %(first_order_percent)s%% off on top of the other "
+"discounts."
+msgstr ""
+
+msgid "%(sum)s UAH for the first review of every book you have bought."
+msgstr ""
+
+msgid "%(sum)s UAH for your birthday."
+msgstr ""
+
+msgid "Enter your date of birth"
+msgstr ""
+
+msgid ""
+"Bonuses can be used within %(days)s days and pay for up to %(percent)s%% of "
+"the books in an order."
+msgstr ""
+
+msgid "Use bonuses: you have %(sum)s UAH"
+msgstr ""
+
+msgid "They pay for up to %(percent)s%% of the books."
+msgstr ""
+
+msgid "You have no bonuses now."
+msgstr ""
+
+msgid "You have received a bonus: %(sum)s UAH."
+msgstr ""
+
+msgid "A birthday gift from the bookstore"
+msgstr ""
+
+msgid ""
+"We give you %(sum)s UAH for your birthday. You can pay with them for a part "
+"of an order until %(date)s."
+msgstr ""
+
+msgid "Date of birth"
+msgstr ""
+
+msgid "Enter your real date of birth."
+msgstr ""
+
+msgid "Only the shop can change it."
+msgstr ""
+
+msgid "For a birthday bonus. You can enter it only once."
 msgstr ""
 
 msgid "You have bought books for"

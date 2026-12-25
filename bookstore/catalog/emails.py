@@ -11,12 +11,13 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from .localized import local
-from .models import Order, ReturnRequest
+from .models import Bonus, Order, ReturnRequest
 
 ORDER_EMAILS = {
     Order.Status.NEW: (
@@ -110,6 +111,24 @@ def return_changed(request, status):
     """The same for a return; the buyer's own cancellation needs no e-mail."""
     if status in RETURN_EMAILS:
         transaction.on_commit(partial(_send_return_email, request.pk, status), robust=True)
+
+
+def _send_birthday_email(bonus_id):
+    bonus = Bonus.objects.select_related("user").get(pk=bonus_id)
+    # The account has no language of its own; the last order knows which one the customer used.
+    language = bonus.user.order_set.values_list("language", flat=True).first() or settings.LANGUAGE_CODE
+    with translation.override(language):
+        _send(
+            bonus.user.email, _("A birthday gift from the bookstore"),
+            _("We give you %(sum)s UAH for your birthday. You can pay with them for a part of an order until %(date)s.")
+            % {"sum": f"{bonus.amount:.2f}", "date": date_format(timezone.localtime(bonus.expires_at), "d.m.Y")},
+            reverse("accounts:discount"),
+        )
+
+
+def birthday_bonus_given(bonus):
+    if bonus.user.email:
+        transaction.on_commit(partial(_send_birthday_email, bonus.pk), robust=True)
 
 
 def send_back_in_stock(alert):

@@ -228,6 +228,13 @@ ORDER_RESERVATION_HOURS = int(os.environ.get("ORDER_RESERVATION_HOURS", "24"))
 # Delivered orders can be returned this many days, the last one included.
 RETURN_DAYS = int(os.environ.get("RETURN_DAYS", "14"))
 
+# Bonuses, see catalog/bonuses.py; 0 turns a rule off.
+FIRST_ORDER_PERCENT = int(os.environ.get("FIRST_ORDER_PERCENT", "10"))
+REVIEW_BONUS = int(os.environ.get("REVIEW_BONUS", "100"))
+BIRTHDAY_BONUS = int(os.environ.get("BIRTHDAY_BONUS", "200"))
+BONUS_DAYS = int(os.environ.get("BONUS_DAYS", "30"))
+BONUS_MAX_PERCENT = int(os.environ.get("BONUS_MAX_PERCENT", "50"))  # of the price of the books
+
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
 # Lets buyers "pay" with demo cards while there are no Stripe keys. Never enable it in a real shop.

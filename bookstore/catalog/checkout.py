@@ -10,6 +10,7 @@ from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.formats import number_format
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -18,6 +19,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.forms import StyledFormMixin
 
+from . import bonuses
 from .cart import UserCart, get_cart
 from .demo_payment import demo_payment_enabled
 from .ebooks import PAID
@@ -46,6 +48,9 @@ class CheckoutForm(StyledFormMixin, forms.Form):
     )
     address = forms.ModelChoiceField(None, label=gettext_lazy("Address"), required=False)
     promo_code = forms.CharField(label=gettext_lazy("Promo code"), max_length=30, required=False)
+    use_bonuses = forms.BooleanField(
+        required=False, widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
 
     def __init__(self, *args, user=None, needs_delivery=True, **kwargs):
         super().__init__(*args, **kwargs)
@@ -54,10 +59,20 @@ class CheckoutForm(StyledFormMixin, forms.Form):
         else:
             self.fields["address"].queryset = user.addresses.all()
             self.fields["address"].initial = user.addresses.first()  # the default one goes first
+        balance = bonuses.balance(user) if user else 0
+        if balance or "use_bonuses" in self.data:  # bonuses that have just expired need an answer, not silence
+            self.fields["use_bonuses"].label = _("Use bonuses: you have %(sum)s UAH") % {"sum": number_format(balance)}
+            self.fields["use_bonuses"].help_text = _("They pay for up to %(percent)s%% of the books.") % {
+                "percent": settings.BONUS_MAX_PERCENT,
+            }
+        else:
+            del self.fields["use_bonuses"]
 
     def choices(self):
         """Arguments shared by ``quote_cart`` and ``place_order``."""
-        return {name: self.cleaned_data.get(name) for name in ("delivery_method", "address", "promo_code")}
+        return {name: self.cleaned_data.get(name) for name in (
+            "delivery_method", "address", "promo_code", "use_bonuses",
+        )}
 
 
 def _to_minor_units(amount):
@@ -96,7 +111,10 @@ def _render_cart(request, form, quote=None):
     items = list(get_cart(request))
     can_checkout = bool(items) and all(item["available"] for item in items)
     if can_checkout and quote is None and request.user.is_authenticated:
-        savings = make_quote(_rows(items), loyalty_percent=loyalty_of(request.user).percent)
+        savings = make_quote(
+            _rows(items), loyalty_percent=loyalty_of(request.user).percent,
+            first_order_percent=bonuses.first_order_percent(request.user),
+        )
     else:
         savings = None
     return render(request, "catalog/cart.html", {
@@ -216,15 +234,26 @@ def _checked_delivery(items, method, address):
     return method, address if method and method.needs_address else None
 
 
-def quote_cart(user, delivery_method=None, address=None, promo_code=""):
+def _price(user, items, method, promo, use_bonuses, lock=False):
+    balance = bonuses.balance(user, lock) if use_bonuses else Decimal("0")
+    if use_bonuses and not balance:
+        raise CheckoutError("use_bonuses", _("You have no bonuses now."))
+    return make_quote(
+        _rows(items), method, promo, loyalty_of(user).percent, bonuses.first_order_percent(user), balance,
+    )
+
+
+def quote_cart(user, delivery_method=None, address=None, promo_code="", use_bonuses=False):
     """What the user's cart would cost as an order; nothing is created."""
     items = _available_items(UserCart(user))
     delivery_method, address = _checked_delivery(items, delivery_method, address)
     promo = find_promo(promo_code, user, _goods_total(items)) if promo_code else None
-    return make_quote(_rows(items), delivery_method, promo, loyalty_of(user).percent)
+    return _price(user, items, delivery_method, promo, use_bonuses)
 
 
-def place_order(user, email, delivery_method=None, address=None, promo_code="", seen_id=None, seen_goods=None):
+def place_order(
+    user, email, delivery_method=None, address=None, promo_code="", use_bonuses=False, seen_id=None, seen_goods=None,
+):
     """Turn the user's cart into an order; raise ``OrderError`` and change nothing if it is impossible.
 
     ``seen_id`` is the ``order_id`` of the cart the buyer saw: a repeated submit returns the order
@@ -247,17 +276,19 @@ def place_order(user, email, delivery_method=None, address=None, promo_code="", 
         if seen_goods and seen_goods != str(goods):
             raise OrderError(_("The prices have changed. Check your cart and create the order again."))
         promo = find_promo(promo_code, user, goods, lock=True) if promo_code else None
-        quote = make_quote(_rows(items), delivery_method, promo, loyalty_of(user).percent)
+        quote = _price(user, items, delivery_method, promo, use_bonuses, lock=True)
         order = Order.objects.create(
             pk=cart.order_id, user=user, email=email, language=get_language() or settings.LANGUAGE_CODE,
             delivery_method=delivery_method,
             delivery_price=quote.delivery, discount=quote.discount, promo_code=quote.promo,
             loyalty_percent=quote.loyalty_percent,
+            first_order_discount=quote.first_order_discount, bonus_used=quote.bonus_used,
             recipient=address.recipient if address else "",
             phone=address.phone if address else "",
             delivery_address=str(address) if address else "",
         )
         fill_order(order, _rows(items), quote.parts)
+        bonuses.spend(user, order, quote.bonus_used)
         cart.clear()
         if quote.total == 0:  # Stripe does not accept a zero payment
             change_status(order, Order.Status.PAID, user=user)
