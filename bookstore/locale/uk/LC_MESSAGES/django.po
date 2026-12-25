@@ -730,6 +730,9 @@ msgstr "Знайти"
 msgid "Catalog"
 msgstr "Каталог"
 
+msgid "Dark theme"
+msgstr "Темна тема"
+
 msgid "Sale"
 msgstr "Акції"
 

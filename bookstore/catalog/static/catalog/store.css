@@ -1,5 +1,58 @@
+/* Colours of the light and the dark theme; theme.js sets data-bs-theme. */
+:root {
+  --site-page: #f6f7fb;
+  --site-surface: #fff;
+  --site-field: #f1f3f8;
+  --site-field-hover: #e6e9f1;
+  --site-cover: #e9ecf2;
+  --site-accent: var(--bs-primary);
+  --site-shadow: 30 40 70;
+}
+
+[data-bs-theme="dark"] {
+  --bs-body-bg: #1c212b;
+  --bs-secondary-color: rgb(222 226 230 / 78%);
+  --site-page: #12161d;
+  --site-surface: #1c212b;
+  --site-field: #2a313d;
+  --site-field-hover: #363f4e;
+  --site-cover: #2a313d;
+  --site-accent: #7fb2ff;
+  --site-shadow: 0 0 0;
+}
+
+/* Links and grey buttons of Bootstrap are a little too pale for the grey page. */
+:root:not([data-bs-theme="dark"]) {
+  --bs-link-color: #0b5ed7;
+  --bs-link-color-rgb: 11, 94, 215;
+}
+
+:root:not([data-bs-theme="dark"]) .btn-outline-secondary {
+  --bs-btn-color: #5c636a;
+}
+
+/* Bootstrap keeps these colours the same on a dark page, where they are hard to read. */
+[data-bs-theme="dark"] .text-danger {
+  color: #ff8a94 !important;
+}
+
+[data-bs-theme="dark"] .btn-outline-primary {
+  --bs-btn-border-color: #7fb2ff;
+  --bs-btn-color: #7fb2ff;
+}
+
+[data-bs-theme="dark"] .btn-outline-danger {
+  --bs-btn-border-color: #ff8a94;
+  --bs-btn-color: #ff8a94;
+}
+
+[data-bs-theme="dark"] .btn-outline-secondary {
+  --bs-btn-border-color: #8d96a3;
+  --bs-btn-color: #c3c9d2;
+}
+
 body {
-  background-color: #f6f7fb;
+  background-color: var(--site-page);
 }
 
 .book-form {
@@ -10,7 +63,7 @@ body {
   aspect-ratio: 2 / 3;
   border-radius: var(--bs-card-inner-border-radius, 0.375rem);
   display: block;
-  background-color: #e9ecf2;
+  background-color: var(--site-cover);
   object-fit: contain;
   width: 100%;
 }
@@ -80,7 +133,7 @@ form[aria-busy="true"] button {
 }
 
 .filter-panel {
-  background: #fff;
+  background: var(--site-surface);
   border: 0;
   color: inherit;
   padding: 1.25rem;
@@ -114,7 +167,7 @@ form[aria-busy="true"] button {
 }
 
 .filter-pill {
-  background: #f1f3f8;
+  background: var(--site-field);
   border-radius: 2rem;
   cursor: pointer;
   padding: 0.3rem 0.85rem;
@@ -122,7 +175,7 @@ form[aria-busy="true"] button {
 
 .filter-row:hover,
 .filter-pill:hover {
-  background: #e6e9f1;
+  background: var(--site-field-hover);
 }
 
 .btn-check:checked + .filter-row {
@@ -180,7 +233,7 @@ form[aria-busy="true"] button {
 @media (width >= 992px) {
   .filter-panel {
     border-radius: 1rem;
-    box-shadow: 0 1px 4px rgb(30 40 70 / 8%);
+    box-shadow: 0 1px 4px rgb(var(--site-shadow) / 8%);
     display: block;
     height: auto;
     margin: 0;
@@ -198,8 +251,8 @@ form[aria-busy="true"] button {
 }
 
 .site-header {
-  background: #fff;
-  box-shadow: 0 1px 4px rgb(30 40 70 / 10%);
+  background: var(--site-surface);
+  box-shadow: 0 1px 4px rgb(var(--site-shadow) / 10%);
   z-index: 1030;
 }
 
@@ -223,14 +276,14 @@ form[aria-busy="true"] button {
 }
 
 .site-logo .icon {
-  color: var(--bs-primary);
+  color: var(--site-accent);
   height: 1.75rem;
   width: 1.75rem;
 }
 
 .site-search {
   align-items: center;
-  background: #f1f3f8;
+  background: var(--site-field);
   border: 1px solid transparent;
   border-radius: 2rem;
   color: var(--bs-secondary-color);
@@ -242,7 +295,7 @@ form[aria-busy="true"] button {
 }
 
 .site-search:focus-within {
-  background: #fff;
+  background: var(--site-surface);
   border-color: #86b7fe;
   box-shadow: 0 0 0 0.25rem rgb(13 110 253 / 25%);
 }
@@ -274,6 +327,23 @@ form[aria-busy="true"] button {
   width: 1rem;
 }
 
+.site-settings {
+  align-items: center;
+  display: flex;
+}
+
+.site-theme {
+  display: flex;
+  padding: 0.4rem;
+}
+
+/* Without JavaScript the theme cannot be switched; otherwise the icon shows the theme the button turns on. */
+:root:not([data-bs-theme]) .site-theme,
+[data-bs-theme="light"] .site-theme .icon:last-child,
+[data-bs-theme="dark"] .site-theme .icon:first-child {
+  display: none;
+}
+
 .site-actions {
   display: flex;
   gap: 0.25rem;
@@ -300,15 +370,16 @@ form[aria-busy="true"] button {
 
 .site-actions [aria-current],
 .site-categories [aria-current] {
-  color: var(--bs-primary);
+  color: var(--site-accent);
 }
 
 .site-actions a:hover,
 .site-actions button:hover,
 .site-language:hover,
+.site-theme:hover,
 .site-menu a:hover,
 .site-menu button:hover {
-  background: #f1f3f8;
+  background: var(--site-field);
 }
 
 .site-badge {
@@ -354,22 +425,26 @@ form[aria-busy="true"] button {
   font-weight: 600;
 }
 
+[data-bs-theme="dark"] .site-categories .container > .site-sale {
+  color: #ff8a94;
+}
+
 .site-categories .container > a:hover {
-  color: var(--bs-primary);
+  color: var(--site-accent);
 }
 
 .site-categories .container > [aria-current] {
-  border-color: var(--bs-primary);
-  color: var(--bs-primary);
+  border-color: var(--site-accent);
+  color: var(--site-accent);
   font-weight: 600;
 }
 
 /* Drop-down menus: under their button where the browser can do it, otherwise in the corner of the header. */
 .site-menu {
-  background: #fff;
+  background: var(--site-surface);
   border: 0;
   border-radius: 0.9rem;
-  box-shadow: 0 0.5rem 1.75rem rgb(30 40 70 / 20%);
+  box-shadow: 0 0.5rem 1.75rem rgb(var(--site-shadow) / 20%);
   color: inherit;
   inset: 4.25rem 1rem auto auto;
   margin: 0;
@@ -389,7 +464,7 @@ form[aria-busy="true"] button {
 }
 
 .site-menu [aria-current] {
-  color: var(--bs-primary);
+  color: var(--site-accent);
   font-weight: 600;
 }
 
@@ -451,7 +526,7 @@ form[aria-busy="true"] button {
   }
 
   .site-actions {
-    background: #fff;
+    background: var(--site-surface);
     border-top: 1px solid var(--bs-border-color);
     inset: auto 0 0;
     justify-content: space-around;
