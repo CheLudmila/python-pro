@@ -17,10 +17,7 @@ class BookFilterForm(forms.Form):
 
     q = forms.CharField(
         label=_("Title or author"), required=False,
-        widget=forms.TextInput(attrs={
-            "type": "search", "class": "form-control", "placeholder": _("Title or author"),
-            "aria-label": _("Title or author"),
-        }),
+        widget=forms.TextInput(attrs={"class": "form-control"}),
     )
     category = forms.ModelChoiceField(
         label=_("Category"), queryset=Category.objects.all(), to_field_name="slug",

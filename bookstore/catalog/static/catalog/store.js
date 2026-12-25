@@ -93,6 +93,8 @@
 
   document.addEventListener("submit", (event) => {
     const form = event.target;
+    // The filters may have changed the address since the page was loaded.
+    if (form.classList.contains("language-switcher")) form.elements.next.value = location.pathname + location.search;
     if (!form.dataset.live) return;
     event.preventDefault();
     if (form.method === "get") {

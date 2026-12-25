@@ -227,7 +227,7 @@ def test_my_orders_shows_only_own_and_filters_by_status(auth_client, user):
 
 def test_my_orders_are_paginated(auth_client, user, django_assert_max_num_queries):
     OrderFactory.create_batch(11, user=user)
-    with django_assert_max_num_queries(8):  # one of them counts the cart for the menu
+    with django_assert_max_num_queries(9):  # two of them are for the menu: the cart size and the categories
         assert len(auth_client.get(reverse("accounts:orders")).context["orders"]) == 10
     assert len(auth_client.get(reverse("accounts:orders"), {"page": 2}).context["orders"]) == 1
 

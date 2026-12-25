@@ -169,8 +169,16 @@ class Book(models.Model):
 
     @property
     def local_author_names(self):
-        """The same in the current language; the API always returns ``author_names``."""
-        return ", ".join(map(str, self.authors.all())) if self.pk else ""
+        """The same as the visitor sees them; the API always returns ``author_names``."""
+        return ", ".join(name for _author, name in self.credits)
+
+    @property
+    def credits(self):
+        """Authors with their names as printed on the book: a book in English has them in English in any language."""
+        if not self.pk:
+            return []
+        english = self.language == self.Language.ENGLISH
+        return [(author, (english and author.name_en) or str(author)) for author in self.authors.all()]
 
 
 class Review(models.Model):

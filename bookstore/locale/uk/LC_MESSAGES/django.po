@@ -697,9 +697,6 @@ msgstr "Замовлення, оплату якого розпочато, вид
 msgid "Bookstore"
 msgstr "Книжковий магазин"
 
-msgid "Main navigation"
-msgstr "Основна навігація"
-
 msgid "Cart"
 msgstr "Кошик"
 
@@ -729,6 +726,27 @@ msgstr "Скинути все"
 
 msgid "Find"
 msgstr "Знайти"
+
+msgid "Catalog"
+msgstr "Каталог"
+
+msgid "All books"
+msgstr "Усі книги"
+
+msgid "More"
+msgstr "Ще"
+
+msgid "My shop"
+msgstr "Мій магазин"
+
+msgid "For the staff"
+msgstr "Для працівників"
+
+msgid "New here?"
+msgstr "Ще не з нами?"
+
+msgid "Create an account"
+msgstr "Створити кабінет"
 
 msgid "Filters"
 msgstr "Фільтри"

@@ -691,9 +691,6 @@ msgstr ""
 msgid "Bookstore"
 msgstr ""
 
-msgid "Main navigation"
-msgstr ""
-
 msgid "Cart"
 msgstr ""
 
@@ -722,6 +719,27 @@ msgid "Reset all"
 msgstr ""
 
 msgid "Find"
+msgstr ""
+
+msgid "Catalog"
+msgstr ""
+
+msgid "All books"
+msgstr ""
+
+msgid "More"
+msgstr ""
+
+msgid "My shop"
+msgstr ""
+
+msgid "For the staff"
+msgstr ""
+
+msgid "New here?"
+msgstr ""
+
+msgid "Create an account"
 msgstr ""
 
 msgid "Filters"

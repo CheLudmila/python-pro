@@ -162,6 +162,46 @@ def test_menu_shows_the_number_of_copies(client, user, book, signed_in):
     assert cart_badge(client.get("/")) == ""
 
 
+def menu_links(client, url="/"):
+    html = client.get(url).content.decode()
+    return re.findall(r'<a [^>]*href="([^"]+)"', html[:html.index("</header>")])
+
+
+def test_menu_lists_categories_with_books(client):
+    book = BookFactory(category=CategoryFactory(slug="novels"))
+    CategoryFactory(slug="empty")
+    links = menu_links(client, reverse("catalog:book_detail", args=[book.pk]))
+    assert "/?category=novels" in links and "/?category=empty" not in links
+    html = client.get("/", {"category": "novels"}).content.decode()
+    assert re.search(r'href="/\?category=novels" aria-current="page"', html)
+
+
+def test_menu_puts_the_ninth_category_under_more(client):
+    for index in range(8):
+        BookFactory(category=CategoryFactory(slug=f"c{index}", name=f"Категорія {index}"))
+    assert 'id="categories-menu"' not in client.get("/").content.decode()
+    BookFactory(category=CategoryFactory(slug="c8", name="Категорія 8"))
+    html = client.get("/").content.decode()
+    assert html.index('id="categories-menu"') < html.index("/?category=c8")
+
+
+def test_staff_links_are_only_in_the_menu_of_the_staff(client, user, admin_user):
+    staff = {reverse("catalog:book_create"), reverse("catalog:sales_report"), reverse("admin:index")}
+    assert not staff & set(menu_links(client)) and reverse("accounts:login") in menu_links(client)
+    client.force_login(user)
+    assert not staff & set(menu_links(client)) and reverse("accounts:orders") in menu_links(client)
+    client.force_login(admin_user)
+    assert staff <= set(menu_links(client))
+
+
+@pytest.mark.parametrize("url, form", [("/", "filter-form"), ("/cart/", "search-form")])
+def test_search_is_on_every_page_and_keeps_the_filters_of_the_catalog(client, url, form):
+    html = client.get(url, {"q": "Франко"}).content.decode()
+    field = re.search(r'<input type="search"[^>]*>', html)[0]
+    assert f'form="{form}"' in field and 'value="Франко"' in field
+    assert html.count('name="q"') == 1 and f'id="{form}"' in html
+
+
 def test_pages_have_the_regions_store_js_replaces(auth_client, book):
     """store.js reloads the page when the answer has no region named in ``data-live``."""
     auth_client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 1})

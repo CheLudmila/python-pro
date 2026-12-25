@@ -1,0 +1,85 @@
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_available_languages as LANGUAGES %}
+{% with page=request.resolver_match.view_name current=request.GET.category %}
+<header class="site-header">
+  <div class="container site-header-row">
+    <a class="site-logo" href="{% url 'catalog:book_list' %}">{% include "catalog/_icon.html" with name="book" %}{% translate "Bookstore" %}</a>
+
+    {# In the catalog the field belongs to the filter form, so a search keeps the chosen filters. #}
+    {% if page != "catalog:book_list" %}<form id="search-form" action="{% url 'catalog:book_list' %}" method="get"></form>{% endif %}
+    <div class="site-search" id="site-search" role="search" data-live-region="keep-focused">
+      {% include "catalog/_icon.html" with name="search" %}
+      <input type="search" name="q" id="id_q" class="form-control" value="{{ request.GET.q }}"
+             form="{% if page == 'catalog:book_list' %}filter-form{% else %}search-form{% endif %}"
+             placeholder="{% translate 'Title or author' %}" aria-label="{% translate 'Title or author' %}">
+      <button class="btn btn-primary rounded-pill" type="submit"
+              form="{% if page == 'catalog:book_list' %}filter-form{% else %}search-form{% endif %}">{% translate "Find" %}</button>
+    </div>
+
+    <button type="button" class="site-language" id="language-open" popovertarget="language-menu" aria-label="{% translate 'Language' %}">{{ LANGUAGE_CODE|upper }}{% include "catalog/_icon.html" with name="down" %}</button>
+    <form method="post" action="{% url 'set_language' %}" class="site-menu language-switcher" id="language-menu" popover>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% for code, name in LANGUAGES %}
+        {% get_language_info for code as info %}
+        <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" {% if code == LANGUAGE_CODE %}aria-current="true"{% endif %}>{{ info.name_local|capfirst }}</button>
+      {% endfor %}
+    </form>
+
+    <nav class="site-actions" aria-label="{% translate 'My shop' %}">
+      <a class="d-lg-none" href="{% url 'catalog:book_list' %}" {% if page == "catalog:book_list" %}aria-current="page"{% endif %}>{% include "catalog/_icon.html" with name="book" %}{% translate "Catalog" %}</a>
+      <a href="{% url 'accounts:wishlist' %}" {% if page == "accounts:wishlist" %}aria-current="page"{% endif %}>{% include "catalog/_icon.html" with name="heart" %}{% translate "Wishlist" %}</a>
+      {% if user.is_authenticated %}
+        <button type="button" id="account-open" popovertarget="account-menu">{% include "catalog/_icon.html" with name="user" %}<span class="text-truncate">{{ user.get_username }}</span></button>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" {% if page == "accounts:login" %}aria-current="page"{% endif %}>{% include "catalog/_icon.html" with name="user" %}{% translate "Log in" %}</a>
+      {% endif %}
+      <a id="cart-link" href="{% url 'catalog:cart' %}" {% if page == "catalog:cart" %}aria-current="page"{% endif %}>{% include "catalog/_icon.html" with name="cart" %}{% translate "Cart" %}
+        <span id="cart-count" data-live-region>{% with count=cart_count %}{% if count %}<span class="site-badge">{{ count }}</span>{% endif %}{% endwith %}</span></a>
+    </nav>
+
+    {% if user.is_authenticated %}
+      <div class="site-menu" id="account-menu" popover>
+        <a href="{% url 'accounts:orders' %}">{% translate "My orders" %}</a>
+        <a href="{% url 'accounts:profile' %}">{% translate "Profile" %}</a>
+        <a href="{% url 'accounts:addresses' %}">{% translate "Addresses" %}</a>
+        {% if user.is_staff or perms.catalog.add_book or perms.catalog.view_sales_report or perms.catalog.view_returnrequest %}
+          <hr>
+          <p>{% translate "For the staff" %}</p>
+          {% if perms.catalog.add_book %}<a href="{% url 'catalog:book_create' %}">{% translate "Add book" %}</a>{% endif %}
+          {% if perms.catalog.view_returnrequest %}<a href="{% url 'catalog:return_list' %}">{% translate "Returns" %}</a>{% endif %}
+          {% if perms.catalog.view_sales_report %}<a href="{% url 'catalog:sales_report' %}">{% translate "Sales report" %}</a>{% endif %}
+          {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% translate "Admin" %}</a>{% endif %}
+        {% endif %}
+        <hr>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit">{% translate "Log out" %}</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+
+  <nav class="site-categories" id="site-categories" data-live-region aria-label="{% translate 'Categories' %}">
+    <div class="container">
+      {% with categories=menu_categories %}
+      <a href="{% url 'catalog:book_list' %}" {% if page == "catalog:book_list" and not current %}aria-current="page"{% endif %}>{% translate "All books" %}</a>
+      {% for category in categories|slice:":8" %}
+        <a href="{% url 'catalog:book_list' %}?category={{ category.slug|urlencode }}" {% if page == "catalog:book_list" and current == category.slug %}aria-current="page"{% endif %}>{{ category }}</a>
+      {% endfor %}
+      {% if categories|length > 8 %}
+        <button type="button" id="categories-open" popovertarget="categories-menu">{% translate "More" %}{% include "catalog/_icon.html" with name="down" %}</button>
+        <div class="site-menu" id="categories-menu" popover>
+          {% for category in categories|slice:"8:" %}
+            <a href="{% url 'catalog:book_list' %}?category={{ category.slug|urlencode }}" {% if current == category.slug %}aria-current="page"{% endif %}>{{ category }}</a>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% endwith %}
+      <a class="ms-lg-auto" href="{% url 'catalog:author_list' %}" {% if page == "catalog:author_list" %}aria-current="page"{% endif %}>{% translate "Authors" %}</a>
+      <a href="{% url 'catalog:publisher_list' %}" {% if page == "catalog:publisher_list" %}aria-current="page"{% endif %}>{% translate "Publishers" %}</a>
+    </div>
+  </nav>
+</header>
+{% endwith %}

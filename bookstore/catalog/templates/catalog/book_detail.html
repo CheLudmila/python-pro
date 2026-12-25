@@ -9,7 +9,7 @@
   <div class="col-md-8 col-lg-9">
     <p class="text-body-secondary mb-2">{{ book.category }}</p>
     <h1>{{ book|local:"title" }}</h1>
-    <p>{% for author in book.authors.all %}<a href="{% url 'catalog:author_detail' author.pk %}">{{ author|local:"name" }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    <p>{% for author, name in book.credits %}<a href="{% url 'catalog:author_detail' author.pk %}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
     <p><strong>{{ book.price }} {% translate "UAH" %}</strong> · {% translate "Stock" %}: {{ book.stock }}</p>
     {% include "catalog/_rating.html" %}
     <dl class="book-facts">
