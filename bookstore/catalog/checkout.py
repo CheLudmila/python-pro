@@ -106,6 +106,15 @@ def _send_order_email(order):
     )
 
 
+def fill_order(order, rows):
+    """Snapshot ``(book, quantity)`` rows into a new order and e-mail the confirmation on commit."""
+    OrderItem.objects.bulk_create([
+        OrderItem(order=order, book=book, title=book.title, quantity=quantity, unit_price=book.price)
+        for book, quantity in rows
+    ])
+    transaction.on_commit(lambda: _send_order_email(order), robust=True)
+
+
 @login_required
 @require_POST
 def create_order(request):
@@ -129,12 +138,7 @@ def create_order(request):
             pk=cart.order_id, user=request.user, defaults={"email": form.cleaned_data["email"]},
         )
         if created:
-            OrderItem.objects.bulk_create([
-                OrderItem(order=order, book=item["book"], title=item["book"].title,
-                          quantity=item["quantity"], unit_price=item["book"].price)
-                for item in items
-            ])
-            transaction.on_commit(lambda: _send_order_email(order), robust=True)
+            fill_order(order, [(item["book"], item["quantity"]) for item in items])
 
     cart.clear()
     request.session["last_book_order"] = str(order.pk)

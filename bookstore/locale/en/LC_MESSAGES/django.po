@@ -122,6 +122,27 @@ msgstr ""
 msgid "Authentication required."
 msgstr ""
 
+msgid "Carts"
+msgstr ""
+
+msgid "Cart item"
+msgstr ""
+
+msgid "Cart items"
+msgstr ""
+
+msgid "Enter an email address for the confirmation."
+msgstr ""
+
+msgid "A category that contains books cannot be deleted."
+msgstr ""
+
+msgid "A paid order cannot be changed."
+msgstr ""
+
+msgid "An order with a started payment cannot be deleted."
+msgstr ""
+
 msgid "Bookstore"
 msgstr ""
 

@@ -1,8 +1,7 @@
 # Книжковий інтернет-магазин — Django
 
 Каталог книг із публічними сторінками списку та деталей, формами керування
-книгами, адмінкою й прикладами ORM. Кошик і замовлення можна додавати
-наступними етапами.
+книгами, адмінкою, кошиком, замовленнями, оплатою через Stripe та REST API.
 
 ## Запуск у Docker Compose
 
@@ -272,6 +271,54 @@ SQLite має обмеження пошуку без урахування рег
 `acount`, `aexists`, `request.auser()`):
 `/api/books/?q=&in_stock=1`, `/api/books/<id>/`, `/api/stats/`, `/api/orders/`.
 
+## REST API (Django REST Framework)
+
+Документація Swagger UI — http://127.0.0.1:8000/api/docs/, схема OpenAPI — `/api/schema/`.
+Код — у застосунку `api/`, тести — у `tests/test_api.py`. Після оновлення коду
+встановіть залежності та застосуйте міграції (`cart_cartitem` створює таблиці кошика).
+
+![Swagger UI: розділи books, cart, categories, orders, token](docs/screenshots/swagger_ui.png)
+
+| Адреса | Методи | Доступ |
+|---|---|---|
+| `/api/v1/token/`, `token/refresh/`, `token/verify/` | POST | усі |
+| `/api/v1/books/`, `books/<id>/` | GET | усі |
+| | POST, PUT, PATCH, DELETE | адміністратор (`is_staff`) |
+| `/api/v1/categories/`, `categories/<id>/` | GET | усі |
+| | POST, PUT, PATCH, DELETE | адміністратор (`is_staff`) |
+| `/api/v1/cart/` | GET | власник |
+| `/api/v1/cart/clear/` | DELETE | власник |
+| `/api/v1/cart/items/`, `cart/items/<id>/` | GET, POST, PATCH, DELETE | власник |
+| `/api/v1/orders/`, `orders/<id>/` | GET | власник; адміністратор бачить усі |
+| | POST, PATCH, DELETE | власник |
+
+- **JWT.** Отримайте токен через `POST /api/v1/token/` (`username`, `password`) і передавайте
+  заголовок `Authorization: Bearer <access>`. Access діє 15 хвилин, refresh — добу.
+  У Swagger UI вставте access у вікно «Authorize».
+- **Кошик.** API зберігає кошик у базі (`Cart`, `CartItem`), бо запити з JWT не мають сесії.
+  Кошик на сайті лишається в сесії, тож це два окремі кошики.
+- **Замовлення.** `POST /api/v1/orders/` створює замовлення з кошика й очищає його. Поле `email`
+  необов'язкове: за замовчуванням береться email користувача. Оплачене замовлення не можна
+  змінити, а замовлення з розпочатою оплатою — видалити (409).
+- **Пагінація.** 20 записів на сторінку, `?page=2`.
+- **Фільтри книг.** `category` (slug), `author`, `price_min`, `price_max`, `in_stock`, `search`,
+  `ordering` (`title`, `author`, `price`, `stock`; `-price` — за спаданням).
+- **Фільтри замовлень.** `paid`, `created_after`, `created_before`, `search`, `ordering`.
+- **Throttling.** 100 запитів на годину для анонімів, 1000 — для користувачів, 10 спроб входу
+  на хвилину. Змінюється через `API_THROTTLE_ANON`, `API_THROTTLE_USER`, `API_THROTTLE_LOGIN`.
+- **CORS.** Дозволені джерела — у `CORS_ALLOWED_ORIGINS` через кому, лише для `/api/`.
+
+Приклад у PowerShell:
+
+```powershell
+$api = "http://127.0.0.1:8000/api/v1"
+$login = Get-Credential
+$token = Invoke-RestMethod "$api/token/" -Method Post -Body @{ username = $login.UserName; password = $login.GetNetworkCredential().Password }
+$headers = @{ Authorization = "Bearer $($token.access)" }
+Invoke-RestMethod "$api/cart/items/" -Method Post -Headers $headers -Body @{ book_id = 1; quantity = 2 }
+Invoke-RestMethod "$api/orders/" -Method Post -Headers $headers
+```
+
 ## Тести
 
 ```powershell
@@ -288,6 +335,7 @@ SQLite має обмеження пошуку без урахування рег
 | Шлях | Призначення |
 |---|---|
 | `catalog/` | книги, категорії, кошик, замовлення, Stripe (`checkout.py`), async API (`async_views.py`) |
+| `api/` | REST API: серіалізатори, ViewSets, фільтри, права доступу |
 | `accounts/` | кастомний `User`, реєстрація та вхід |
 | `config/` | налаштування, URL, middleware логування запитів |
 | `locale/` | переклади uk/en (`.po`/`.mo`) |

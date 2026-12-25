@@ -1,0 +1,158 @@
+from django.db import transaction
+from django.db.models import ProtectedError
+from django.utils.translation import gettext as _
+from drf_spectacular.helpers import forced_singular_serializer
+from drf_spectacular.utils import extend_schema
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework_simplejwt.views import TokenObtainPairView
+
+from catalog.checkout import fill_order
+from catalog.models import Book, Cart, CartItem, Order
+from catalog.queries import category_statistics
+
+from .exceptions import Conflict
+from .filters import BookFilter, OrderFilter
+from .permissions import IsOwnerOrReadOnly
+from .serializers import (
+    BookSerializer, CartItemSerializer, CartItemUpdateSerializer, CartSerializer, CategorySerializer,
+    OrderSerializer,
+)
+
+
+class LoginView(TokenObtainPairView):
+    """Exchange a username and password for an access and a refresh token."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
+
+
+class PublicReadAdminWriteMixin:
+    """Everyone may read, only staff may write."""
+
+    def get_permissions(self):
+        return [AllowAny()] if self.action in {"list", "retrieve"} else [IsAdminUser()]
+
+
+class CategoryViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
+    """Book categories. A category that still contains books cannot be deleted (409)."""
+
+    # Aggregation drops the default ordering of the model, and pagination needs one.
+    queryset = category_statistics().order_by("name", "pk")
+    serializer_class = CategorySerializer
+    filterset_fields = ("slug",)
+    search_fields = ("name", "slug")
+    ordering_fields = ("name", "book_count")
+
+    def perform_destroy(self, instance):
+        try:
+            instance.delete()
+        except ProtectedError as error:
+            raise Conflict(_("A category that contains books cannot be deleted.")) from error
+
+
+class BookViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
+    """Book catalog with filters, search by title or author, and ordering."""
+
+    queryset = Book.objects.select_related("category")
+    serializer_class = BookSerializer
+    filterset_class = BookFilter
+    search_fields = ("title", "author")
+    ordering_fields = ("title", "author", "price", "stock")
+
+
+class CartViewSet(viewsets.GenericViewSet):
+    """The current user's cart."""
+
+    serializer_class = CartSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = None
+    filter_backends = []
+
+    @extend_schema(responses=forced_singular_serializer(CartSerializer))
+    def list(self, request):
+        """Return the cart with its items and total."""
+        cart, _created = Cart.objects.prefetch_related("items__book").get_or_create(user=request.user)
+        return Response(self.get_serializer(cart).data)
+
+    @extend_schema(request=None, responses={204: None})
+    @action(detail=False, methods=["delete"])
+    def clear(self, request):
+        """Remove every item from the cart."""
+        CartItem.objects.filter(cart__user=request.user).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CartItemViewSet(viewsets.ModelViewSet):
+    """Items of the current user's cart. PATCH changes the quantity only."""
+
+    queryset = CartItem.objects.select_related("book")
+    permission_classes = [IsAuthenticated]
+    filter_backends = []
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        return super().get_queryset().filter(cart__user_id=self.request.user.pk)
+
+    def get_serializer_class(self):
+        return CartItemUpdateSerializer if self.action == "partial_update" else CartItemSerializer
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            # The row lock keeps parallel requests from adding the same book twice.
+            cart, _created = Cart.objects.select_for_update().get_or_create(user=self.request.user)
+            serializer.save(cart=cart)
+
+
+class OrderViewSet(viewsets.ModelViewSet):
+    """Orders of the current user; staff can read everyone's orders but change only their own.
+
+    POST turns the cart into an order. Prices and titles are copied, so later catalog changes
+    do not affect it.
+    """
+
+    queryset = Order.objects.select_related("user").prefetch_related("items")
+    serializer_class = OrderSerializer
+    permission_classes = [IsAuthenticated, IsOwnerOrReadOnly]
+    filterset_class = OrderFilter
+    search_fields = ("email", "items__title")
+    ordering_fields = ("created_at", "paid_at")
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        user = self.request.user
+        return queryset if user.is_staff else queryset.filter(user_id=user.pk)
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        email = serializer.validated_data.get("email") or user.email
+        if not email:
+            raise ValidationError({"email": [_("Enter an email address for the confirmation.")]})
+        with transaction.atomic():
+            cart, _created = Cart.objects.select_for_update().get_or_create(user=user)
+            quantities = dict(cart.items.values_list("book_id", "quantity"))
+            # Lock the books so that price and stock stay consistent, as on the website.
+            books = Book.objects.select_for_update().in_bulk(quantities)
+            if not books or any(books[pk].stock < quantity for pk, quantity in quantities.items()):
+                raise ValidationError(_("Check book availability and quantities in your cart."))
+            order = serializer.save(user=user, email=email)
+            fill_order(order, [(books[pk], quantity) for pk, quantity in quantities.items()])
+            cart.items.all().delete()
+
+    def perform_update(self, serializer):
+        if serializer.instance.paid_at:
+            raise Conflict(_("A paid order cannot be changed."))
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        # A buyer may still be paying in an open Stripe session, so the order has to stay.
+        deletable = Order.objects.filter(
+            pk=instance.pk, paid_at__isnull=True, stripe_session_id__isnull=True,
+        )
+        if not deletable.delete()[0]:
+            raise Conflict(_("An order with a started payment cannot be deleted."))

@@ -86,3 +86,42 @@ class OrderItem(models.Model):
     @property
     def total(self):
         return self.unit_price * self.quantity
+
+
+class Cart(models.Model):
+    """Cart of an API user. The website keeps its own cart in the session (``catalog.cart``)."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cart")
+
+    class Meta:
+        verbose_name = _("Cart")
+        verbose_name_plural = _("Carts")
+
+    def __str__(self):
+        return f"{self._meta.verbose_name} {self.user}"
+
+    @property
+    def total(self):
+        return sum((item.total for item in self.items.all()), Decimal("0.00"))
+
+
+class CartItem(models.Model):
+    cart = models.ForeignKey(Cart, related_name="items", on_delete=models.CASCADE)
+    book = models.ForeignKey(Book, related_name="+", on_delete=models.CASCADE)
+    quantity = models.PositiveIntegerField(_("Quantity"), default=1, validators=[MinValueValidator(1)])
+
+    class Meta:
+        ordering = ["pk"]
+        verbose_name = _("Cart item")
+        verbose_name_plural = _("Cart items")
+        constraints = [
+            models.UniqueConstraint(fields=["cart", "book"], name="cart_item_unique_book"),
+            models.CheckConstraint(condition=models.Q(quantity__gt=0), name="cart_item_quantity_positive"),
+        ]
+
+    def __str__(self):
+        return f"{self.book} × {self.quantity}"
+
+    @property
+    def total(self):
+        return self.book.price * self.quantity
