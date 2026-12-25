@@ -1,12 +1,14 @@
+from datetime import date
+
 from django.db import transaction
 from django.db.models import ProtectedError, Q
 from django.utils.translation import gettext as _
 from drf_spectacular.helpers import forced_singular_serializer
-from drf_spectacular.utils import extend_schema
-from rest_framework import generics, mixins, status, viewsets
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import generics, mixins, status, views, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated, IsAuthenticatedOrReadOnly
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
@@ -18,15 +20,17 @@ from catalog.models import Book, Cart, CartItem, DeliveryMethod, Order, PromoCod
 from catalog.orders import OrderError, cancel_order, change_status, return_stock
 from catalog.pricing import CheckoutError
 from catalog.queries import authors_with_book_count, category_statistics, publishers_with_book_count
+from catalog.reports import PeriodForm, sales_report
 
 from .exceptions import Conflict
 from .filters import BookFilter, OrderFilter
-from .permissions import IsOwnerOrReadOnly
+from .permissions import IsOwnerOrReadOnly, ModelPermissions, PublicReadModelWrite, needs
 from .serializers import (
     AddressSerializer, AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer,
     CartSerializer, CategorySerializer, CheckoutChoicesSerializer, DeliveryMethodSerializer,
     OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer, PublisherSerializer,
-    QuoteSerializer, ReviewSerializer, ShipSerializer, WishlistItemSerializer,
+    QuoteSerializer, ReviewSerializer, SalesReportSerializer, ShipSerializer,
+    WishlistItemSerializer,
 )
 
 
@@ -64,16 +68,10 @@ class AddressViewSet(viewsets.ModelViewSet):
         serializer.save(user=self.request.user)
 
 
-class PublicReadAdminWriteMixin:
-    """Everyone may read, only staff may write."""
-
-    def get_permissions(self):
-        return [AllowAny()] if self.action in {"list", "retrieve"} else [IsAdminUser()]
-
-
-class CategoryViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
+class CategoryViewSet(viewsets.ModelViewSet):
     """Book categories. A category that still contains books cannot be deleted (409)."""
 
+    permission_classes = [PublicReadModelWrite]
     # Aggregation drops the default ordering of the model, and pagination needs one.
     queryset = category_statistics().order_by("name", "pk")
     serializer_class = CategorySerializer
@@ -88,9 +86,10 @@ class CategoryViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
             raise Conflict(_("A category that contains books cannot be deleted.")) from error
 
 
-class AuthorViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
+class AuthorViewSet(viewsets.ModelViewSet):
     """Authors. An author who still has books cannot be deleted (409)."""
 
+    permission_classes = [PublicReadModelWrite]
     queryset = authors_with_book_count()
     serializer_class = AuthorSerializer
     search_fields = ("name",)
@@ -103,9 +102,10 @@ class AuthorViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
         instance.delete()
 
 
-class PublisherViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
+class PublisherViewSet(viewsets.ModelViewSet):
     """Publishers. A publisher that still has books cannot be deleted (409)."""
 
+    permission_classes = [PublicReadModelWrite]
     queryset = publishers_with_book_count()
     serializer_class = PublisherSerializer
     search_fields = ("name",)
@@ -118,23 +118,28 @@ class PublisherViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
             raise Conflict(_("A publisher that has books cannot be deleted.")) from error
 
 
-class BookViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
+class BookViewSet(viewsets.ModelViewSet):
     """Book catalog with filters, search by title, author or ISBN, and ordering.
 
     Send ``multipart/form-data`` to upload a cover.
     """
 
+    permission_classes = [PublicReadModelWrite]
     queryset = Book.objects.with_related()
     serializer_class = BookSerializer
     filterset_class = BookFilter
     search_fields = ("title", "authors__name", "isbn")
     ordering_fields = ("title", "price", "stock", "year", "average_rating")
 
+    def perform_update(self, serializer):
+        serializer.instance.keep_stock = "stock" not in serializer.validated_data
+        serializer.save()
+
 
 class ReviewViewSet(viewsets.ModelViewSet):
     """Reviews. Everyone reads the visible ones; a customer who received the book writes one review.
 
-    Hidden reviews are seen by the staff and their authors.
+    Hidden reviews are seen by employees and their authors.
     """
 
     queryset = Review.objects.select_related("user")
@@ -146,7 +151,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset, user = super().get_queryset(), self.request.user
-        return queryset if user.is_staff else queryset.filter(Q(is_visible=True) | Q(user_id=user.pk))
+        return queryset if user.has_perm("catalog.view_review") else queryset.filter(Q(is_visible=True) | Q(user_id=user.pk))
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
@@ -158,15 +163,15 @@ class ReviewViewSet(viewsets.ModelViewSet):
         return Response(self.get_serializer(review).data)
 
     @extend_schema(request=None, responses=ReviewSerializer)
-    @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])
+    @action(detail=True, methods=["post"], permission_classes=[needs("catalog.change_review")])
     def hide(self, request, pk=None):
-        """Hide a review and stop counting it in the rating (staff only)."""
+        """Hide a review and stop counting it in the rating (needs a permission)."""
         return self._set_visible(False)
 
     @extend_schema(request=None, responses=ReviewSerializer)
-    @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])
+    @action(detail=True, methods=["post"], permission_classes=[needs("catalog.change_review")])
     def show(self, request, pk=None):
-        """Show a hidden review again (staff only)."""
+        """Show a hidden review again (needs a permission)."""
         return self._set_visible(True)
 
 
@@ -197,16 +202,20 @@ def _checkout(function, *args, **kwargs):
         raise ValidationError(str(error)) from error
 
 
-class DeliveryMethodViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
+class DeliveryMethodViewSet(viewsets.ModelViewSet):
     """Delivery methods. Customers see only active ones; one used by orders cannot be deleted (409)."""
 
+    permission_classes = [PublicReadModelWrite]
     queryset = DeliveryMethod.objects.all()
     serializer_class = DeliveryMethodSerializer
     filter_backends = []
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        return queryset if self.request.user.is_staff else queryset.filter(is_active=True)
+        return (
+            queryset if self.request.user.has_perm("catalog.view_deliverymethod")
+            else queryset.filter(is_active=True)
+        )
 
     def perform_destroy(self, instance):
         try:
@@ -216,11 +225,11 @@ class DeliveryMethodViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
 
 
 class PromoCodeViewSet(viewsets.ModelViewSet):
-    """Promo codes (staff only). A used one cannot be deleted (409)."""
+    """Promo codes (needs a permission). A used one cannot be deleted (409)."""
 
     queryset = PromoCode.objects.all()
     serializer_class = PromoCodeSerializer
-    permission_classes = [IsAdminUser]
+    permission_classes = [ModelPermissions]
     filterset_fields = ("is_active", "kind")
     search_fields = ("code",)
     perform_destroy = DeliveryMethodViewSet.perform_destroy
@@ -287,7 +296,7 @@ class CartItemViewSet(viewsets.ModelViewSet):
 
 
 class OrderViewSet(viewsets.ModelViewSet):
-    """Orders of the current user; staff can read everyone's orders but change only their own.
+    """Orders of the current user; employees may read everyone's orders.
 
     POST turns the cart into an order. Prices and titles are copied, so later catalog changes
     do not affect it. The books are written off the stock and return when the order is cancelled.
@@ -304,7 +313,7 @@ class OrderViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = super().get_queryset()
         user = self.request.user
-        return queryset if user.is_staff else queryset.filter(user_id=user.pk)
+        return queryset if user.has_perm("catalog.view_order") else queryset.filter(user_id=user.pk)
 
     @extend_schema(request=OrderCreateSerializer, responses={201: OrderSerializer})
     def create(self, request):
@@ -345,13 +354,20 @@ class OrderViewSet(viewsets.ModelViewSet):
     @extend_schema(request=None, responses=OrderSerializer)
     @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
     def cancel(self, request, pk=None):
-        """Cancel an unpaid order. Staff can also cancel a paid one; the refund is made in Stripe."""
-        return self._change(lambda order: cancel_order(order, request.user, allow_paid=request.user.is_staff))
+        """Cancel an unpaid order. Employees can also cancel a paid one; the refund is made in Stripe."""
+        may_cancel_any = request.user.has_perm("catalog.cancel_order")
+
+        def cancel(order):
+            if order.user_id != request.user.pk and not may_cancel_any:
+                raise PermissionDenied
+            cancel_order(order, request.user, allow_paid=may_cancel_any)
+
+        return self._change(cancel)
 
     @extend_schema(request=ShipSerializer, responses=OrderSerializer)
-    @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])
+    @action(detail=True, methods=["post"], permission_classes=[needs("catalog.ship_order")])
     def ship(self, request, pk=None):
-        """Mark a paid order as shipped (staff only) and, optionally, save its tracking number."""
+        """Mark a paid order as shipped (needs a permission) and, optionally, save its tracking number."""
         data = ShipSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         number = data.validated_data.get("tracking_number", "")
@@ -365,7 +381,24 @@ class OrderViewSet(viewsets.ModelViewSet):
         return self._change(ship)
 
     @extend_schema(request=None, responses=OrderSerializer)
-    @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])
+    @action(detail=True, methods=["post"], permission_classes=[needs("catalog.ship_order")])
     def deliver(self, request, pk=None):
-        """Mark a shipped order as delivered (staff only)."""
+        """Mark a shipped order as delivered (needs a permission)."""
         return self._change(lambda order: change_status(order, Order.Status.DELIVERED, request.user))
+
+
+class SalesReportView(views.APIView):
+    """Paid orders of a period without cancelled ones. The default period is the last 30 days."""
+
+    permission_classes = [needs("catalog.view_sales_report")]
+
+    @extend_schema(
+        parameters=[OpenApiParameter("date_from", date), OpenApiParameter("date_to", date)],
+        responses=SalesReportSerializer,
+    )
+    def get(self, request):
+        form = PeriodForm(request.query_params)
+        if not form.is_valid():
+            raise ValidationError(form.errors)
+        report = sales_report(form.cleaned_data["date_from"], form.cleaned_data["date_to"])
+        return Response(SalesReportSerializer(report).data)

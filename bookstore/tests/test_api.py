@@ -15,7 +15,7 @@ from catalog.models import Book, Cart, CartItem, Category, Order
 from config.middleware import show_toolbar
 
 from .factories import (
-    AuthorFactory, BookFactory, CategoryFactory, OrderFactory, OrderItemFactory, PaidOrderFactory, StaffFactory,
+    AuthorFactory, BookFactory, CategoryFactory, OrderFactory, OrderItemFactory, PaidOrderFactory, AdminFactory,
     UserFactory,
 )
 
@@ -54,7 +54,7 @@ def api(user):
 
 @pytest.fixture
 def admin_api(db):
-    return client_for(StaffFactory())
+    return client_for(AdminFactory())
 
 
 @pytest.fixture
@@ -377,7 +377,7 @@ def test_docs_and_schema_are_public(anon):
     tags = {tag for path in schema["paths"].values() for operation in path.values() for tag in operation["tags"]}
     assert tags == {
         "addresses", "authors", "books", "categories", "publishers", "cart", "delivery-methods", "orders",
-        "profile", "promo-codes", "reviews", "token", "wishlist",
+        "profile", "promo-codes", "reports", "reviews", "token", "wishlist",
     }
 
 

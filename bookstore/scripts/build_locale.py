@@ -67,6 +67,21 @@ SINGULAR = {
         "Не вдалося відкрити Stripe Checkout. Спробуйте ще раз.",
     "Book not found.": "Книгу не знайдено.",
     "Authentication required.": "Потрібна автентифікація.",
+    # staff
+    "Manual change": "Ручна зміна",
+    "Sales report": "Звіт про продажі",
+    "From": "Від",
+    "To": "До",
+    "The start of the period must not be later than its end.": "Початок періоду не може бути пізніше за кінець.",
+    "Revenue, UAH": "Виторг, грн",
+    "Amount, UAH": "Сума, грн",
+    "Average order, UAH": "Середнє замовлення, грн",
+    "Download CSV": "Завантажити CSV",
+    "Paid orders by payment date, without cancelled ones.":
+        "Оплачені замовлення за датою оплати, без скасованих.",
+    "By day": "За днями",
+    "Best-selling books": "Найпопулярніші книги",
+    "There were no sales in this period.": "За цей період продажів не було.",
     # reviews and wishlist
     "Customer": "Покупець",
     "Rating": "Оцінка",

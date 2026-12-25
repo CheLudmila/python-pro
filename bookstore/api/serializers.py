@@ -341,3 +341,33 @@ class OrderSerializer(serializers.ModelSerializer):
             "tracking_number", "total", "history",
         )
         read_only_fields = [name for name in fields if name != "email"]
+
+
+class MoneyField(serializers.DecimalField):
+    def __init__(self, **kwargs):
+        super().__init__(max_digits=20, decimal_places=2, **kwargs)
+
+
+class SalesDaySerializer(serializers.Serializer):
+    date = serializers.DateField()
+    orders = serializers.IntegerField()
+    revenue = MoneyField()
+
+
+class SoldBookSerializer(serializers.Serializer):
+    title = serializers.CharField()
+    quantity = serializers.IntegerField()
+    amount = MoneyField()
+
+
+class SalesReportSerializer(serializers.Serializer):
+    date_from = serializers.DateField()
+    date_to = serializers.DateField()
+    orders = serializers.IntegerField()
+    goods = MoneyField()
+    discount = MoneyField()
+    delivery = MoneyField()
+    revenue = MoneyField()
+    average_order = MoneyField()
+    days = SalesDaySerializer(many=True)
+    top_books = SoldBookSerializer(many=True)

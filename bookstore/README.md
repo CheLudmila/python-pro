@@ -80,11 +80,17 @@ Email унікальний без урахування регістру; кіл�
 є однакові адреси, міграція `accounts.0003` зупиниться й назве ці облікові записи: змініть їхні email
 у попередній версії та повторіть `migrate`.
 
-Міграція створює групу `Catalog editors` з правами `catalog.add_book`,
-`catalog.change_book`, `catalog.delete_book` та такими самими правами на авторів і видавництва. Увійдіть у `/admin/` як
-суперкористувач, відкрийте обліковий запис у розділі Accounts і додайте
-його до групи. Там само можна призначати окремі дозволи. Читання каталогу
-доступне всім.
+### Групи персоналу
+
+| Група | Що може |
+|---|---|
+| `Catalog editors` | книги, автори, видавництва, категорії; приховати відгук |
+| `Order managers` | усі замовлення, відправлення, скасування (також оплачених), доставка, промокоди, відгуки, звіт |
+| `Warehouse` | перегляд замовлень, номер відправлення, статуси «Відправлено» й «Доставлено», рух залишків |
+
+Групи створюють міграції. Сайт, адмінка й API перевіряють **ті самі дозволи Django**: немає дії, дозволеної
+лише в одному з них. Щоб працівник міг увійти в `/admin/`, увімкніть йому ще й «Статус персоналу».
+Сама ця позначка прав в API не дає. Призначає групи суперкористувач в адмінці.
 
 Модель `accounts.User` успадковує `AbstractUser`. Команда `migrate`
 створює базу `bookstore.sqlite3` під час локального запуску без
@@ -293,7 +299,14 @@ list(category_statistics().values(
 `python manage.py cancel_expired_orders`: у Docker Compose її кожні 10 хвилин запускає сервіс `scheduler`,
 без Docker додайте її до планувальника. Подія Stripe `checkout.session.expired` скасовує замовлення одразу.
 
-Ручні зміни залишку редакторами в «Рух залишків» не записуються.
+Ручні зміни залишку теж записуються в «Рух залишків». Якщо редактор не змінював залишок, збереження книги
+його не чіпає, навіть коли книгу тим часом купили.
+
+### Звіт про продажі
+
+`/reports/sales/` і `GET /api/v1/reports/sales/` (дозвіл `view_sales_report`): замовлення, виторг, знижки,
+доставка, середній чек, продажі за днями й 10 найпопулярніших книг за період; на сайті є вивантаження в CSV.
+Враховуються оплачені замовлення за датою оплати, крім скасованих.
 
 ### Відгуки та обране
 
@@ -355,13 +368,13 @@ list(category_statistics().values(
 |---|---|---|
 | `/api/v1/token/`, `token/refresh/`, `token/verify/` | POST | усі |
 | `/api/v1/books/`, `books/<id>/` | GET | усі |
-| | POST, PUT, PATCH, DELETE | адміністратор (`is_staff`) |
+| | POST, PUT, PATCH, DELETE | дозвіл Django |
 | `/api/v1/categories/`, `categories/<id>/` | GET | усі |
-| | POST, PUT, PATCH, DELETE | адміністратор (`is_staff`) |
+| | POST, PUT, PATCH, DELETE | дозвіл Django |
 | `/api/v1/authors/`, `authors/<id>/` | GET | усі |
-| | POST, PUT, PATCH, DELETE | адміністратор (`is_staff`) |
+| | POST, PUT, PATCH, DELETE | дозвіл Django |
 | `/api/v1/publishers/`, `publishers/<id>/` | GET | усі |
-| | POST, PUT, PATCH, DELETE | адміністратор (`is_staff`) |
+| | POST, PUT, PATCH, DELETE | дозвіл Django |
 | `/api/v1/cart/` | GET | власник |
 | `/api/v1/cart/clear/` | DELETE | власник |
 | `/api/v1/cart/items/`, `cart/items/<id>/` | GET, POST, PATCH, DELETE | власник |
@@ -370,16 +383,17 @@ list(category_statistics().values(
 | `/api/v1/reviews/`, `reviews/<id>/` | GET | усі |
 | | POST | покупець, який отримав книгу |
 | | PATCH, DELETE | власник |
-| `/api/v1/reviews/<id>/hide/`, `show/` | POST | адміністратор (`is_staff`) |
+| `/api/v1/reviews/<id>/hide/`, `show/` | POST | дозвіл Django |
 | `/api/v1/wishlist/`, `wishlist/<id>/` | GET, POST, DELETE | власник |
+| `/api/v1/reports/sales/` | GET | дозвіл `view_sales_report` |
 | `/api/v1/cart/quote/` | POST | власник; розрахунок без створення замовлення |
 | `/api/v1/delivery-methods/`, `delivery-methods/<id>/` | GET | усі |
-| | POST, PUT, PATCH, DELETE | адміністратор (`is_staff`) |
-| `/api/v1/promo-codes/`, `promo-codes/<id>/` | усі | адміністратор (`is_staff`) |
-| `/api/v1/orders/`, `orders/<id>/` | GET | власник; адміністратор бачить усі |
+| | POST, PUT, PATCH, DELETE | дозвіл Django |
+| `/api/v1/promo-codes/`, `promo-codes/<id>/` | усі | дозвіл Django |
+| `/api/v1/orders/`, `orders/<id>/` | GET | власник; дозвіл `view_order` — усі |
 | | POST, PATCH, DELETE | власник |
-| `/api/v1/orders/<id>/cancel/` | POST | власник, доки не оплачено; адміністратор — також оплачене |
-| `/api/v1/orders/<id>/ship/`, `deliver/` | POST | адміністратор (`is_staff`) |
+| `/api/v1/orders/<id>/cancel/` | POST | власник, доки не оплачено; дозвіл `cancel_order` — будь-яке |
+| `/api/v1/orders/<id>/ship/`, `deliver/` | POST | дозвіл Django |
 
 - **JWT.** Отримайте токен через `POST /api/v1/token/` (`username`, `password`) і передавайте
   заголовок `Authorization: Bearer <access>`. Access діє 15 хвилин, refresh — добу.

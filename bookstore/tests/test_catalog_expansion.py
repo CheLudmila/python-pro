@@ -19,7 +19,7 @@ from catalog.forms import BookForm
 from catalog.models import MAX_COVER_SIZE, Author, Book, Publisher, validate_cover_size
 from catalog.queries import search_books
 
-from .factories import AuthorFactory, BookFactory, CategoryFactory, PublisherFactory, StaffFactory, UserFactory
+from .factories import AuthorFactory, BookFactory, CategoryFactory, PublisherFactory, AdminFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
 BOOKS = "/api/v1/books/"
@@ -34,7 +34,7 @@ def png(name="cover.png"):
 @pytest.fixture
 def admin_api():
     client = APIClient()
-    client.force_authenticate(StaffFactory())
+    client.force_authenticate(AdminFactory())
     return client
 
 

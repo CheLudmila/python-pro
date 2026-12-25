@@ -85,6 +85,7 @@ class CurrentStockMixin:
         data = super().clean()
         if self.instance.pk and "stock" in self.cleaned_data and "stock" not in self.changed_data:
             self.cleaned_data["stock"] = self.instance.stock
+            self.instance.keep_stock = True
         return data
 
 

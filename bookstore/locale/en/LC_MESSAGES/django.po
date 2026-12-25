@@ -122,6 +122,45 @@ msgstr ""
 msgid "Authentication required."
 msgstr ""
 
+msgid "Manual change"
+msgstr ""
+
+msgid "Sales report"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "To"
+msgstr ""
+
+msgid "The start of the period must not be later than its end."
+msgstr ""
+
+msgid "Revenue, UAH"
+msgstr ""
+
+msgid "Amount, UAH"
+msgstr ""
+
+msgid "Average order, UAH"
+msgstr ""
+
+msgid "Download CSV"
+msgstr ""
+
+msgid "Paid orders by payment date, without cancelled ones."
+msgstr ""
+
+msgid "By day"
+msgstr ""
+
+msgid "Best-selling books"
+msgstr ""
+
+msgid "There were no sales in this period."
+msgstr ""
+
 msgid "Customer"
 msgstr ""
 

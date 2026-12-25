@@ -21,6 +21,9 @@
         {% if perms.catalog.add_book %}
           <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:book_create' %}">{% translate "Add book" %}</a>
         {% endif %}
+        {% if perms.catalog.view_sales_report %}
+          <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:sales_report' %}">{% translate "Sales report" %}</a>
+        {% endif %}
         {% if user.is_staff %}
           <a class="btn btn-outline-light btn-sm" href="{% url 'admin:index' %}">{% translate "Admin" %}</a>
         {% endif %}
