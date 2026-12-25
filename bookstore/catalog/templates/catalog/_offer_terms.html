@@ -1,0 +1,2 @@
+{% load i18n %}{% if offer.promotion or offer.last_day %}<p class="mb-0">{% if offer.promotion %}<span class="badge text-bg-danger">−{{ offer.promotion.percent }}%</span>{% endif %}
+{% if offer.last_day %}<span class="text-body-secondary">{% blocktranslate with date=offer.last_day|date:"d.m.Y H:i" %}until {{ date }}{% endblocktranslate %}</span>{% endif %}</p>{% endif %}

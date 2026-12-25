@@ -5,7 +5,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .forms import BookAdminForm
 from .models import (
-    Author, Book, Category, DeliveryMethod, LoyaltyTier, News, Order, OrderItem, OrderStatusHistory, PromoCode,
+    Author, Book, Category, DeliveryMethod, LoyaltyTier, News, Offer, Order, OrderItem, OrderStatusHistory, PromoCode,
     Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockMovement,
 )
 from .orders import OrderError, cancel_order, change_status
@@ -194,6 +194,16 @@ class NewsAdmin(admin.ModelAdmin):
     @admin.display(description=_("Closed by customers"), ordering="closed_count")
     def closed_count(self, obj):
         return obj.closed_count
+
+
+@admin.register(Offer)
+class OfferAdmin(admin.ModelAdmin):
+    list_display = ("title", "promotion", "starts_at", "ends_at", "is_active")
+    list_filter = ("is_active",)
+    list_select_related = ("promotion",)
+    search_fields = ("title", "title_en", "text")
+    prepopulated_fields = {"slug": ("title",)}
+    autocomplete_fields = ("promotion",)
 
 
 @admin.register(LoyaltyTier)

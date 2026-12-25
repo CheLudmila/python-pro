@@ -9,7 +9,7 @@ from catalog.ebooks import PAID, check_ebook
 from catalog.fields import normalize_isbn
 from catalog.models import (
     EBOOK_INCOMPLETE, Author, Book, Cart, CartItem, Category, DeliveryMethod, LoyaltyTier, Order, OrderItem,
-    News, OrderStatusHistory, PromoCode, Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockAlert,
+    News, Offer, OrderStatusHistory, PromoCode, Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockAlert,
     WishlistItem,
 )
 
@@ -364,6 +364,22 @@ class NewsSerializer(DefaultsSerializer):
     class Meta:
         model = News
         fields = ("id", "title", "title_en", "text", "text_en", "starts_at", "ends_at", "is_active", "closed")
+
+    def validate(self, data):
+        return _check_period(self, data)
+
+
+class OfferSerializer(DefaultsSerializer):
+    percent = serializers.IntegerField(
+        source="promotion.percent", read_only=True, default=None, help_text="Discount of the promotion.",
+    )
+
+    class Meta:
+        model = Offer
+        fields = (
+            "id", "title", "title_en", "slug", "text", "text_en", "image", "promotion", "percent", "starts_at",
+            "ends_at", "is_active",
+        )
 
     def validate(self, data):
         return _check_period(self, data)

@@ -1,0 +1,23 @@
+{% extends "catalog/base.html" %}
+{% load i18n localized %}
+{% block title %}{{ offer|local:"title" }} · {% translate "Bookstore" %}{% endblock %}
+{% block content %}
+<a href="{% url 'catalog:offer_list' %}">{% translate "All offers" %}</a>
+{% if is_draft %}<div class="alert alert-warning mt-3">{% translate "Customers do not see this offer yet." %}</div>{% endif %}
+<article class="card mt-3 mb-4">
+  {% if offer.image %}<img class="card-img-top offer-image offer-image-large" src="{{ offer.image.url }}" alt="">{% endif %}
+  <div class="card-body">
+    <h1>{{ offer|local:"title" }}</h1>
+    {% if offer.is_running %}{% include "catalog/_offer_terms.html" %}
+    {% elif not is_draft %}<p class="text-danger" id="offer-ended">{% translate "This offer has ended." %}</p>{% endif %}
+    <div class="mt-3">{{ offer|local:"text"|urlize|linebreaks }}</div>
+  </div>
+</article>
+{% if offer.is_running and offer.promotion %}
+  <h2 class="h4 mb-3">{% translate "Books of the offer" %}</h2>
+  {% include "catalog/_book_cards.html" %}
+  {% include "catalog/_pagination.html" %}
+{% elif not offer.is_running %}
+  <a class="btn btn-primary" href="{% url 'catalog:book_list' %}">{% translate "Back to catalog" %}</a>
+{% endif %}
+{% endblock %}

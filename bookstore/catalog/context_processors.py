@@ -2,7 +2,7 @@ from django.db.models import Sum
 
 from .cart import SessionCart
 from .localized import local_order
-from .models import CartItem, Category, Promotion
+from .models import CartItem, Category, Offer, Promotion
 from .news import open_news
 
 
@@ -18,5 +18,6 @@ def menu(request):
 
     return {
         "cart_count": count, "menu_categories": categories, "menu_sale": Promotion.objects.running().exists,
+        "menu_offers": Offer.objects.running().exists,
         "menu_news": lambda: list(open_news(request)),
     }

@@ -73,6 +73,7 @@
       {% with categories=menu_categories %}
       <a href="{% url 'catalog:book_list' %}" {% if page == "catalog:book_list" and not current and not request.GET.on_sale %}aria-current="page"{% endif %}>{% translate "All books" %}</a>
       {% if menu_sale %}<a class="site-sale" href="{% url 'catalog:book_list' %}?on_sale=on" {% if page == "catalog:book_list" and request.GET.on_sale %}aria-current="page"{% endif %}>{% translate "Sale" %}</a>{% endif %}
+      {% if menu_offers %}<a href="{% url 'catalog:offer_list' %}" {% if page == "catalog:offer_list" %}aria-current="page"{% endif %}>{% translate "Offers" %}</a>{% endif %}
       {% for category in categories|slice:":8" %}
         <a href="{% url 'catalog:book_list' %}?category={{ category.slug|urlencode }}" {% if page == "catalog:book_list" and current == category.slug %}aria-current="page"{% endif %}>{{ category }}</a>
       {% endfor %}

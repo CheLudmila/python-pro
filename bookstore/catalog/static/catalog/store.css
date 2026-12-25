@@ -403,7 +403,7 @@ form[aria-busy="true"] button {
 
 .site-categories .container {
   display: flex;
-  gap: 1.35rem;
+  gap: 1.1rem;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -437,6 +437,16 @@ form[aria-busy="true"] button {
   border-color: var(--site-accent);
   color: var(--site-accent);
   font-weight: 600;
+}
+
+/* Marketing pages. */
+.offer-image {
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+}
+
+.offer-image-large {
+  max-height: 22rem;
 }
 
 /* News under the header. */

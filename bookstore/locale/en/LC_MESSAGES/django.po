@@ -727,6 +727,39 @@ msgstr ""
 msgid "Dark theme"
 msgstr ""
 
+msgid "Offer"
+msgstr ""
+
+msgid "Offers"
+msgstr ""
+
+msgid "All offers"
+msgstr ""
+
+msgid "Books of the offer"
+msgstr ""
+
+msgid "This offer has ended."
+msgstr ""
+
+msgid "There are no offers now."
+msgstr ""
+
+msgid "Customers do not see this offer yet."
+msgstr ""
+
+msgid "Picture"
+msgstr ""
+
+msgid "The picture must not be larger than 5 MB."
+msgstr ""
+
+msgid "The address of the page."
+msgstr ""
+
+msgid "Its books are shown on the page, and the offer ends together with it."
+msgstr ""
+
 msgid "News"
 msgstr ""
 

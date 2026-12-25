@@ -1,0 +1,22 @@
+{% extends "catalog/base.html" %}
+{% load i18n localized %}
+{% block title %}{% translate "Offers" %} · {% translate "Bookstore" %}{% endblock %}
+{% block content %}
+<h1 class="mb-4">{% translate "Offers" %}</h1>
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+  {% for offer in offers %}
+    <div class="col">
+      <article class="card h-100">
+        {% if offer.image %}<img class="card-img-top offer-image" src="{{ offer.image.url }}" alt="" loading="lazy">{% endif %}
+        <div class="card-body">
+          <h2 class="h5"><a class="stretched-link" href="{{ offer.get_absolute_url }}">{{ offer|local:"title" }}</a></h2>
+          {% include "catalog/_offer_terms.html" %}
+        </div>
+      </article>
+    </div>
+  {% empty %}
+    <p class="col">{% translate "There are no offers now." %}</p>
+  {% endfor %}
+</div>
+{% include "catalog/_pagination.html" %}
+{% endblock %}

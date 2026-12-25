@@ -12,12 +12,14 @@ from django.db.models.functions import Coalesce, Round
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import number_format
+from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 
 from .fields import ISBNField
 from .localized import local
 
 MAX_COVER_SIZE = 2 * 1024 * 1024
+MAX_IMAGE_SIZE = 5 * 1024 * 1024
 MAX_EBOOK_SIZE = 20 * 1024 * 1024
 EBOOK_FORMATS = ["epub", "fb2", "mobi", "pdf", "txt"]
 EBOOK_INCOMPLETE = _("Enter both the price and the file of the e-book or neither of them.")
@@ -37,6 +39,11 @@ def validate_publication_year(year):
 def validate_cover_size(file):
     if file.size > MAX_COVER_SIZE:
         raise ValidationError(_("The cover must not be larger than 2 MB."), code="cover_too_large")
+
+
+def validate_image_size(file):
+    if file.size > MAX_IMAGE_SIZE:
+        raise ValidationError(_("The picture must not be larger than 5 MB."), code="image_too_large")
 
 
 def validate_ebook_size(file):
@@ -477,6 +484,71 @@ class ClosedNews(models.Model):
 
     def __str__(self):
         return f"{self.user_id}: {self.news_id}"
+
+
+class OfferQuerySet(models.QuerySet):
+    def published(self):
+        """Offers whose pages customers may open, also after the end. The promotion must have started too."""
+        now = timezone.now()
+        return self.select_related("promotion").filter(
+            models.Q(promotion=None) | models.Q(promotion__starts_at=None) | models.Q(promotion__starts_at__lte=now),
+            is_active=True, starts_at__lte=now,
+        )
+
+    def running(self):
+        return self.published().filter(
+            models.Q(ends_at=None) | models.Q(ends_at__gt=timezone.now()),
+            models.Q(promotion=None) | models.Q(promotion__in=Promotion.objects.running()),
+        )
+
+
+class Offer(models.Model):
+    """A marketing page. Its books and prices come from the promotion, see ``catalog.offers``."""
+
+    title = models.CharField(_("Title"), max_length=150)
+    title_en = models.CharField(_("Title in English"), max_length=150, blank=True)
+    slug = models.SlugField(_("Slug"), max_length=150, unique=True, help_text=_("The address of the page."))
+    text = models.TextField(_("Text"), max_length=5000)
+    text_en = models.TextField(_("Text in English"), max_length=5000, blank=True)
+    image = models.ImageField(_("Picture"), upload_to="offers/", blank=True, validators=[validate_image_size])
+    promotion = models.ForeignKey(
+        Promotion, verbose_name=_("Promotion"), related_name="offers", on_delete=models.SET_NULL,
+        null=True, blank=True,
+        help_text=_("Its books are shown on the page, and the offer ends together with it."),
+    )
+    starts_at = models.DateTimeField(_("Show from"), default=timezone.now)
+    ends_at = models.DateTimeField(_("Show until"), null=True, blank=True)
+    is_active = models.BooleanField(_("Active"), default=True)
+
+    objects = OfferQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-starts_at", "-pk"]
+        verbose_name = _("Offer")
+        verbose_name_plural = _("Offers")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(ends_at=None) | models.Q(ends_at__gt=models.F("starts_at")),
+                name="offer_period_valid",
+                violation_error_message=_("The end of the period must be later than its start."),
+            ),
+        ]
+
+    def __str__(self):
+        return local(self, "title")
+
+    def get_absolute_url(self):
+        return reverse("catalog:offer_detail", args=[self.slug])
+
+    @cached_property
+    def is_running(self):
+        return Offer.objects.running().filter(pk=self.pk).exists()
+
+    @property
+    def last_day(self):
+        """The earlier end of the offer and its promotion."""
+        ends = [self.ends_at, self.promotion.ends_at if self.promotion else None]
+        return min((end for end in ends if end), default=None)
 
 
 class LoyaltyTier(models.Model):
