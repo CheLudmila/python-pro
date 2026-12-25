@@ -122,6 +122,108 @@ msgstr ""
 msgid "Authentication required."
 msgstr ""
 
+msgid "Full name"
+msgstr ""
+
+msgid "Biography"
+msgstr ""
+
+msgid "Authors"
+msgstr ""
+
+msgid "Publisher"
+msgstr ""
+
+msgid "Publishers"
+msgstr ""
+
+msgid "Website"
+msgstr ""
+
+msgid "ISBN"
+msgstr ""
+
+msgid "Publication year"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Number of pages"
+msgstr ""
+
+msgid "Cover"
+msgstr ""
+
+msgid "Ukrainian"
+msgstr ""
+
+msgid "English"
+msgstr ""
+
+msgid "Polish"
+msgstr ""
+
+msgid "German"
+msgstr ""
+
+msgid "French"
+msgstr ""
+
+msgid "The cover must not be larger than 2 MB."
+msgstr ""
+
+msgid "Enter a valid ISBN-10 or ISBN-13."
+msgstr ""
+
+msgid "The publication year is too far in the future."
+msgstr ""
+
+msgid "All authors"
+msgstr ""
+
+msgid "All publishers"
+msgstr ""
+
+msgid "All languages"
+msgstr ""
+
+msgid "Price from"
+msgstr ""
+
+msgid "Price to"
+msgstr ""
+
+msgid "Sort by"
+msgstr ""
+
+msgid "Price: low to high"
+msgstr ""
+
+msgid "Price: high to low"
+msgstr ""
+
+msgid "Recently added"
+msgstr ""
+
+msgid "New authors"
+msgstr ""
+
+msgid "Names separated by commas, if they are not in the list."
+msgstr ""
+
+msgid "An author's name must not be longer than %(max)s characters."
+msgstr ""
+
+msgid "Choose an author or enter a new one."
+msgstr ""
+
+msgid "No authors yet."
+msgstr ""
+
+msgid "No publishers yet."
+msgstr ""
+
 msgid "Carts"
 msgstr ""
 
@@ -135,6 +237,12 @@ msgid "Enter an email address for the confirmation."
 msgstr ""
 
 msgid "A category that contains books cannot be deleted."
+msgstr ""
+
+msgid "An author who has books cannot be deleted."
+msgstr ""
+
+msgid "A publisher that has books cannot be deleted."
 msgstr ""
 
 msgid "A paid order cannot be changed."
@@ -271,6 +379,11 @@ msgstr ""
 
 msgid "Sign up"
 msgstr ""
+
+msgid "%(counter)s book"
+msgid_plural "%(counter)s books"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "%(counter)s book found"
 msgid_plural "%(counter)s books found"

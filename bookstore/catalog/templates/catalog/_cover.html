@@ -1,0 +1,5 @@
+{% if book.cover %}
+  <img class="book-cover" src="{{ book.cover.url }}" alt="" loading="lazy">
+{% else %}
+  <div class="book-cover book-cover-empty" aria-hidden="true"><span>{{ book.title|truncatechars:60 }}</span></div>
+{% endif %}

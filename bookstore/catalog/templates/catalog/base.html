@@ -15,6 +15,8 @@
     <div class="container gap-2">
       <a class="navbar-brand" href="{% url 'catalog:book_list' %}">{% translate "Bookstore" %}</a>
       <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:author_list' %}">{% translate "Authors" %}</a>
+        <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:publisher_list' %}">{% translate "Publishers" %}</a>
         <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:cart' %}">{% translate "Cart" %}</a>
         {% if perms.catalog.add_book %}
           <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:book_create' %}">{% translate "Add book" %}</a>

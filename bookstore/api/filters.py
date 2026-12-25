@@ -5,14 +5,22 @@ from catalog.models import Book, Order
 
 class BookFilter(filters.FilterSet):
     category = filters.CharFilter(field_name="category__slug")
-    author = filters.CharFilter(lookup_expr="icontains")
+    author = filters.CharFilter(field_name="authors__name", lookup_expr="icontains", distinct=True)
+    author_id = filters.NumberFilter(field_name="authors")
+    publisher = filters.NumberFilter(field_name="publisher")
+    language = filters.ChoiceFilter(choices=Book.Language.choices)
+    year_min = filters.NumberFilter(field_name="year", lookup_expr="gte")
+    year_max = filters.NumberFilter(field_name="year", lookup_expr="lte")
     price_min = filters.NumberFilter(field_name="price", lookup_expr="gte")
     price_max = filters.NumberFilter(field_name="price", lookup_expr="lte")
     in_stock = filters.BooleanFilter(method="filter_in_stock")
 
     class Meta:
         model = Book
-        fields = ("category", "author", "price_min", "price_max", "in_stock")
+        fields = (
+            "category", "author", "author_id", "publisher", "language", "year_min", "year_max",
+            "price_min", "price_max", "in_stock",
+        )
 
     def filter_in_stock(self, queryset, name, value):
         return queryset.filter(stock__gt=0) if value else queryset.filter(stock=0)

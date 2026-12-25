@@ -9,3 +9,4 @@ staticfiles/
 .postgres-import/
 .coverage
 .pytest_cache/
+media/

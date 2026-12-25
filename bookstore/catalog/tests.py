@@ -7,6 +7,8 @@ from django.db.models.deletion import ProtectedError
 from django.test import TestCase
 from django.urls import reverse
 
+from tests.factories import BookFactory
+
 from .models import Book, Category
 from .queries import available_books, category_statistics, search_books
 
@@ -16,10 +18,10 @@ class CatalogTests(TestCase):
     def setUpTestData(cls):
         cls.category = Category.objects.create(name="Programming", slug="programming")
         cls.empty = Category.objects.create(name="Fiction", slug="fiction")
-        cls.python = Book.objects.create(
+        cls.python = BookFactory(
             title="Python", author="Alice", price="100.50", stock=3, category=cls.category,
         )
-        cls.django = Book.objects.create(
+        cls.django = BookFactory(
             title="Django", author="Bob", price="200.00", stock=0, category=cls.category,
         )
 
@@ -46,7 +48,7 @@ class CatalogTests(TestCase):
     def test_negative_price_and_stock_are_rejected(self):
         for field in ("price", "stock"):
             with self.subTest(field=field):
-                book = Book(title="Invalid", author="Author", price="1.00",
+                book = Book(title="Invalid", price="1.00",
                             stock=1, category=self.category)
                 setattr(book, field, -1)
                 with self.assertRaises(ValidationError):

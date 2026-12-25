@@ -1,14 +1,15 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.shortcuts import get_object_or_404
 from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from .forms import BookForm, BookFilterForm
-from .models import Book
-from .queries import search_books
+from .models import Author, Book, Publisher
+from .queries import authors_with_book_count, publishers_with_book_count, search_books
 
 
 class BookListView(ListView):
-    """Public paginated catalog (12 per page) filtered by ``BookFilterForm`` (q, category, in_stock)."""
+    """Public paginated catalog (12 per page) filtered and sorted by ``BookFilterForm``."""
 
     model = Book
     context_object_name = "books"
@@ -17,16 +18,10 @@ class BookListView(ListView):
     def get_queryset(self):
         """Apply the valid filter fields from the query string; invalid filters are ignored."""
         self.filters = BookFilterForm(self.request.GET)
-        books = Book.objects.select_related("category")
-        if self.filters.is_valid():
-            data = self.filters.cleaned_data
-            if data["q"]:
-                books = search_books(data["q"])
-            if data["category"]:
-                books = books.filter(category=data["category"])
-            if data["in_stock"]:
-                books = books.filter(stock__gt=0)
-        return books
+        if not self.filters.is_valid():
+            return Book.objects.with_related()
+        term = self.filters.cleaned_data["q"]
+        return self.filters.apply(search_books(term) if term else Book.objects.with_related())
 
     def get_context_data(self, **kwargs):
         """Add the bound filter form so the template can re-render the user's input."""
@@ -36,7 +31,58 @@ class BookListView(ListView):
 class BookDetailView(DetailView):
     """Public detail page of one book (404 if missing)."""
 
-    queryset = Book.objects.select_related("category")
+    queryset = Book.objects.with_related()
+
+
+class AuthorListView(ListView):
+    """Public paginated list of authors with the number of their books."""
+
+    template_name = "catalog/author_list.html"
+    context_object_name = "authors"
+    paginate_by = 24
+
+    def get_queryset(self):
+        return authors_with_book_count()
+
+
+class PublisherListView(ListView):
+    """Public paginated list of publishers with the number of their books."""
+
+    template_name = "catalog/publisher_list.html"
+    context_object_name = "publishers"
+    paginate_by = 24
+
+    def get_queryset(self):
+        return publishers_with_book_count()
+
+
+class OwnedBooksView(ListView):
+    """Shared base: one object (404 if missing) and a paginated list of its books."""
+
+    context_object_name = "books"
+    paginate_by = 12
+    owner_model = None
+
+    def get_queryset(self):
+        self.owner = get_object_or_404(self.owner_model, pk=self.kwargs["pk"])
+        return self.owner.books.with_related()
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(owner=self.owner, **kwargs)
+
+
+class AuthorDetailView(OwnedBooksView):
+    """Public author page: biography and books."""
+
+    owner_model = Author
+    template_name = "catalog/author_detail.html"
+
+
+class PublisherDetailView(OwnedBooksView):
+    """Public publisher page: description, website and books."""
+
+    owner_model = Publisher
+    template_name = "catalog/publisher_detail.html"
 
 
 class BookWriteMixin(PermissionRequiredMixin):

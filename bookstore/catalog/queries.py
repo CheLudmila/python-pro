@@ -1,23 +1,22 @@
 """Приклади ORM, які можна повторно використати у майбутніх views."""
 
-from django.db.models import Avg, Count, Q, Sum
+from django.db.models import Avg, Count, Exists, OuterRef, Q, Sum
 
-from .models import Book, Category
+from .models import Author, Book, Category, Publisher
 
 
 def available_books(max_price=None):
     """filter: книги в наявності з необов'язковою верхньою межею ціни."""
-    books = Book.objects.select_related("category").filter(stock__gt=0)
+    books = Book.objects.with_related().filter(stock__gt=0)
     if max_price is not None:
         books = books.filter(price__lte=max_price)
     return books
 
 
 def search_books(term):
-    """Q: пошук за назвою АБО автором."""
-    return Book.objects.select_related("category").filter(
-        Q(title__icontains=term) | Q(author__icontains=term)
-    )
+    """Q + Exists: пошук за назвою АБО автором; книга з кількома авторами не дублюється."""
+    authors = Author.objects.filter(books=OuterRef("pk"), name__icontains=term)
+    return Book.objects.with_related().filter(Q(title__icontains=term) | Exists(authors))
 
 
 def category_statistics():
@@ -28,3 +27,11 @@ def category_statistics():
         average_price=Avg("books__price"),
         total_stock=Sum("books__stock", default=0),
     )
+
+
+def authors_with_book_count():
+    return Author.objects.annotate(book_count=Count("books")).order_by("name", "pk")
+
+
+def publishers_with_book_count():
+    return Publisher.objects.annotate(book_count=Count("books")).order_by("name", "pk")

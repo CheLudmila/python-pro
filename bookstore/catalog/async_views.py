@@ -12,7 +12,7 @@ def _book_payload(book):
     return {
         "id": book.pk,
         "title": book.title,
-        "author": book.author,
+        "author": book.author_names,
         "price": str(book.price),
         "stock": book.stock,
         "category": book.category.name,
@@ -23,7 +23,7 @@ def _book_payload(book):
 async def book_search_api(request):
     """Search by title/author with optional ``in_stock`` filter; async iteration over a queryset."""
     term = request.GET.get("q", "").strip()
-    books = Book.objects.select_related("category")
+    books = Book.objects.with_related()
     if term:
         books = search_books(term)
     if request.GET.get("in_stock") in {"1", "true"}:
@@ -36,7 +36,7 @@ async def book_search_api(request):
 async def book_detail_api(request, pk):
     """Single book via ``aget``."""
     try:
-        book = await Book.objects.select_related("category").aget(pk=pk)
+        book = await Book.objects.with_related().aget(pk=pk)
     except Book.DoesNotExist:
         raise Http404(_("Book not found."))
     return JsonResponse(_book_payload(book))

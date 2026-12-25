@@ -122,6 +122,108 @@ msgstr "Книгу не знайдено."
 msgid "Authentication required."
 msgstr "Потрібна автентифікація."
 
+msgid "Full name"
+msgstr "Повне ім'я"
+
+msgid "Biography"
+msgstr "Біографія"
+
+msgid "Authors"
+msgstr "Автори"
+
+msgid "Publisher"
+msgstr "Видавництво"
+
+msgid "Publishers"
+msgstr "Видавництва"
+
+msgid "Website"
+msgstr "Вебсайт"
+
+msgid "ISBN"
+msgstr "ISBN"
+
+msgid "Publication year"
+msgstr "Рік видання"
+
+msgid "Language"
+msgstr "Мова"
+
+msgid "Number of pages"
+msgstr "Кількість сторінок"
+
+msgid "Cover"
+msgstr "Обкладинка"
+
+msgid "Ukrainian"
+msgstr "Українська"
+
+msgid "English"
+msgstr "Англійська"
+
+msgid "Polish"
+msgstr "Польська"
+
+msgid "German"
+msgstr "Німецька"
+
+msgid "French"
+msgstr "Французька"
+
+msgid "The cover must not be larger than 2 MB."
+msgstr "Обкладинка має бути не більшою за 2 МБ."
+
+msgid "Enter a valid ISBN-10 or ISBN-13."
+msgstr "Введіть правильний ISBN-10 або ISBN-13."
+
+msgid "The publication year is too far in the future."
+msgstr "Рік видання занадто далеко в майбутньому."
+
+msgid "All authors"
+msgstr "Усі автори"
+
+msgid "All publishers"
+msgstr "Усі видавництва"
+
+msgid "All languages"
+msgstr "Усі мови"
+
+msgid "Price from"
+msgstr "Ціна від"
+
+msgid "Price to"
+msgstr "Ціна до"
+
+msgid "Sort by"
+msgstr "Сортування"
+
+msgid "Price: low to high"
+msgstr "Спочатку дешевші"
+
+msgid "Price: high to low"
+msgstr "Спочатку дорожчі"
+
+msgid "Recently added"
+msgstr "Нещодавно додані"
+
+msgid "New authors"
+msgstr "Нові автори"
+
+msgid "Names separated by commas, if they are not in the list."
+msgstr "Імена через кому, якщо їх немає у списку."
+
+msgid "An author's name must not be longer than %(max)s characters."
+msgstr "Ім'я автора має бути не довшим за %(max)s символів."
+
+msgid "Choose an author or enter a new one."
+msgstr "Оберіть автора або введіть нового."
+
+msgid "No authors yet."
+msgstr "Авторів ще немає."
+
+msgid "No publishers yet."
+msgstr "Видавництв ще немає."
+
 msgid "Carts"
 msgstr "Кошики"
 
@@ -136,6 +238,12 @@ msgstr "Вкажіть email для підтвердження."
 
 msgid "A category that contains books cannot be deleted."
 msgstr "Категорію, у якій є книги, видалити не можна."
+
+msgid "An author who has books cannot be deleted."
+msgstr "Автора, у якого є книги, видалити не можна."
+
+msgid "A publisher that has books cannot be deleted."
+msgstr "Видавництво, у якого є книги, видалити не можна."
 
 msgid "A paid order cannot be changed."
 msgstr "Оплачене замовлення змінити не можна."
@@ -271,6 +379,12 @@ msgstr "Видалити «%(title)s» з каталогу?"
 
 msgid "Sign up"
 msgstr "Зареєструватися"
+
+msgid "%(counter)s book"
+msgid_plural "%(counter)s books"
+msgstr[0] "%(counter)s книга"
+msgstr[1] "%(counter)s книги"
+msgstr[2] "%(counter)s книг"
 
 msgid "%(counter)s book found"
 msgid_plural "%(counter)s books found"

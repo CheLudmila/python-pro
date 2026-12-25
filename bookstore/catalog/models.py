@@ -2,9 +2,26 @@ import uuid
 from decimal import Decimal
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from .fields import ISBNField
+
+MAX_COVER_SIZE = 2 * 1024 * 1024
+
+
+def validate_publication_year(year):
+    """Next year is allowed: publishers announce books in advance."""
+    if year > timezone.localdate().year + 1:
+        raise ValidationError(_("The publication year is too far in the future."), code="year_in_future")
+
+
+def validate_cover_size(file):
+    if file.size > MAX_COVER_SIZE:
+        raise ValidationError(_("The cover must not be larger than 2 MB."), code="cover_too_large")
 
 
 class Category(models.Model):
@@ -20,9 +37,65 @@ class Category(models.Model):
         return self.name
 
 
+class Author(models.Model):
+    name = models.CharField(_("Full name"), max_length=255, db_index=True)
+    bio = models.TextField(_("Biography"), blank=True)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        verbose_name = _("Author")
+        verbose_name_plural = _("Authors")
+
+    def __str__(self):
+        return self.name
+
+
+class Publisher(models.Model):
+    name = models.CharField(_("Name"), max_length=255, unique=True)
+    description = models.TextField(_("Description"), blank=True)
+    website = models.URLField(_("Website"), blank=True)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        verbose_name = _("Publisher")
+        verbose_name_plural = _("Publishers")
+
+    def __str__(self):
+        return self.name
+
+
+class BookQuerySet(models.QuerySet):
+    def with_related(self):
+        """Load everything a book card or an API payload shows."""
+        return self.select_related("category", "publisher").prefetch_related("authors")
+
+
 class Book(models.Model):
+    class Language(models.TextChoices):
+        UKRAINIAN = "uk", _("Ukrainian")
+        ENGLISH = "en", _("English")
+        POLISH = "pl", _("Polish")
+        GERMAN = "de", _("German")
+        FRENCH = "fr", _("French")
+
     title = models.CharField(_("Title"), max_length=255)
-    author = models.CharField(_("Author"), max_length=255)
+    authors = models.ManyToManyField(Author, verbose_name=_("Authors"), related_name="books")
+    publisher = models.ForeignKey(
+        Publisher, verbose_name=_("Publisher"), on_delete=models.PROTECT,
+        related_name="books", null=True, blank=True,
+    )
+    isbn = ISBNField(_("ISBN"), max_length=13, unique=True, null=True, blank=True)
+    year = models.PositiveSmallIntegerField(
+        _("Publication year"), null=True, blank=True,
+        validators=[MinValueValidator(1450), validate_publication_year],
+    )
+    language = models.CharField(_("Language"), max_length=2, choices=Language, blank=True)
+    pages = models.PositiveIntegerField(
+        _("Number of pages"), null=True, blank=True, validators=[MinValueValidator(1)],
+    )
+    cover = models.ImageField(
+        _("Cover"), upload_to="covers/", blank=True, validators=[validate_cover_size],
+    )
     price = models.DecimalField(
         _("Price, UAH"), max_digits=10, decimal_places=2,
         validators=[MinValueValidator(Decimal("0.00"))],
@@ -34,6 +107,8 @@ class Book(models.Model):
         related_name="books",
     )
 
+    objects = BookQuerySet.as_manager()
+
     class Meta:
         ordering = ["title", "pk"]
         verbose_name = _("Book")
@@ -44,7 +119,12 @@ class Book(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.title} — {self.author}"
+        return f"{self.title} — {self.author_names}" if self.author_names else self.title
+
+    @property
+    def author_names(self):
+        """Comma-separated authors; uses ``prefetch_related("authors")`` when it was called."""
+        return ", ".join(author.name for author in self.authors.all()) if self.pk else ""
 
 
 class Order(models.Model):

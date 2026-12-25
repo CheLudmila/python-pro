@@ -161,6 +161,12 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Uploaded book covers. Django serves them itself in DEBUG and in Docker Compose;
+# behind a web server set DJANGO_SERVE_MEDIA=0 and serve MEDIA_ROOT from there.
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+SERVE_MEDIA = os.environ.get("DJANGO_SERVE_MEDIA", "1" if DEBUG else "0") == "1"
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration

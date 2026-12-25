@@ -2,6 +2,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from tests.factories import BookFactory
+
 from .models import Book, Category
 
 
@@ -11,13 +13,13 @@ class BookViewsTests(TestCase):
         cls.category = Category.objects.create(name="Programming", slug="programming")
         cls.other = Category.objects.create(name="Fiction", slug="fiction")
         for index in range(13):
-            Book.objects.create(title=f"Python {index:02}", author="Author",
+            BookFactory(title=f"Python {index:02}", author="Author",
                                 price="100.00", stock=2, category=cls.category)
-        Book.objects.create(title="Python sold out", author="Author", price="90.00",
-                            category=cls.category)
-        Book.objects.create(title="Python fiction", author="Author", price="90.00",
+        BookFactory(title="Python sold out", author="Author", price="90.00",
+                            stock=0, category=cls.category)
+        BookFactory(title="Python fiction", author="Author", price="90.00",
                             stock=1, category=cls.other)
-        Book.objects.create(title="Django", author="Other", price="80.00",
+        BookFactory(title="Django", author="Other", price="80.00",
                             stock=1, category=cls.category)
         cls.book = Book.objects.get(title="Python 00")
 
@@ -54,7 +56,7 @@ class BookViewsTests(TestCase):
     def test_admin_can_create_update_and_delete_book(self):
         admin = get_user_model().objects.create_superuser(username="admin")
         self.client.force_login(admin)
-        data = {"title": "New book", "author": "Author", "price": "42.00",
+        data = {"title": "New book", "new_authors": "Author", "price": "42.00",
                 "stock": 3, "category": self.category.pk, "description": "Example"}
         response = self.client.post(reverse("catalog:book_create"), data)
         book = Book.objects.get(title="New book")

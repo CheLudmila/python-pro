@@ -183,7 +183,7 @@ def test_flow_catalog_editor_group_manages_books():
     client.post(reverse("accounts:login"), {"username": "ed", "password": PWD})
     cat = CategoryFactory()
     client.post(reverse("catalog:book_create"), {
-        "title": "Editorial", "author": "Ed", "category": cat.pk, "price": "5.00", "stock": 1})
+        "title": "Editorial", "new_authors": "Ed", "category": cat.pk, "price": "5.00", "stock": 1})
     book = Book.objects.get(title="Editorial")
     page = client.get(reverse("catalog:book_detail", args=[book.pk])).content.decode()
     assert reverse("catalog:book_update", args=[book.pk]) in page

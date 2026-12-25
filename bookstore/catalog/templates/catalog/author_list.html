@@ -1,0 +1,17 @@
+{% extends "catalog/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Authors" %}{% endblock %}
+{% block content %}
+<h1 class="mb-4">{% translate "Authors" %}</h1>
+<div class="list-group">
+  {% for author in authors %}
+    <a class="list-group-item list-group-item-action d-flex justify-content-between" href="{% url 'catalog:author_detail' author.pk %}">
+      {{ author.name }}
+      <span class="text-body-secondary">{% blocktranslate count counter=author.book_count %}{{ counter }} book{% plural %}{{ counter }} books{% endblocktranslate %}</span>
+    </a>
+  {% empty %}
+    <p>{% translate "No authors yet." %}</p>
+  {% endfor %}
+</div>
+{% include "catalog/_pagination.html" %}
+{% endblock %}
