@@ -160,7 +160,7 @@ def test_author_and_publisher_pages(client, kind):
 
 def test_catalog_query_count_does_not_grow(client, django_assert_max_num_queries):
     BookFactory.create_batch(12, publisher=PublisherFactory())
-    with django_assert_max_num_queries(8):  # two of them count the books of each category and language
+    with django_assert_max_num_queries(10):  # two are for the menu, two count the books of each category and language
         client.get("/")
 
 

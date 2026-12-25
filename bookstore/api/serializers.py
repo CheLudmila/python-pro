@@ -6,8 +6,8 @@ from rest_framework import serializers
 from accounts.models import EMAIL_TAKEN, Address, User
 from catalog.fields import normalize_isbn
 from catalog.models import (
-    Author, Book, Cart, CartItem, Category, DeliveryMethod, Order, OrderItem, OrderStatusHistory, PromoCode,
-    Publisher, ReturnItem, ReturnRequest, Review, StockAlert, WishlistItem,
+    Author, Book, Cart, CartItem, Category, DeliveryMethod, LoyaltyTier, Order, OrderItem, OrderStatusHistory,
+    PromoCode, Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockAlert, WishlistItem,
 )
 
 from catalog.stock_alerts import AlertError, subscribe
@@ -107,6 +107,10 @@ class BookSerializer(serializers.ModelSerializer):
     author = serializers.CharField(source="author_names", read_only=True, help_text="All authors as text.")
     average_rating = serializers.FloatField(read_only=True, default=None, allow_null=True)
     review_count = serializers.IntegerField(read_only=True, default=0)
+    sale_percent = serializers.IntegerField(read_only=True, help_text="0 when the book is not on sale.")
+    sale_price = serializers.DecimalField(
+        max_digits=10, decimal_places=2, read_only=True, help_text="What the book costs now.",
+    )
     authors = AuthorBriefSerializer(many=True, read_only=True)
     author_ids = serializers.PrimaryKeyRelatedField(
         queryset=Author.objects.all(), source="authors", many=True, allow_empty=False, write_only=True,
@@ -125,7 +129,7 @@ class BookSerializer(serializers.ModelSerializer):
         fields = (
             "id", "title", "title_en", "author", "authors", "author_ids", "publisher", "publisher_id", "isbn", "year",
             "language", "pages", "cover", "price", "description", "description_en", "stock", "category", "category_id",
-            "average_rating", "review_count",
+            "average_rating", "review_count", "sale_percent", "sale_price",
         )
 
     def build_standard_field(self, field_name, model_field):
@@ -140,10 +144,14 @@ class BookBriefSerializer(serializers.ModelSerializer):
     """Book as it is nested into a cart item."""
 
     author = serializers.CharField(source="author_names", read_only=True)
+    sale_percent = serializers.IntegerField(read_only=True, help_text="0 when the book is not on sale.")
+    sale_price = serializers.DecimalField(
+        max_digits=10, decimal_places=2, read_only=True, help_text="What the book costs now.",
+    )
 
     class Meta:
         model = Book
-        fields = ("id", "title", "title_en", "author", "price", "stock")
+        fields = ("id", "title", "title_en", "author", "price", "sale_percent", "sale_price", "stock")
 
 
 class ReviewSerializer(serializers.ModelSerializer):
@@ -249,7 +257,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OrderItem
-        fields = ("id", "book", "title", "title_en", "quantity", "unit_price", "total")
+        fields = ("id", "book", "title", "title_en", "quantity", "unit_price", "discount", "total")
 
 
 class OrderStatusHistorySerializer(serializers.ModelSerializer):
@@ -285,6 +293,39 @@ class DeliveryMethodSerializer(DefaultsSerializer):
         )
 
 
+class PromotionSerializer(DefaultsSerializer):
+    class Meta:
+        model = Promotion
+        fields = ("id", "name", "name_en", "percent", "books", "categories", "starts_at", "ends_at", "is_active")
+
+    def validate(self, data):
+        return _check_period(self, data)
+
+
+class LoyaltyTierSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LoyaltyTier
+        fields = ("min_total", "percent")
+
+
+class LoyaltySerializer(serializers.Serializer):
+    spent = serializers.DecimalField(max_digits=20, decimal_places=2)
+    percent = serializers.IntegerField()
+    left = serializers.DecimalField(
+        max_digits=20, decimal_places=2, allow_null=True, help_text="Missing to the next tier; null on the last one",
+    )
+    next_tier = LoyaltyTierSerializer(allow_null=True)
+
+
+def _check_period(serializer, data):
+    starts_at, ends_at = (
+        data.get(name, getattr(serializer.instance, name, None)) for name in ("starts_at", "ends_at")
+    )
+    if starts_at and ends_at and ends_at <= starts_at:
+        raise serializers.ValidationError({"ends_at": [_("The end of the period must be later than its start.")]})
+    return data
+
+
 class PromoCodeSerializer(DefaultsSerializer):
     class Meta:
         model = PromoCode
@@ -305,11 +346,7 @@ class PromoCodeSerializer(DefaultsSerializer):
 
         if (value("kind") or PromoCode.Kind.PERCENT) == PromoCode.Kind.PERCENT and value("value") > 100:
             raise serializers.ValidationError({"value": [_("A percentage must be between 0.01 and 100.")]})
-        if value("starts_at") and value("ends_at") and value("ends_at") <= value("starts_at"):
-            raise serializers.ValidationError(
-                {"ends_at": [_("The end of the period must be later than its start.")]},
-            )
-        return data
+        return _check_period(self, data)
 
 
 class OwnAddressField(serializers.PrimaryKeyRelatedField):
@@ -334,6 +371,10 @@ class OrderCreateSerializer(CheckoutChoicesSerializer):
 class QuoteSerializer(serializers.Serializer):
     goods = serializers.DecimalField(max_digits=20, decimal_places=2)
     discount = serializers.DecimalField(max_digits=20, decimal_places=2)
+    promo_code = serializers.CharField(
+        source="promo.code", default=None, help_text="null if the promo code was not better than the other discounts",
+    )
+    loyalty_percent = serializers.IntegerField()
     delivery = serializers.DecimalField(max_digits=20, decimal_places=2)
     total = serializers.DecimalField(max_digits=20, decimal_places=2)
 
@@ -363,7 +404,8 @@ class OrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = (
             "id", "user", "email", "status", "created_at", "paid_at", "items", "goods_total", "promo_code",
-            "discount", "delivery_method", "delivery_price", "recipient", "phone", "delivery_address",
+            "loyalty_percent", "discount", "delivery_method", "delivery_price", "recipient", "phone",
+            "delivery_address",
             "tracking_number", "total", "history",
         )
         read_only_fields = [name for name in fields if name != "email"]

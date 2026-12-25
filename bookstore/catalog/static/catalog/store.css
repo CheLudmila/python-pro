@@ -73,29 +73,7 @@ form[aria-busy="true"] button {
   opacity: 0.65;
 }
 
-/* Catalog: search, filters and their labels. */
-.catalog-search {
-  align-items: center;
-  background: #fff;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 2rem;
-  color: var(--bs-secondary-color);
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.35rem 0.35rem 0.35rem 1.1rem;
-}
-
-.catalog-search:focus-within {
-  border-color: #86b7fe;
-  box-shadow: 0 0 0 0.25rem rgb(13 110 253 / 25%);
-}
-
-.catalog-search .form-control,
-.catalog-search .form-control:focus {
-  border: 0;
-  box-shadow: none;
-}
-
+/* Catalog: filters and their labels. */
 #id_sort {
   border-radius: 2rem;
   width: auto;
@@ -209,5 +187,280 @@ form[aria-busy="true"] button {
     overflow: visible;
     position: static;
     width: auto;
+  }
+}
+
+/* Header: search and actions, then categories. */
+.icon {
+  flex: none;
+  height: 1.4rem;
+  width: 1.4rem;
+}
+
+.site-header {
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(30 40 70 / 10%);
+  z-index: 1030;
+}
+
+.site-header-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  padding-block: 0.65rem;
+}
+
+.site-logo {
+  align-items: center;
+  color: inherit;
+  display: flex;
+  font-size: 1.2rem;
+  font-weight: 600;
+  gap: 0.5rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-logo .icon {
+  color: var(--bs-primary);
+  height: 1.75rem;
+  width: 1.75rem;
+}
+
+.site-search {
+  align-items: center;
+  background: #f1f3f8;
+  border: 1px solid transparent;
+  border-radius: 2rem;
+  color: var(--bs-secondary-color);
+  display: flex;
+  flex: 1;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.25rem 0.25rem 0.25rem 1rem;
+}
+
+.site-search:focus-within {
+  background: #fff;
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 0.25rem rgb(13 110 253 / 25%);
+}
+
+.site-search .form-control,
+.site-search .form-control:focus {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  min-width: 0;
+}
+
+.site-header button:not(.btn) {
+  background: none;
+  border: 0;
+  color: inherit;
+}
+
+.site-language {
+  align-items: center;
+  display: flex;
+  gap: 0.15rem;
+  padding: 0.4rem;
+}
+
+.site-language .icon,
+.site-categories .icon {
+  height: 1rem;
+  width: 1rem;
+}
+
+.site-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.site-actions a,
+.site-actions button {
+  align-items: center;
+  border-radius: 0.6rem;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8rem;
+  max-width: 7rem;
+  min-width: 4rem;
+  padding: 0.3rem 0.5rem;
+  position: relative;
+  text-decoration: none;
+}
+
+.site-actions .text-truncate {
+  max-width: 100%;
+}
+
+.site-actions [aria-current],
+.site-categories [aria-current] {
+  color: var(--bs-primary);
+}
+
+.site-actions a:hover,
+.site-actions button:hover,
+.site-language:hover,
+.site-menu a:hover,
+.site-menu button:hover {
+  background: #f1f3f8;
+}
+
+.site-badge {
+  background: var(--bs-primary);
+  border-radius: 1rem;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  left: calc(50% + 0.3rem);
+  line-height: 1.2rem;
+  min-width: 1.2rem;
+  padding: 0 0.3rem;
+  position: absolute;
+  text-align: center;
+  top: 0.05rem;
+}
+
+.site-categories {
+  border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.site-categories .container {
+  display: flex;
+  gap: 1.35rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.site-categories .container > a,
+.site-categories .container > button {
+  align-items: center;
+  border-bottom: 2px solid transparent;
+  color: var(--bs-secondary-color);
+  display: flex;
+  font-size: 0.95rem;
+  padding: 0.55rem 0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-categories .container > .site-sale {
+  color: var(--bs-danger);
+  font-weight: 600;
+}
+
+.site-categories .container > a:hover {
+  color: var(--bs-primary);
+}
+
+.site-categories .container > [aria-current] {
+  border-color: var(--bs-primary);
+  color: var(--bs-primary);
+  font-weight: 600;
+}
+
+/* Drop-down menus: under their button where the browser can do it, otherwise in the corner of the header. */
+.site-menu {
+  background: #fff;
+  border: 0;
+  border-radius: 0.9rem;
+  box-shadow: 0 0.5rem 1.75rem rgb(30 40 70 / 20%);
+  color: inherit;
+  inset: 4.25rem 1rem auto auto;
+  margin: 0;
+  min-width: 13rem;
+  padding: 0.5rem;
+}
+
+.site-menu a,
+.site-menu button {
+  border-radius: 0.5rem;
+  color: inherit;
+  display: block;
+  padding: 0.45rem 0.75rem;
+  text-align: start;
+  text-decoration: none;
+  width: 100%;
+}
+
+.site-menu [aria-current] {
+  color: var(--bs-primary);
+  font-weight: 600;
+}
+
+.site-menu hr {
+  margin: 0.4rem 0.75rem;
+}
+
+.site-menu p {
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  margin: 0;
+  padding: 0.2rem 0.75rem;
+}
+
+@supports (position-area: bottom span-left) {
+  #language-open { anchor-name: --language; }
+  #account-open { anchor-name: --account; }
+  #categories-open { anchor-name: --categories; }
+  #language-menu { position-anchor: --language; }
+  #account-menu { position-anchor: --account; }
+  #categories-menu { position-anchor: --categories; }
+
+  .site-menu {
+    inset: auto;
+    margin-block: 0.4rem;
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-block;
+  }
+}
+
+@media (width >= 992px) {
+  .site-header {
+    position: sticky;
+    top: 0;
+  }
+
+  .site-header-row {
+    flex-wrap: nowrap;
+  }
+
+  html {
+    scroll-padding-top: 8rem;
+  }
+}
+
+/* Phone and tablet: the actions move to the bottom of the screen, under the thumb. */
+@media (width < 992px) {
+  body {
+    padding-bottom: 4.5rem;
+  }
+
+  .site-header-row {
+    justify-content: space-between;
+  }
+
+  .site-search {
+    flex: 0 0 100%;
+    order: 1;
+  }
+
+  .site-actions {
+    background: #fff;
+    border-top: 1px solid var(--bs-border-color);
+    inset: auto 0 0;
+    justify-content: space-around;
+    padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom));
+    position: fixed;
+    z-index: 1030;
+  }
+
+  .live-messages {
+    bottom: 5rem;
   }
 }

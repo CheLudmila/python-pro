@@ -11,19 +11,23 @@ class BookFilter(filters.FilterSet):
     language = filters.ChoiceFilter(choices=Book.Language.choices)
     year_min = filters.NumberFilter(field_name="year", lookup_expr="gte")
     year_max = filters.NumberFilter(field_name="year", lookup_expr="lte")
-    price_min = filters.NumberFilter(field_name="price", lookup_expr="gte")
-    price_max = filters.NumberFilter(field_name="price", lookup_expr="lte")
+    price_min = filters.NumberFilter(field_name="final_price", lookup_expr="gte")
+    price_max = filters.NumberFilter(field_name="final_price", lookup_expr="lte")
     in_stock = filters.BooleanFilter(method="filter_in_stock")
+    on_sale = filters.BooleanFilter(method="filter_on_sale")
 
     class Meta:
         model = Book
         fields = (
             "category", "author", "author_id", "publisher", "language", "year_min", "year_max",
-            "price_min", "price_max", "in_stock",
+            "price_min", "price_max", "in_stock", "on_sale",
         )
 
     def filter_in_stock(self, queryset, name, value):
         return queryset.filter(stock__gt=0) if value else queryset.filter(stock=0)
+
+    def filter_on_sale(self, queryset, name, value):
+        return queryset.filter(sale__gt=0) if value else queryset.filter(sale=0)
 
 
 class OrderFilter(filters.FilterSet):

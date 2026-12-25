@@ -41,6 +41,24 @@ def test_pages_use_the_language_of_the_visitor(client, kobzar, lang, shown, hidd
     assert ("A poet" in author) == (lang == "en") and ("Поет" in author) == (lang == "uk")
 
 
+@pytest.mark.parametrize("language, name", [("en", "Jane Austen"), ("uk", "Джейн Остін"), ("", "Джейн Остін")])
+def test_book_in_english_names_its_author_in_english(client, language, name):
+    author = AuthorFactory(name="Джейн Остін", name_en="Jane Austen")
+    book = BookFactory(title="Emma", language=language)
+    book.authors.set([author])
+    for url in (reverse("catalog:author_detail", args=[author.pk]), reverse("catalog:book_detail", args=[book.pk])):
+        html = page(client, url, "uk")
+        assert f">{name}</" in html, url
+    assert "<h1 class=\"mt-3\">Джейн Остін</h1>" in page(
+        client, reverse("catalog:author_detail", args=[author.pk]), "uk",
+    )
+
+
+def test_author_without_an_english_name_stays_ukrainian(client):
+    book = BookFactory(title="Emma", language="en", author="Без перекладу")
+    assert "Без перекладу" in page(client, reverse("catalog:book_detail", args=[book.pk]), "uk")
+
+
 def test_empty_english_text_is_replaced_with_the_ukrainian_one(client):
     book = BookFactory(title="Без перекладу")
     assert "Без перекладу" in page(client, reverse("catalog:book_detail", args=[book.pk]), "en")

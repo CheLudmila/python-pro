@@ -16,6 +16,7 @@ router.register("publishers", views.PublisherViewSet, basename="publisher")
 router.register("addresses", views.AddressViewSet, basename="address")
 router.register("delivery-methods", views.DeliveryMethodViewSet, basename="delivery-method")
 router.register("promo-codes", views.PromoCodeViewSet, basename="promo-code")
+router.register("promotions", views.PromotionViewSet, basename="promotion")
 router.register("orders", views.OrderViewSet, basename="order")
 router.register("returns", views.ReturnViewSet, basename="return")
 router.register("reviews", views.ReviewViewSet, basename="review")
@@ -32,6 +33,7 @@ urlpatterns = [
     path("v1/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("v1/token/verify/", TokenVerifyView.as_view(), name="token_verify"),
     path("v1/profile/", views.ProfileView.as_view(), name="profile"),
+    path("v1/loyalty/", views.LoyaltyView.as_view(), name="loyalty"),
     path("v1/reports/sales/", views.SalesReportView.as_view(), name="sales_report"),
     path("v1/", include(router.urls)),
 ]

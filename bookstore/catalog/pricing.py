@@ -1,7 +1,10 @@
-"""What an order costs: goods, promo code discount and delivery. Used by the website and the API."""
+"""What an order costs: goods, discount and delivery. Used by the website and the API.
+
+Discounts are not added up: every book gets the best of the sale, the loyalty percent and the promo code.
+"""
 
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -23,6 +26,9 @@ class Quote:
     goods: Decimal
     discount: Decimal
     delivery: Decimal
+    promo: PromoCode | None = None
+    loyalty_percent: int = 0
+    parts: tuple = ()  # the discount of every row
 
     @property
     def total(self):
@@ -64,8 +70,46 @@ def check_delivery(method, address):
         raise CheckoutError("address", _("Choose a delivery address."))
 
 
-def make_quote(goods, method=None, promo=None):
-    """Free delivery depends on what the buyer really pays for the books, i.e. after the discount."""
-    discount = promo.discount_for(goods) if promo else Decimal("0.00")
+def _percent_parts(rows, percent):
+    """What ``percent`` off the regular price saves in every row on top of the sale."""
+    parts = []
+    for book, quantity in rows:
+        saved = (book.price * quantity * percent / 100).quantize(Decimal("0.01"), ROUND_HALF_UP)
+        parts.append(max(saved - (book.price - book.sale_price) * quantity, Decimal("0.00")))
+    return parts
+
+
+def _fixed_parts(rows, amount):
+    """Divide a fixed amount between the books that are not on sale; the last one takes the rounding rest."""
+    totals = [Decimal("0.00") if book.sale_percent else book.price * quantity for book, quantity in rows]
+    whole = sum(totals)
+    left = amount = min(amount, whole)
+    parts = []
+    for total in totals:
+        part = (amount * total / whole).quantize(Decimal("0.01"), ROUND_HALF_UP) if whole else Decimal("0.00")
+        parts.append(min(part, left, total))
+        left -= parts[-1]
+    for index in reversed(range(len(parts))):
+        extra = min(left, totals[index] - parts[index])
+        parts[index] += extra
+        left -= extra
+    return parts
+
+
+def make_quote(rows, method=None, promo=None, loyalty_percent=0):
+    """Price ``(book, quantity)`` rows. A promo code that is not better than the loyalty discount is not used up.
+
+    Free delivery depends on what the buyer really pays for the books, i.e. after the discount.
+    """
+    goods = sum((book.sale_price * quantity for book, quantity in rows), Decimal("0.00"))
+    parts = _percent_parts(rows, loyalty_percent)
+    if promo:
+        percent = promo.kind == PromoCode.Kind.PERCENT
+        by_code = _percent_parts(rows, promo.value) if percent else _fixed_parts(rows, promo.value)
+        if sum(by_code) > sum(parts):
+            parts, loyalty_percent = by_code, 0
+        else:
+            promo = None
+    discount = sum(parts, Decimal("0.00"))
     delivery = method.price_for(goods - discount) if method else Decimal("0.00")
-    return Quote(goods, discount, delivery)
+    return Quote(goods, discount, delivery, promo, loyalty_percent if discount else 0, tuple(parts))

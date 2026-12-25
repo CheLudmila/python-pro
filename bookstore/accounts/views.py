@@ -9,9 +9,10 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views import View
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.generic import CreateView, ListView, UpdateView
+from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
-from catalog.models import Book, Order
+from catalog.loyalty import loyalty_of
+from catalog.models import Book, LoyaltyTier, Order
 
 from .forms import AddressForm, ProfileForm, StyledPasswordChangeForm
 from .models import Address, User
@@ -104,6 +105,17 @@ class MyOrdersView(LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(statuses=Order.Status.choices, current_status=self.status, **kwargs)
+
+
+class DiscountView(LoginRequiredMixin, TemplateView):
+    """The loyalty discount of the current user and how much is left to the next tier."""
+
+    template_name = "accounts/discount.html"
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            loyalty=loyalty_of(self.request.user), tiers=LoyaltyTier.objects.all(), **kwargs,
+        )
 
 
 class WishlistView(LoginRequiredMixin, ListView):

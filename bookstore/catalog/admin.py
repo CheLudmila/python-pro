@@ -5,8 +5,8 @@ from django.utils.translation import gettext_lazy as _
 
 from .forms import BookAdminForm
 from .models import (
-    Author, Book, Category, DeliveryMethod, Order, OrderItem, OrderStatusHistory, PromoCode, Publisher,
-    ReturnItem, ReturnRequest, Review, StockMovement,
+    Author, Book, Category, DeliveryMethod, LoyaltyTier, Order, OrderItem, OrderStatusHistory, PromoCode,
+    Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockMovement,
 )
 from .orders import OrderError, cancel_order, change_status
 from .queries import authors_with_book_count, category_statistics, publishers_with_book_count
@@ -113,7 +113,8 @@ class OrderAdmin(admin.ModelAdmin):
     search_fields = ("id", "email", "stripe_session_id")
     readonly_fields = (
         "id", "user", "email", "status", "created_at", "paid_at", "stripe_session_id", "delivery_method",
-        "delivery_price", "recipient", "phone", "delivery_address", "promo_code", "discount", "total",
+        "delivery_price", "recipient", "phone", "delivery_address", "promo_code", "loyalty_percent",
+        "discount", "total",
     )
     inlines = (OrderItemInline, OrderHistoryInline)
     actions = ("mark_shipped", "mark_delivered", "cancel_orders")
@@ -171,6 +172,19 @@ class OrderAdmin(admin.ModelAdmin):
 class DeliveryMethodAdmin(admin.ModelAdmin):
     list_display = ("name", "price", "free_from", "needs_address", "is_active", "position")
     list_editable = ("price", "is_active", "position")
+
+
+@admin.register(Promotion)
+class PromotionAdmin(admin.ModelAdmin):
+    list_display = ("name", "percent", "starts_at", "ends_at", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("name", "name_en")
+    autocomplete_fields = ("books", "categories")
+
+
+@admin.register(LoyaltyTier)
+class LoyaltyTierAdmin(admin.ModelAdmin):
+    list_display = ("min_total", "percent")
 
 
 @admin.register(PromoCode)

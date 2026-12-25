@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, Round
 from django.utils import timezone
 from django.utils.formats import number_format
 from django.utils.translation import gettext_lazy as _
@@ -14,6 +14,11 @@ from .fields import ISBNField
 from .localized import local
 
 MAX_COVER_SIZE = 2 * 1024 * 1024
+
+
+def reduced(amount, percent):
+    """The amount after a discount of ``percent``, rounded to a kopiyka."""
+    return (amount * (100 - percent) / 100).quantize(Decimal("0.01"), ROUND_HALF_UP)
 
 
 def validate_publication_year(year):
@@ -75,7 +80,20 @@ class Publisher(models.Model):
 class BookQuerySet(models.QuerySet):
     def with_related(self):
         """Load everything a book card or an API payload shows."""
-        return self.select_related("category", "publisher").prefetch_related("authors").with_rating()
+        return self.select_related("category", "publisher").prefetch_related("authors").with_rating().with_sale()
+
+    def with_sale(self):
+        """Add ``sale``, the percent of the best running promotion (0 without one), and ``final_price``."""
+        promotions = Promotion.objects.running().filter(
+            models.Q(books=models.OuterRef("pk")) | models.Q(categories=models.OuterRef("category")),
+        ).order_by("-percent")
+        return self.annotate(sale=Coalesce(models.Subquery(promotions.values("percent")[:1]), 0)).annotate(
+            final_price=models.ExpressionWrapper(
+                # Rounded as whole kopiykas: SQLite counts in floats and would lose a half of a kopiyka.
+                Round(models.F("price") * (100 - models.F("sale"))) / Decimal("100"),
+                output_field=models.DecimalField(max_digits=10, decimal_places=2),
+            ),
+        )
 
     def with_rating(self):
         """Add ``average_rating`` (``None`` without reviews) and ``review_count``."""
@@ -163,14 +181,41 @@ class Book(models.Model):
                 )
 
     @property
+    def promotion(self):
+        """The best promotion running now or ``None``."""
+        promotions = Promotion.objects.running().filter(models.Q(books=self.pk) | models.Q(categories=self.category_id))
+        return promotions.order_by("-percent", "ends_at").first()
+
+    @property
+    def sale_percent(self):
+        """Lists load it with ``with_sale()``; a single book asks the database once."""
+        if "sale" not in self.__dict__:
+            promotion = self.promotion if self.pk else None
+            self.sale = promotion.percent if promotion else 0
+        return self.sale
+
+    @property
+    def sale_price(self):
+        """What the book costs now; the same as ``price`` when it is not on sale."""
+        return reduced(self.price, self.sale_percent) if self.sale_percent else self.price
+
+    @property
     def author_names(self):
         """Comma-separated authors; uses ``prefetch_related("authors")`` when it was called."""
         return ", ".join(author.name for author in self.authors.all()) if self.pk else ""
 
     @property
     def local_author_names(self):
-        """The same in the current language; the API always returns ``author_names``."""
-        return ", ".join(map(str, self.authors.all())) if self.pk else ""
+        """The same as the visitor sees them; the API always returns ``author_names``."""
+        return ", ".join(name for _author, name in self.credits)
+
+    @property
+    def credits(self):
+        """Authors with their names as printed on the book: a book in English has them in English in any language."""
+        if not self.pk:
+            return []
+        english = self.language == self.Language.ENGLISH
+        return [(author, (english and author.name_en) or str(author)) for author in self.authors.all()]
 
 
 class Review(models.Model):
@@ -241,6 +286,81 @@ class StockAlert(models.Model):
 
     def __str__(self):
         return f"{self.user_id}: {self.book_id}"
+
+
+class PromotionQuerySet(models.QuerySet):
+    def running(self):
+        now = timezone.now()
+        return self.filter(
+            models.Q(starts_at=None) | models.Q(starts_at__lte=now),
+            models.Q(ends_at=None) | models.Q(ends_at__gt=now), is_active=True,
+        )
+
+
+class Promotion(models.Model):
+    """A sale of chosen books and whole categories. Of several promotions a book gets the largest one."""
+
+    name = models.CharField(_("Name"), max_length=100, unique=True)
+    name_en = models.CharField(_("Name in English"), max_length=100, blank=True)
+    percent = models.PositiveSmallIntegerField(
+        _("Discount, %"), validators=[MinValueValidator(1), MaxValueValidator(90)],
+    )
+    books = models.ManyToManyField(Book, verbose_name=_("Books"), related_name="promotions", blank=True)
+    categories = models.ManyToManyField(
+        Category, verbose_name=_("Categories"), related_name="promotions", blank=True,
+        help_text=_("All books of these categories. A promotion without books and categories changes nothing."),
+    )
+    starts_at = models.DateTimeField(_("Valid from"), null=True, blank=True)
+    ends_at = models.DateTimeField(_("Valid until"), null=True, blank=True)
+    is_active = models.BooleanField(_("Active"), default=True)
+
+    objects = PromotionQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = _("Promotion")
+        verbose_name_plural = _("Promotions")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(percent__gte=1, percent__lte=90), name="promotion_percent_valid",
+                violation_error_message=_("The discount must be between 1 and 90 percent."),
+            ),
+            models.CheckConstraint(
+                condition=models.Q(starts_at=None) | models.Q(ends_at=None)
+                | models.Q(ends_at__gt=models.F("starts_at")),
+                name="promotion_period_valid",
+                violation_error_message=_("The end of the period must be later than its start."),
+            ),
+        ]
+
+    def __str__(self):
+        return local(self, "name")
+
+
+class LoyaltyTier(models.Model):
+    """Customers who have bought books for ``min_total`` get ``percent`` off. See ``catalog.loyalty``."""
+
+    min_total = models.DecimalField(
+        _("Bought in total, UAH"), max_digits=10, decimal_places=2, unique=True,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    percent = models.PositiveSmallIntegerField(
+        _("Discount, %"), validators=[MinValueValidator(1), MaxValueValidator(90)],
+    )
+
+    class Meta:
+        ordering = ["min_total"]
+        verbose_name = _("Loyalty discount tier")
+        verbose_name_plural = _("Loyalty discount tiers")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(percent__gte=1, percent__lte=90), name="loyalty_percent_valid",
+                violation_error_message=_("The discount must be between 1 and 90 percent."),
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.min_total} — {self.percent}%"
 
 
 class DeliveryMethod(models.Model):
@@ -330,10 +450,6 @@ class PromoCode(models.Model):
         self.code = self.normalize(self.code)
         super().save(*args, **kwargs)
 
-    def discount_for(self, goods):
-        amount = goods * self.value / 100 if self.kind == self.Kind.PERCENT else self.value
-        return min(amount, goods).quantize(Decimal("0.01"), ROUND_HALF_UP)
-
 
 class Order(models.Model):
     """Change ``status`` only through ``catalog.orders``: it keeps the history and the stock right."""
@@ -370,6 +486,8 @@ class Order(models.Model):
         PromoCode, verbose_name=_("Promo code"), related_name="orders",
         on_delete=models.PROTECT, null=True, blank=True,
     )
+    # At most one of the promo code and the loyalty percent is set: the better one for the buyer.
+    loyalty_percent = models.PositiveSmallIntegerField(_("Loyalty discount, %"), default=0)
     discount = models.DecimalField(_("Discount, UAH"), max_digits=10, decimal_places=2, default=Decimal("0"))
 
     class Meta:
@@ -405,7 +523,10 @@ class OrderItem(models.Model):
     title = models.CharField(_("Book title"), max_length=255)
     title_en = models.CharField(_("Title in English"), max_length=255, blank=True)
     quantity = models.PositiveIntegerField(_("Quantity"))
+    # The price on the day of the order, already reduced if the book was on sale.
     unit_price = models.DecimalField(_("Unit price, UAH"), max_digits=10, decimal_places=2)
+    # This row's part of ``Order.discount``; 0 in orders made before the parts were stored.
+    discount = models.DecimalField(_("Discount, UAH"), max_digits=10, decimal_places=2, default=Decimal("0"))
 
     class Meta:
         verbose_name = _("Order item")
@@ -583,4 +704,4 @@ class CartItem(models.Model):
 
     @property
     def total(self):
-        return self.book.price * self.quantity
+        return self.book.sale_price * self.quantity

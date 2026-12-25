@@ -1,6 +1,5 @@
 {% load static i18n %}
 {% get_current_language as LANGUAGE_CODE %}
-{% get_available_languages as LANGUAGES %}
 <!doctype html>
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
@@ -12,47 +11,7 @@
   <script src="{% static 'catalog/store.js' %}" defer></script>
 </head>
 <body>
-  <nav class="navbar bg-dark navbar-dark" aria-label="{% translate 'Main navigation' %}">
-    <div class="container gap-2">
-      <a class="navbar-brand" href="{% url 'catalog:book_list' %}">{% translate "Bookstore" %}</a>
-      <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:author_list' %}">{% translate "Authors" %}</a>
-        <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:publisher_list' %}">{% translate "Publishers" %}</a>
-        <a class="btn btn-outline-light btn-sm" id="cart-link" href="{% url 'catalog:cart' %}">{% translate "Cart" %}
-          <span id="cart-count" data-live-region>{% with count=cart_count %}{% if count %}<span class="badge text-bg-light">{{ count }}</span>{% endif %}{% endwith %}</span></a>
-        {% if perms.catalog.add_book %}
-          <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:book_create' %}">{% translate "Add book" %}</a>
-        {% endif %}
-        {% if perms.catalog.view_sales_report %}
-          <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:sales_report' %}">{% translate "Sales report" %}</a>
-        {% endif %}
-        {% if perms.catalog.view_returnrequest %}
-          <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:return_list' %}">{% translate "Returns" %}</a>
-        {% endif %}
-        {% if user.is_staff %}
-          <a class="btn btn-outline-light btn-sm" href="{% url 'admin:index' %}">{% translate "Admin" %}</a>
-        {% endif %}
-        {% if user.is_authenticated %}
-          <a class="btn btn-outline-light btn-sm" href="{% url 'accounts:orders' %}">{{ user.get_username }}</a>
-          <form method="post" action="{% url 'accounts:logout' %}">
-            {% csrf_token %}
-            <button class="btn btn-outline-light btn-sm" type="submit">{% translate "Log out" %}</button>
-          </form>
-        {% else %}
-          <a class="btn btn-outline-light btn-sm" href="{% url 'accounts:login' %}">{% translate "Log in" %}</a>
-          <a class="btn btn-outline-light btn-sm" href="{% url 'accounts:register' %}">{% translate "Register" %}</a>
-        {% endif %}
-        <form method="post" action="{% url 'set_language' %}" class="d-flex gap-1 language-switcher">
-          {% csrf_token %}
-          <input type="hidden" name="next" value="{{ request.get_full_path }}">
-          {% for code, name in LANGUAGES %}
-            <button type="submit" name="language" value="{{ code }}"
-                    class="btn btn-sm {% if code == LANGUAGE_CODE %}btn-light{% else %}btn-outline-light{% endif %}">{{ code|upper }}</button>
-          {% endfor %}
-        </form>
-      </div>
-    </div>
-  </nav>
+  {% include "catalog/_header.html" %}
   <main class="container py-4 py-md-5">
     <div id="messages">
     {% for message in messages %}

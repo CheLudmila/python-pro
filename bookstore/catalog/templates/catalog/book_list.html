@@ -4,14 +4,6 @@
 {% block content %}
 <h1 class="mb-3">{% translate "Book catalog" %}</h1>
 <form method="get" action="{% url 'catalog:book_list' %}" id="filter-form" data-live="results" class="row g-4">
-  <div class="col-12">
-    <div class="catalog-search" id="filter-search" data-live-region="keep-focused">
-      <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 4 4"/></svg>
-      {{ filter_form.q }}
-      <button class="btn btn-primary rounded-pill" type="submit">{% translate "Find" %}</button>
-    </div>
-  </div>
-
   <div class="col-lg-3">
     {# On a phone this is a sheet over the page; on a wide screen, a column that is always visible (store.css). #}
     <div class="filter-panel" id="filters" popover role="region" aria-label="{% translate 'Filters' %}">
@@ -39,6 +31,10 @@
         <div class="filter-group form-check form-switch">
           {{ filter_form.in_stock }}
           <label class="form-check-label" for="{{ filter_form.in_stock.id_for_label }}">{{ filter_form.in_stock.label }}</label>
+        </div>
+        <div class="filter-group form-check form-switch">
+          {{ filter_form.on_sale }}
+          <label class="form-check-label" for="{{ filter_form.on_sale.id_for_label }}">{{ filter_form.on_sale.label }}</label>
         </div>
         <fieldset class="filter-group">
           <legend>{% translate "Language" %}</legend>

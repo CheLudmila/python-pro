@@ -9,7 +9,7 @@
     <li>{{ item|local:"title" }} × {{ item.quantity }} · {{ item.total }} {% translate "UAH" %}</li>
   {% endfor %}
 </ul>
-{% if order.discount %}<p>{% translate "Discount" %}{% if order.promo_code %} ({{ order.promo_code }}){% endif %}: −{{ order.discount }} {% translate "UAH" %}</p>{% endif %}
+{% if order.discount %}<p>{% include "catalog/_discount.html" with promo=order.promo_code percent=order.loyalty_percent %}: −{{ order.discount }} {% translate "UAH" %}</p>{% endif %}
 {% if order.delivery_method %}
   <p>{% translate "Delivery" %}: {{ order.delivery_method|local:"name" }} · {{ order.delivery_price }} {% translate "UAH" %}
     {% if order.delivery_address %}<br>{{ order.recipient }}, {{ order.phone }}<br>{{ order.delivery_address }}{% endif %}
