@@ -73,10 +73,14 @@ def _refund(order, picked, everything_left):
     """
     goods = order.goods_total
     paid = goods - order.discount
+    items = order.items.all()
     rest = paid - (order.returns.filter(status__in=LIVE).aggregate(sum=Sum("refund"))["sum"] or Decimal("0"))
     if everything_left or not goods:
         return rest
-    share = sum(item.unit_price * quantity for item, quantity in picked) * paid / goods
+    if sum(item.discount for item in items) == order.discount:
+        share = sum((item.total - item.discount) * quantity / item.quantity for item, quantity in picked)
+    else:  # an old order: only the discount of the whole order is known
+        share = sum(item.unit_price * quantity for item, quantity in picked) * paid / goods
     return min(share.quantize(Decimal("0.01"), ROUND_HALF_UP), rest)
 
 

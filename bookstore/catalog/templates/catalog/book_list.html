@@ -32,6 +32,10 @@
           {{ filter_form.in_stock }}
           <label class="form-check-label" for="{{ filter_form.in_stock.id_for_label }}">{{ filter_form.in_stock.label }}</label>
         </div>
+        <div class="filter-group form-check form-switch">
+          {{ filter_form.on_sale }}
+          <label class="form-check-label" for="{{ filter_form.on_sale.id_for_label }}">{{ filter_form.on_sale.label }}</label>
+        </div>
         <fieldset class="filter-group">
           <legend>{% translate "Language" %}</legend>
           <div class="d-flex flex-wrap gap-2">

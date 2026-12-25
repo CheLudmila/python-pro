@@ -42,6 +42,7 @@
     {% if user.is_authenticated %}
       <div class="site-menu" id="account-menu" popover>
         <a href="{% url 'accounts:orders' %}">{% translate "My orders" %}</a>
+        <a href="{% url 'accounts:discount' %}">{% translate "My discount" %}</a>
         <a href="{% url 'accounts:profile' %}">{% translate "Profile" %}</a>
         <a href="{% url 'accounts:addresses' %}">{% translate "Addresses" %}</a>
         {% if user.is_staff or perms.catalog.add_book or perms.catalog.view_sales_report or perms.catalog.view_returnrequest %}
@@ -64,7 +65,8 @@
   <nav class="site-categories" id="site-categories" data-live-region aria-label="{% translate 'Categories' %}">
     <div class="container">
       {% with categories=menu_categories %}
-      <a href="{% url 'catalog:book_list' %}" {% if page == "catalog:book_list" and not current %}aria-current="page"{% endif %}>{% translate "All books" %}</a>
+      <a href="{% url 'catalog:book_list' %}" {% if page == "catalog:book_list" and not current and not request.GET.on_sale %}aria-current="page"{% endif %}>{% translate "All books" %}</a>
+      {% if menu_sale %}<a class="site-sale" href="{% url 'catalog:book_list' %}?on_sale=on" {% if page == "catalog:book_list" and request.GET.on_sale %}aria-current="page"{% endif %}>{% translate "Sale" %}</a>{% endif %}
       {% for category in categories|slice:":8" %}
         <a href="{% url 'catalog:book_list' %}?category={{ category.slug|urlencode }}" {% if page == "catalog:book_list" and current == category.slug %}aria-current="page"{% endif %}>{{ category }}</a>
       {% endfor %}

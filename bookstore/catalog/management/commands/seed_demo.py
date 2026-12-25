@@ -5,6 +5,7 @@ Titles and authors are real; publishers, prices, stock, years of the "editions" 
 """
 
 import random
+from datetime import timedelta
 from decimal import Decimal
 from io import BytesIO
 
@@ -12,12 +13,13 @@ from django.contrib.auth.models import Group
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 from PIL import Image, ImageDraw
 
 from accounts.models import Address, User
 from catalog import demo_english as english
 from catalog.fields import isbn13_check_digit
-from catalog.models import Author, Book, Category, DeliveryMethod, PromoCode, Publisher
+from catalog.models import Author, Book, Category, DeliveryMethod, LoyaltyTier, PromoCode, Promotion, Publisher
 
 CATEGORIES = {
     "ukrainian-classics": "Українська класика",
@@ -169,6 +171,14 @@ DELIVERY = [
 
 PROMO_CODES = [("WELCOME10", "percent", "10", "0"), ("MINUS100", "fixed", "100", "800")]
 
+# Bought in total, UAH: percent
+LOYALTY_TIERS = {1000: 1, 2000: 2, 5000: 5, 10000: 10}
+# name, English name, percent, days, category, ISBN number of a book
+PROMOTIONS = [
+    ("Зимовий розпродаж", "Winter sale", 20, 30, "self-development", None),
+    ("Книга тижня", "Book of the week", 30, 7, None, 1),
+]
+
 # username: group; the customer also gets an address
 DEMO_USERS = {
     "demo_customer": None, "demo_editor": "Catalog editors", "demo_manager": "Order managers",
@@ -292,5 +302,17 @@ class Command(BaseCommand):
             PromoCode.objects.get_or_create(code=code, defaults={
                 "kind": kind, "value": Decimal(value), "min_total": Decimal(min_total),
             })
+        if not LoyaltyTier.objects.exists():
+            LoyaltyTier.objects.bulk_create(
+                LoyaltyTier(min_total=total, percent=percent) for total, percent in LOYALTY_TIERS.items()
+            )
+        for name, name_en, percent, days, category, number in PROMOTIONS:
+            promotion, created = Promotion.objects.get_or_create(name=name, defaults={
+                "name_en": name_en, "percent": percent, "ends_at": timezone.now() + timedelta(days=days),
+            })
+            if created and category:
+                promotion.categories.add(categories[category])
+            if created and number:
+                promotion.books.add(Book.objects.get(isbn=demo_isbn(number)))
         self.fill_english()
         self.stdout.write(self.style.SUCCESS(f"Demo books added: {created_count} of {len(BOOKS)}."))

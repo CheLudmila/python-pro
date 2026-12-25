@@ -8,8 +8,8 @@ from .models import Author, Book, Category, Publisher
 
 class BookFilterForm(forms.Form):
     SORT_ORDERS = {
-        "price": [F("price").asc()],
-        "-price": [F("price").desc()],
+        "price": [F("final_price").asc()],
+        "-price": [F("final_price").desc()],
         "-year": [F("year").desc(nulls_last=True)],
         "newest": [F("pk").desc()],
         "rating": [F("average_rating").desc(nulls_last=True), F("review_count").desc()],
@@ -61,6 +61,11 @@ class BookFilterForm(forms.Form):
         widget=forms.CheckboxInput(attrs={"class": "form-check-input", "role": "switch"}),
     )
 
+    on_sale = forms.BooleanField(
+        label=_("On sale only"), required=False,
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input", "role": "switch"}),
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for name in ("category", "author", "publisher"):
@@ -75,12 +80,14 @@ class BookFilterForm(forms.Form):
         data = self.cleaned_data
         for field, lookup in {
             "category": "category", "author": "authors", "publisher": "publisher", "language": "language",
-            "price_min": "price__gte", "price_max": "price__lte",
+            "price_min": "final_price__gte", "price_max": "final_price__lte",
         }.items():
             if field != skip and data[field] not in (None, ""):
                 books = books.filter(**{lookup: data[field]})
         if data["in_stock"]:
             books = books.filter(stock__gt=0)
+        if data["on_sale"]:
+            books = books.filter(sale__gt=0)
         return books.order_by(*self.SORT_ORDERS.get(data["sort"], []), local_order("title"), "pk")
 
     def facets(self, books):
@@ -118,7 +125,7 @@ class BookFilterForm(forms.Form):
             "language": dict(Book.Language.choices).get(data["language"]),
             "price_min": _("from %(price)s UAH") % {"price": data["price_min"]},
             "price_max": _("to %(price)s UAH") % {"price": data["price_max"]},
-            "in_stock": self.fields["in_stock"].label,
+            "in_stock": self.fields["in_stock"].label, "on_sale": self.fields["on_sale"].label,
         }
         for name, label in labels.items():
             if data[name] not in (None, "", False):

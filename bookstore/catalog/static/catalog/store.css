@@ -349,6 +349,11 @@ form[aria-busy="true"] button {
   white-space: nowrap;
 }
 
+.site-categories .container > .site-sale {
+  color: var(--bs-danger);
+  font-weight: 600;
+}
+
 .site-categories .container > a:hover {
   color: var(--bs-primary);
 }

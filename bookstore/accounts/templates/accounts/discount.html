@@ -1,0 +1,29 @@
+{% extends "catalog/base.html" %}
+{% load i18n l10n %}
+
+{% block title %}{% translate "My discount" %} · {% translate "Bookstore" %}{% endblock %}
+{% block content %}
+  <h1>{% translate "My discount" %}</h1>
+  {% include "accounts/_nav.html" %}
+  <div class="card card-body book-form">
+    <p class="display-6 mb-1">{{ loyalty.percent }}%</p>
+    <p>{% translate "You have bought books for" %} <strong>{{ loyalty.spent }} {% translate "UAH" %}</strong></p>
+    {% if loyalty.next_tier %}
+      <progress class="w-100 mb-1" max="{{ loyalty.next_tier.min_total|unlocalize }}" value="{{ loyalty.spent|unlocalize }}" aria-label="{% translate 'Progress to the next discount' %}"></progress>
+      <p>{% blocktranslate with left=loyalty.left percent=loyalty.next_tier.percent %}{{ left }} UAH more to a discount of {{ percent }}%{% endblocktranslate %}</p>
+    {% elif loyalty.percent %}
+      <p>{% translate "You have the largest discount." %}</p>
+    {% endif %}
+    {% if tiers %}
+      <table class="table mb-3">
+        <thead><tr><th>{% translate "Bought in total, UAH" %}</th><th>{% translate "Discount" %}</th></tr></thead>
+        <tbody>
+          {% for tier in tiers %}
+            <tr {% if tier.percent == loyalty.percent %}class="table-primary" aria-current="true"{% endif %}><td>{% translate "from" %} {{ tier.min_total }}</td><td>{{ tier.percent }}%</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="small text-body-secondary mb-0">{% translate "Paid orders count, without delivery and returned books. The discount does not expire. It is not added to a sale or a promo code: every book gets the best discount for you." %}</p>
+    {% endif %}
+  </div>
+{% endblock %}

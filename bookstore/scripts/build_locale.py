@@ -290,6 +290,35 @@ SINGULAR = {
     "Reset all": "Скинути все",
     "Find": "Знайти",
     "Catalog": "Каталог",
+    "Sale": "Акції",
+    "Promotion": "Акція",
+    "Promotions": "Акції",
+    "Discount, %": "Знижка, %",
+    "All books of these categories. A promotion without books and categories changes nothing.":
+        "Усі книги цих категорій. Акція без книг і категорій нічого не змінює.",
+    "The discount must be between 1 and 90 percent.": "Знижка має бути від 1 до 90 відсотків.",
+    "Loyalty discount tier": "Рівень накопичувальної знижки",
+    "Loyalty discount tiers": "Рівні накопичувальної знижки",
+    "Loyalty discount": "Накопичувальна знижка",
+    "Loyalty discount, %": "Накопичувальна знижка, %",
+    "Bought in total, UAH": "Куплено за весь час, грн",
+    "Regular price": "Звичайна ціна",
+    "On sale only": "Лише акційні",
+    "until %(date)s": "до %(date)s",
+    "With the discount": "Зі знижкою",
+    "The prices have changed. Check your cart and create the order again.":
+        "Ціни змінилися. Перевірте кошик і створіть замовлення ще раз.",
+    "The promo code was not used: your prices are already better without it.":
+        "Промокод не використано: без нього ваші ціни вже вигідніші.",
+    "My discount": "Моя знижка",
+    "You have bought books for": "Ви купили книг на",
+    "Progress to the next discount": "Скільки лишилося до наступної знижки",
+    "%(left)s UAH more to a discount of %(percent)s%%": "Ще %(left)s грн до знижки %(percent)s%%",
+    "You have the largest discount.": "У вас найбільша знижка.",
+    "Paid orders count, without delivery and returned books. The discount does not expire. It is not added to a "
+    "sale or a promo code: every book gets the best discount for you.":
+        "Рахуються оплачені замовлення без доставки й повернених книг. Знижка не згорає. Вона не додається до "
+        "акції чи промокоду: для кожної книги діє найвигідніша для вас знижка.",
     "All books": "Усі книги",
     "More": "Ще",
     "My shop": "Мій магазин",

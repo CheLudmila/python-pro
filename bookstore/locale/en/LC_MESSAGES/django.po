@@ -724,6 +724,81 @@ msgstr ""
 msgid "Catalog"
 msgstr ""
 
+msgid "Sale"
+msgstr ""
+
+msgid "Promotion"
+msgstr ""
+
+msgid "Promotions"
+msgstr ""
+
+msgid "Discount, %"
+msgstr ""
+
+msgid ""
+"All books of these categories. A promotion without books and categories "
+"changes nothing."
+msgstr ""
+
+msgid "The discount must be between 1 and 90 percent."
+msgstr ""
+
+msgid "Loyalty discount tier"
+msgstr ""
+
+msgid "Loyalty discount tiers"
+msgstr ""
+
+msgid "Loyalty discount"
+msgstr ""
+
+msgid "Loyalty discount, %"
+msgstr ""
+
+msgid "Bought in total, UAH"
+msgstr ""
+
+msgid "Regular price"
+msgstr ""
+
+msgid "On sale only"
+msgstr ""
+
+msgid "until %(date)s"
+msgstr ""
+
+msgid "With the discount"
+msgstr ""
+
+msgid "The prices have changed. Check your cart and create the order again."
+msgstr ""
+
+msgid ""
+"The promo code was not used: your prices are already better without it."
+msgstr ""
+
+msgid "My discount"
+msgstr ""
+
+msgid "You have bought books for"
+msgstr ""
+
+msgid "Progress to the next discount"
+msgstr ""
+
+msgid "%(left)s UAH more to a discount of %(percent)s%%"
+msgstr ""
+
+msgid "You have the largest discount."
+msgstr ""
+
+msgid ""
+"Paid orders count, without delivery and returned books. The discount does "
+"not expire. It is not added to a sale or a promo code: every book gets the "
+"best discount for you."
+msgstr ""
+
 msgid "All books"
 msgstr ""
 

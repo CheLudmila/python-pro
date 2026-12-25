@@ -14,6 +14,7 @@ def _book_payload(book):
         "title": book.title,
         "author": book.author_names,
         "price": str(book.price),
+        "sale_price": str(book.sale_price),
         "stock": book.stock,
         "category": book.category.name,
     }

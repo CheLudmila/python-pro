@@ -9,7 +9,7 @@ def available_books(max_price=None):
     """filter: книги в наявності з необов'язковою верхньою межею ціни."""
     books = Book.objects.with_related().filter(stock__gt=0)
     if max_price is not None:
-        books = books.filter(price__lte=max_price)
+        books = books.filter(final_price__lte=max_price)
     return books
 
 

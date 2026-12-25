@@ -2,7 +2,7 @@ from django.db.models import Sum
 
 from .cart import SessionCart
 from .localized import local_order
-from .models import CartItem, Category
+from .models import CartItem, Category, Promotion
 
 
 def menu(request):
@@ -15,4 +15,4 @@ def menu(request):
     def categories():
         return list(Category.objects.filter(books__isnull=False).distinct().order_by(local_order("name"), "pk"))
 
-    return {"cart_count": count, "menu_categories": categories}
+    return {"cart_count": count, "menu_categories": categories, "menu_sale": Promotion.objects.running().exists}

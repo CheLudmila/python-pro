@@ -20,14 +20,14 @@ class BaseCart:
     def items(self, lock=False):
         """Yield cart rows; ``lock=True`` row-locks the books (use inside ``atomic()``)."""
         quantities = self.quantities()
-        books = (Book.objects.select_for_update() if lock else Book.objects).in_bulk(quantities)
+        books = (Book.objects.select_for_update() if lock else Book.objects).with_sale().in_bulk(quantities)
         for book_id, quantity in quantities.items():
             book = books.get(book_id)
             yield {
                 "book_id": book_id,
                 "book": book,
                 "quantity": quantity,
-                "total": book.price * quantity if book else None,
+                "total": book.sale_price * quantity if book else None,
                 "available": bool(book and quantity <= book.stock),
             }
 

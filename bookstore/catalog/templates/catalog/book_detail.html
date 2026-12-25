@@ -10,7 +10,10 @@
     <p class="text-body-secondary mb-2">{{ book.category }}</p>
     <h1>{{ book|local:"title" }}</h1>
     <p>{% for author, name in book.credits %}<a href="{% url 'catalog:author_detail' author.pk %}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
-    <p><strong>{{ book.price }} {% translate "UAH" %}</strong> · {% translate "Stock" %}: {{ book.stock }}</p>
+    <p>{% include "catalog/_price.html" %} · {% translate "Stock" %}: {{ book.stock }}</p>
+    {% if book.sale_percent %}{% with promotion=book.promotion %}{% if promotion %}
+      <p class="text-danger">{{ promotion }}{% if promotion.ends_at %} · {% blocktranslate with date=promotion.ends_at|date:"d.m.Y H:i" %}until {{ date }}{% endblocktranslate %}{% endif %}</p>
+    {% endif %}{% endwith %}{% endif %}
     {% include "catalog/_rating.html" %}
     <dl class="book-facts">
       {% if book.publisher %}<dt>{% translate "Publisher" %}</dt><dd><a href="{% url 'catalog:publisher_detail' book.publisher.pk %}">{{ book.publisher|local:"name" }}</a></dd>{% endif %}

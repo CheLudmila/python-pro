@@ -113,6 +113,6 @@ def send_back_in_stock(alert):
         _send(
             alert.user.email, _("Back in stock: %(title)s") % {"title": local(alert.book, "title")},
             _("“%(title)s” is in stock again. Price: %(price)s UAH.")
-            % {"title": local(alert.book, "title"), "price": f"{alert.book.price:.2f}"},
+            % {"title": local(alert.book, "title"), "price": f"{alert.book.sale_price:.2f}"},
             reverse("catalog:book_detail", args=[alert.book_id]),
         )

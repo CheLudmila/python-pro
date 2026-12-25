@@ -1,7 +1,7 @@
 from datetime import date
 
 from django.db import transaction
-from django.db.models import ProtectedError, Q
+from django.db.models import Prefetch, ProtectedError, Q
 from django.utils.translation import gettext as _
 from drf_spectacular.helpers import forced_singular_serializer
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -17,8 +17,9 @@ from accounts.models import Address, User
 from catalog.cart import UserCart
 from catalog.checkout import place_order, quote_cart
 from catalog.demo_payment import DemoCardForm, PaymentDeclined, pay_with_demo_card
+from catalog.loyalty import loyalty_of
 from catalog.models import (
-    Book, Cart, CartItem, DeliveryMethod, Order, PromoCode, ReturnRequest, Review, StockAlert, WishlistItem,
+    Book, Cart, CartItem, DeliveryMethod, Order, PromoCode, Promotion, ReturnRequest, Review, StockAlert, WishlistItem,
 )
 from catalog.orders import OrderError, cancel_order, change_status, return_stock
 from catalog.pricing import CheckoutError
@@ -32,10 +33,15 @@ from .permissions import IsOwnerOrReadOnly, ModelPermissions, PublicReadModelWri
 from .serializers import (
     AddressSerializer, AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer,
     CartSerializer, CategorySerializer, CheckoutChoicesSerializer, DeliveryMethodSerializer,
+    LoyaltySerializer,
     DemoPaymentSerializer, OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer,
-    PublisherSerializer, QuoteSerializer, ReturnAnswerSerializer, ReturnCreateSerializer, ReturnSerializer,
+    PromotionSerializer, PublisherSerializer, QuoteSerializer, ReturnAnswerSerializer, ReturnCreateSerializer,
+    ReturnSerializer,
     ReviewSerializer, SalesReportSerializer, ShipSerializer, StockAlertSerializer, WishlistItemSerializer,
 )
+
+# Books nested into other objects, with their authors and sale prices.
+BOOKS = Prefetch("book", Book.objects.with_sale().prefetch_related("authors"))
 
 
 class LoginView(TokenObtainPairView):
@@ -133,7 +139,7 @@ class BookViewSet(viewsets.ModelViewSet):
     serializer_class = BookSerializer
     filterset_class = BookFilter
     search_fields = ("title", "title_en", "authors__name", "authors__name_en", "isbn")
-    ordering_fields = ("title", "price", "stock", "year", "average_rating")
+    ordering_fields = ("title", "price", "final_price", "stock", "year", "average_rating")
 
     def perform_update(self, serializer):
         serializer.instance.keep_stock = "stock" not in serializer.validated_data
@@ -186,7 +192,7 @@ class WishlistViewSet(
 ):
     """The current user's wishlist. Adding a book twice returns the same item."""
 
-    queryset = WishlistItem.objects.select_related("book").prefetch_related("book__authors")
+    queryset = WishlistItem.objects.prefetch_related(BOOKS)
     serializer_class = WishlistItemSerializer
     permission_classes = [IsAuthenticated]
     filter_backends = []
@@ -203,7 +209,7 @@ class StockAlertViewSet(
 ):
     """Sold-out books the current user waits for. The subscription ends when the e-mail is sent."""
 
-    queryset = StockAlert.objects.select_related("book").prefetch_related("book__authors")
+    queryset = StockAlert.objects.prefetch_related(BOOKS)
     serializer_class = StockAlertSerializer
     permission_classes = [IsAuthenticated]
     filter_backends = []
@@ -258,6 +264,26 @@ class PromoCodeViewSet(viewsets.ModelViewSet):
     perform_destroy = DeliveryMethodViewSet.perform_destroy
 
 
+class PromotionViewSet(viewsets.ModelViewSet):
+    """Sales of books and categories (needs a permission). Customers see their result in the prices of the books."""
+
+    queryset = Promotion.objects.prefetch_related("books", "categories")
+    serializer_class = PromotionSerializer
+    permission_classes = [ModelPermissions]
+    filterset_fields = ("is_active",)
+    search_fields = ("name", "name_en")
+
+
+class LoyaltyView(views.APIView):
+    """The current user's loyalty discount and what is left to the next one."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses=LoyaltySerializer)
+    def get(self, request):
+        return Response(LoyaltySerializer(loyalty_of(request.user)).data)
+
+
 class CartViewSet(viewsets.GenericViewSet):
     """The current user's cart."""
 
@@ -269,7 +295,9 @@ class CartViewSet(viewsets.GenericViewSet):
     @extend_schema(responses=forced_singular_serializer(CartSerializer))
     def list(self, request):
         """Return the cart with its items and total."""
-        cart, _created = Cart.objects.prefetch_related("items__book__authors").get_or_create(user=request.user)
+        cart, _created = Cart.objects.prefetch_related(
+            Prefetch("items", CartItem.objects.prefetch_related(BOOKS)),
+        ).get_or_create(user=request.user)
         return Response(self.get_serializer(cart).data)
 
     @extend_schema(request=CheckoutChoicesSerializer, responses=QuoteSerializer)
@@ -291,7 +319,7 @@ class CartViewSet(viewsets.GenericViewSet):
 class CartItemViewSet(viewsets.ModelViewSet):
     """Items of the current user's cart. PATCH changes the quantity only."""
 
-    queryset = CartItem.objects.select_related("book").prefetch_related("book__authors")
+    queryset = CartItem.objects.prefetch_related(BOOKS)
     permission_classes = [IsAuthenticated]
     filter_backends = []
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]

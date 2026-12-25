@@ -16,7 +16,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from catalog.checkout import place_order
-from catalog.models import DeliveryMethod, Order, PromoCode
+from catalog.models import Book, DeliveryMethod, Order, PromoCode
 from catalog.orders import cancel_order
 from catalog.pricing import CheckoutError, make_quote
 
@@ -59,7 +59,8 @@ def cart(api, book):
     ("fixed", "50", "49.99", "49.99"),
 ])
 def test_discount_amount(kind, value, goods, discount):
-    assert PromoCode(kind=kind, value=D(value)).discount_for(D(goods)) == D(discount)
+    promo = PromoCode(kind=kind, value=D(value))
+    assert make_quote([(Book(price=D(goods)), 1)], promo=promo).discount == D(discount)
 
 
 @pytest.mark.parametrize("goods, promo_value, delivery", [
@@ -68,7 +69,7 @@ def test_discount_amount(kind, value, goods, discount):
 def test_free_delivery_threshold_is_compared_after_discount(goods, promo_value, delivery):
     method = DeliveryMethod(price=D("80"), free_from=D("1000"))
     promo = PromoCode(kind="percent", value=D(promo_value)) if promo_value else None
-    quote = make_quote(D(goods), method, promo)
+    quote = make_quote([(Book(price=D(goods)), 1)], method, promo)
     assert quote.delivery == D(delivery)
     assert quote.total == quote.goods - quote.discount + quote.delivery
 
@@ -80,7 +81,10 @@ def test_order_copies_prices_address_and_discount(api, user, cart):
     method, address, promo = DeliveryMethodFactory(), AddressFactory(user=user), PromoCodeFactory(code="ten")
     choices = {"delivery_method": method.pk, "address": address.pk, "promo_code": " Ten "}
     quote = api.post(QUOTE, choices).data
-    assert quote == {"goods": "85.00", "discount": "8.50", "delivery": "80.00", "total": "156.50"}
+    assert quote == {
+        "goods": "85.00", "discount": "8.50", "promo_code": "TEN", "loyalty_percent": 0, "delivery": "80.00",
+        "total": "156.50",
+    }
     assert not Order.objects.exists()
     data = api.post(ORDERS, choices).data
     method.price, promo.value, cart.price = D("1"), D("50"), D("1")

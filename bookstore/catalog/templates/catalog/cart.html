@@ -1,5 +1,5 @@
 {% extends "catalog/base.html" %}
-{% load i18n localized %}
+{% load i18n l10n localized %}
 {% block title %}{% translate "Cart" %}{% endblock %}
 {% block content %}
 <h1>{% translate "Cart" %}</h1>
@@ -15,6 +15,7 @@
           {% if item.book %}
             <a href="{% url 'catalog:book_detail' item.book.pk %}">{{ item.book|local:"title" }}</a>
             × {{ item.quantity }} · {{ item.total }} {% translate "UAH" %}
+            {% if item.book.sale_percent %}<span class="badge text-bg-danger">−{{ item.book.sale_percent }}%</span>{% endif %}
           {% else %}
             {% translate "The book was removed from the catalog" %}
           {% endif %}
@@ -38,10 +39,15 @@
     {% endfor %}
   </ul>
   <p><strong>{% blocktranslate %}Total {{ total }} UAH{% endblocktranslate %}</strong></p>
+  {% if savings.discount %}
+    <p id="savings">{% include "catalog/_discount.html" with percent=savings.loyalty_percent %}: −{{ savings.discount }} {% translate "UAH" %}<br>
+      {% translate "With the discount" %}: <strong>{{ savings.total }} {% translate "UAH" %}</strong></p>
+  {% endif %}
   {% if can_checkout %}
     {% if user.is_authenticated %}
       <form method="post" action="{% url 'catalog:checkout' %}" id="checkout" class="card card-body d-block book-form mb-3">
         {% csrf_token %}
+        <input type="hidden" name="seen_goods" value="{{ total|unlocalize }}">
         {% include "catalog/_form_fields.html" %}
         {% if form.address %}
           <p><a href="{% url 'accounts:address_create' %}?next={% url 'catalog:cart' %}">{% translate "Add address" %}</a></p>
@@ -49,7 +55,7 @@
         {% if quote %}
           <dl class="book-facts" id="quote">
             <dt>{% translate "Books" %}</dt><dd>{{ quote.goods }} {% translate "UAH" %}</dd>
-            {% if quote.discount %}<dt>{% translate "Discount" %}</dt><dd>−{{ quote.discount }} {% translate "UAH" %}</dd>{% endif %}
+            {% if quote.discount %}<dt>{% include "catalog/_discount.html" with promo=quote.promo percent=quote.loyalty_percent %}</dt><dd>−{{ quote.discount }} {% translate "UAH" %}</dd>{% endif %}
             <dt>{% translate "Delivery" %}</dt><dd>{{ quote.delivery }} {% translate "UAH" %}</dd>
             <dt>{% translate "To pay" %}</dt><dd><strong>{{ quote.total }} {% translate "UAH" %}</strong></dd>
           </dl>

@@ -7,7 +7,8 @@ from factory.django import DjangoModelFactory
 
 from accounts.models import Address
 from catalog.models import (
-    Author, Book, Category, DeliveryMethod, Order, OrderItem, OrderStatusHistory, PromoCode, Publisher,
+    Author, Book, Category, DeliveryMethod, LoyaltyTier, Order, OrderItem, OrderStatusHistory, PromoCode, Promotion,
+    Publisher,
 )
 
 TEST_PASSWORD = "S3cure-pass-for-tests"
@@ -102,6 +103,35 @@ class PromoCodeFactory(DjangoModelFactory):
 
     code = factory.Sequence(lambda n: f"PROMO{n}")
     value = Decimal("10")
+
+
+class PromotionFactory(DjangoModelFactory):
+    """``books=[...]`` and ``categories=[...]`` choose what is on sale."""
+
+    class Meta:
+        model = Promotion
+        skip_postgeneration_save = True
+
+    name = factory.Sequence(lambda n: f"Promotion {n}")
+    percent = 20
+
+    @factory.post_generation
+    def books(self, create, extracted, **kwargs):
+        if create:
+            self.books.set(extracted or [])
+
+    @factory.post_generation
+    def categories(self, create, extracted, **kwargs):
+        if create:
+            self.categories.set(extracted or [])
+
+
+class LoyaltyTierFactory(DjangoModelFactory):
+    class Meta:
+        model = LoyaltyTier
+
+    min_total = Decimal("1000")
+    percent = 1
 
 
 class OrderFactory(DjangoModelFactory):

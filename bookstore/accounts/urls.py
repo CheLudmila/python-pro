@@ -24,6 +24,7 @@ urlpatterns = [
     path("profile/", views.ProfileView.as_view(), name="profile"),
     path("password/", views.ChangePasswordView.as_view(), name="password_change"),
     path("orders/", views.MyOrdersView.as_view(), name="orders"),
+    path("discount/", views.DiscountView.as_view(), name="discount"),
     path("wishlist/", views.WishlistView.as_view(), name="wishlist"),
     path("addresses/", views.AddressListView.as_view(), name="addresses"),
     path("addresses/add/", views.AddressCreateView.as_view(), name="address_create"),

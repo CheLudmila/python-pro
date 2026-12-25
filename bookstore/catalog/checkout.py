@@ -21,12 +21,15 @@ from accounts.forms import StyledFormMixin
 from .cart import UserCart, get_cart
 from .demo_payment import demo_payment_enabled
 from .localized import local
+from .loyalty import loyalty_of
 from .models import Book, DeliveryMethod, Order, OrderItem
 from .orders import PAYMENT_EXPIRED, OrderError, cancel_order, change_status, register_order
 from .pricing import CheckoutError, check_delivery, find_promo, make_quote
 from .returns import can_return
 
 logger = logging.getLogger(__name__)
+
+PROMO_NOT_USED = gettext_lazy("The promo code was not used: your prices are already better without it.")
 
 
 class QuantityForm(forms.Form):
@@ -90,10 +93,16 @@ def _cancel_expired(order):
 
 def _render_cart(request, form, quote=None):
     items = list(get_cart(request))
+    can_checkout = bool(items) and all(item["available"] for item in items)
+    if can_checkout and quote is None and request.user.is_authenticated:
+        savings = make_quote(_rows(items), loyalty_percent=loyalty_of(request.user).percent)
+    else:
+        savings = None
     return render(request, "catalog/cart.html", {
         "items": items,
         "total": sum((item["total"] for item in items if item["book"]), Decimal("0.00")),
-        "can_checkout": bool(items) and all(item["available"] for item in items),
+        "can_checkout": can_checkout,
+        "savings": savings,
         "form": form,
         "quote": quote,
     })
@@ -152,22 +161,27 @@ def cart_clear(request):
     return redirect("catalog:cart")
 
 
-def fill_order(order, rows):
-    """Snapshot ``(book, quantity)`` rows into a new order, write them off the stock and e-mail the buyer.
+def fill_order(order, rows, parts):
+    """Snapshot ``(book, quantity)`` rows and their discounts into a new order, write off the stock, e-mail the buyer.
 
     Raises ``OrderError`` if a book has run out; the caller's transaction must roll back then.
     """
     OrderItem.objects.bulk_create([
         OrderItem(
-            order=order, book=book, title=book.title, title_en=book.title_en, quantity=quantity, unit_price=book.price,
+            order=order, book=book, title=book.title, title_en=book.title_en, quantity=quantity,
+            unit_price=book.sale_price, discount=part,
         )
-        for book, quantity in rows
+        for (book, quantity), part in zip(rows, parts, strict=True)
     ])
     register_order(order, rows)
 
 
 def _goods_total(items):
     return sum((item["total"] for item in items), Decimal("0.00"))
+
+
+def _rows(items):
+    return [(item["book"], item["quantity"]) for item in items]
 
 
 def _available_items(cart, lock=False):
@@ -179,17 +193,18 @@ def _available_items(cart, lock=False):
 
 def quote_cart(user, delivery_method=None, address=None, promo_code=""):
     """What the user's cart would cost as an order; nothing is created."""
-    goods = _goods_total(_available_items(UserCart(user)))
+    items = _available_items(UserCart(user))
     check_delivery(delivery_method, address)
-    promo = find_promo(promo_code, user, goods) if promo_code else None
-    return make_quote(goods, delivery_method, promo)
+    promo = find_promo(promo_code, user, _goods_total(items)) if promo_code else None
+    return make_quote(_rows(items), delivery_method, promo, loyalty_of(user).percent)
 
 
-def place_order(user, email, delivery_method=None, address=None, promo_code="", seen_id=None):
+def place_order(user, email, delivery_method=None, address=None, promo_code="", seen_id=None, seen_goods=None):
     """Turn the user's cart into an order; raise ``OrderError`` and change nothing if it is impossible.
 
     ``seen_id`` is the ``order_id`` of the cart the buyer saw: a repeated submit returns the order
-    created by the first one, and a cart changed since then is refused.
+    created by the first one, and a cart changed since then is refused. So is one whose books cost
+    not ``seen_goods`` any more, e.g. because a sale has ended.
     """
     with transaction.atomic():
         cart = UserCart(user)
@@ -204,18 +219,21 @@ def place_order(user, email, delivery_method=None, address=None, promo_code="", 
         items = _available_items(cart, lock=True)  # lock books so price/stock stay consistent
         check_delivery(delivery_method, address)
         goods = _goods_total(items)
+        if seen_goods and seen_goods != str(goods):
+            raise OrderError(_("The prices have changed. Check your cart and create the order again."))
         promo = find_promo(promo_code, user, goods, lock=True) if promo_code else None
-        quote = make_quote(goods, delivery_method, promo)
+        quote = make_quote(_rows(items), delivery_method, promo, loyalty_of(user).percent)
         to_address = address if delivery_method and delivery_method.needs_address else None
         order = Order.objects.create(
             pk=cart.order_id, user=user, email=email, language=get_language() or settings.LANGUAGE_CODE,
             delivery_method=delivery_method,
-            delivery_price=quote.delivery, discount=quote.discount, promo_code=promo,
+            delivery_price=quote.delivery, discount=quote.discount, promo_code=quote.promo,
+            loyalty_percent=quote.loyalty_percent,
             recipient=to_address.recipient if to_address else "",
             phone=to_address.phone if to_address else "",
             delivery_address=str(to_address) if to_address else "",
         )
-        fill_order(order, [(item["book"], item["quantity"]) for item in items])
+        fill_order(order, _rows(items), quote.parts)
         cart.clear()
         if quote.total == 0:  # Stripe does not accept a zero payment
             change_status(order, Order.Status.PAID, user=user)
@@ -231,10 +249,16 @@ def create_order(request):
         return _render_cart(request, form)
     try:
         if "preview" in request.POST:
-            return _render_cart(request, form, quote_cart(request.user, **form.choices()))
+            quote = quote_cart(request.user, **form.choices())
+            if form.cleaned_data["promo_code"] and not quote.promo:
+                messages.info(request, PROMO_NOT_USED)
+            return _render_cart(request, form, quote)
         order = place_order(
-            request.user, form.cleaned_data["email"], seen_id=form.cleaned_data["order_id"], **form.choices(),
+            request.user, form.cleaned_data["email"], seen_id=form.cleaned_data["order_id"],
+            seen_goods=request.POST.get("seen_goods"), **form.choices(),
         )
+        if form.cleaned_data["promo_code"] and not order.promo_code_id:
+            messages.info(request, PROMO_NOT_USED)
     except CheckoutError as error:
         form.add_error(error.field if error.field in form.fields else None, str(error))
         return _render_cart(request, form)

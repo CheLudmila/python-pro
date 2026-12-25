@@ -1,0 +1,1 @@
+{% load i18n %}{% if promo %}{% translate "Discount" %} ({{ promo }}){% elif percent %}{% translate "Loyalty discount" %} {{ percent }}%{% else %}{% translate "Discount" %}{% endif %}
