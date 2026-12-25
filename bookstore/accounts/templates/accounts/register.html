@@ -4,9 +4,9 @@
 {% block title %}{% translate "Register" %} · {% translate "Bookstore" %}{% endblock %}
 {% block content %}
   <h1>{% translate "Register" %}</h1>
-  <form method="post" class="mt-3">
+  <form class="card card-body book-form mt-3" method="post">
     {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit" class="btn btn-primary">{% translate "Sign up" %}</button>
+    {% include "catalog/_form_fields.html" %}
+    <div><button class="btn btn-primary" type="submit">{% translate "Sign up" %}</button></div>
   </form>
 {% endblock %}

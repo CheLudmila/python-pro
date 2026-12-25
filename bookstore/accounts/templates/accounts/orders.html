@@ -1,0 +1,35 @@
+{% extends "catalog/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "My orders" %} · {% translate "Bookstore" %}{% endblock %}
+{% block content %}
+  <h1>{% translate "My orders" %}</h1>
+  {% include "accounts/_nav.html" %}
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <a class="btn btn-sm {% if current_status %}btn-outline-secondary{% else %}btn-secondary{% endif %}" href="{% url 'accounts:orders' %}">{% translate 'All' %}</a>
+    {% for value, label in statuses %}
+      <a class="btn btn-sm {% if value == current_status %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?status={{ value }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  {% if orders %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>{% translate 'Date' %}</th><th>{% translate 'Books' %}</th><th>{% translate 'Total' %}</th><th>{% translate 'Status' %}</th><th></th></tr></thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td>{{ order.created_at|date:'d.m.Y H:i' }}</td>
+              <td>{% for item in order.items.all %}{{ item.title }} × {{ item.quantity }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+              <td>{{ order.total }} {% translate 'UAH' %}</td>
+              <td>{{ order.get_status_display }}</td>
+              <td><a href="{% url 'catalog:order_detail' order.pk %}">{% translate 'Details' %}</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include 'catalog/_pagination.html' %}
+  {% else %}
+    <p>{% translate 'There are no orders here yet.' %}</p>
+  {% endif %}
+{% endblock %}

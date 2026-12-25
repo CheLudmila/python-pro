@@ -16,7 +16,7 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from .cart import Cart
+from .cart import get_cart
 from .models import Book, Order, OrderItem
 from .orders import PAYMENT_EXPIRED, OrderError, cancel_order, change_status, register_order
 
@@ -29,6 +29,8 @@ class QuantityForm(forms.Form):
 
 class CheckoutForm(forms.Form):
     email = forms.EmailField(label=gettext_lazy("Email for confirmation"))
+    # What the buyer saw: a repeated submit finds its order, a changed cart is not ordered blindly.
+    order_id = forms.UUIDField(required=False, widget=forms.HiddenInput)
 
 
 def _to_minor_units(amount):
@@ -64,7 +66,7 @@ def _cancel_expired(order):
 
 
 def _render_cart(request, form):
-    items = list(Cart(request))
+    items = list(get_cart(request))
     return render(request, "catalog/cart.html", {
         "items": items,
         "total": sum((item["total"] for item in items if item["book"]), Decimal("0.00")),
@@ -75,8 +77,11 @@ def _render_cart(request, form):
 
 @require_GET
 def cart_detail(request):
-    """Show the session cart with its total and, if every item is available, the checkout form."""
-    return _render_cart(request, CheckoutForm(initial={"email": getattr(request.user, "email", "")}))
+    """Show the cart with its total and, if every item is available, the checkout form."""
+    initial = {}
+    if request.user.is_authenticated:
+        initial = {"email": request.user.email, "order_id": get_cart(request).order_id}
+    return _render_cart(request, CheckoutForm(initial=initial))
 
 
 @require_POST
@@ -86,7 +91,7 @@ def cart_add(request, book_id):
     form = QuantityForm(request.POST)
     if form.is_valid():
         try:
-            Cart(request).add(book, form.cleaned_data["quantity"])
+            get_cart(request).add(book, form.cleaned_data["quantity"])
         except ValueError as error:
             messages.error(request, str(error))
     else:
@@ -97,14 +102,14 @@ def cart_add(request, book_id):
 @require_POST
 def cart_remove(request, book_id):
     """POST: remove a book from the cart (no-op if it is not there)."""
-    Cart(request).remove(book_id)
+    get_cart(request).remove(book_id)
     return redirect("catalog:cart")
 
 
 @require_POST
 def cart_clear(request):
     """POST: empty the cart."""
-    Cart(request).clear()
+    get_cart(request).clear()
     return redirect("catalog:cart")
 
 
@@ -140,30 +145,32 @@ def create_order(request):
     Books are row-locked inside one transaction; the confirmation e-mail is sent on commit.
     Re-submitting the same cart is idempotent (same order id).
     """
-    cart = Cart(request)
+    cart = get_cart(request)
     form = CheckoutForm(request.POST)
     if not form.is_valid():
         return _render_cart(request, form)
 
     try:
         with transaction.atomic():
-            items = list(cart.items(lock=True))  # lock books so price/stock stay consistent
-            # Looked up under the lock and before the stock check: a parallel submit of the same
-            # cart may have just created the order and taken the last copies.
-            order = Order.objects.filter(pk=cart.order_id, user=request.user).first()
+            cart.lock()
+            seen_id = form.cleaned_data["order_id"]
+            # Looked up under the lock: a parallel submit may have just created the order.
+            order = Order.objects.filter(pk=seen_id, user=request.user).first() if seen_id else None
             if order is None:
+                if seen_id and seen_id != cart.order_id:
+                    raise OrderError(_("Your cart has changed. Check it and create the order again."))
+                items = list(cart.items(lock=True))  # lock books so price/stock stay consistent
                 if not items or not all(item["available"] for item in items):
                     raise OrderError(_("Check book availability and quantities in your cart."))
                 order = Order.objects.create(
                     pk=cart.order_id, user=request.user, email=form.cleaned_data["email"],
                 )
                 fill_order(order, [(item["book"], item["quantity"]) for item in items])
+                cart.clear()
     except OrderError as error:
         messages.error(request, str(error))
         return redirect("catalog:cart")
 
-    cart.clear()
-    request.session["last_book_order"] = str(order.pk)
     return redirect("catalog:order_detail", order_id=order.pk)
 
 

@@ -69,9 +69,8 @@ def test_webhook_ignores_unpaid_session(client, stripe_settings):
 
 def test_cart_items_lock_flag_returns_same_rows(client, book):
     # Generated with AI, reviewed and modified
-    from catalog.cart import Cart
+    from catalog.cart import SessionCart
 
     client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 2})
-    request = SimpleNamespace(session=client.session)
-    cart = Cart(request)
+    cart = SessionCart(client.session)
     assert [i["quantity"] for i in cart.items(lock=True)] == [i["quantity"] for i in cart] == [2]

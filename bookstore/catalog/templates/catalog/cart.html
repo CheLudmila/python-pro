@@ -3,8 +3,8 @@
 {% block title %}{% translate "Cart" %}{% endblock %}
 {% block content %}
 <h1>{% translate "Cart" %}</h1>
-{% if request.session.last_book_order and user.is_authenticated %}
-  <p><a href="{% url 'catalog:order_detail' request.session.last_book_order %}">{% translate "Latest order" %}</a></p>
+{% if user.is_authenticated %}
+  <p><a href="{% url 'accounts:orders' %}">{% translate "My orders" %}</a></p>
 {% endif %}
 {% if items %}
   <ul class="list-group mb-3">
@@ -31,7 +31,7 @@
     {% if user.is_authenticated %}
       <form method="post" action="{% url 'catalog:checkout' %}" class="mb-3">
         {% csrf_token %}
-        {{ form.as_p }}
+        {% include "catalog/_form_fields.html" %}
         <button type="submit" class="btn btn-primary">{% translate "Create order" %}</button>
       </form>
     {% else %}

@@ -4,10 +4,11 @@
 {% block title %}{% translate "Log in" %} · {% translate "Bookstore" %}{% endblock %}
 {% block content %}
   <h1>{% translate "Log in" %}</h1>
-  <form method="post" class="mt-3">
+  <form class="card card-body book-form mt-3" method="post">
     {% csrf_token %}
-    {{ form.as_p }}
+    {% include "catalog/_form_fields.html" %}
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-    <button type="submit" class="btn btn-primary">{% translate "Log in" %}</button>
+    <div><button class="btn btn-primary" type="submit">{% translate "Log in" %}</button></div>
   </form>
+  <p class="mt-3"><a href="{% url 'accounts:password_reset' %}">{% translate "Forgot your password?" %}</a></p>
 {% endblock %}

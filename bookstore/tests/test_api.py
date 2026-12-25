@@ -375,7 +375,9 @@ def test_docs_and_schema_are_public(anon):
     schema = anon.get("/api/schema/", {"format": "json"}).json()
     assert {BOOKS, CATEGORIES, CART, CART_ITEMS, ORDERS, TOKEN} <= set(schema["paths"])
     tags = {tag for path in schema["paths"].values() for operation in path.values() for tag in operation["tags"]}
-    assert tags == {"authors", "books", "categories", "publishers", "cart", "orders", "token"}
+    assert tags == {
+        "addresses", "authors", "books", "categories", "publishers", "cart", "orders", "profile", "token",
+    }
 
 
 def test_debug_toolbar_is_hidden_on_api_pages(rf, settings):

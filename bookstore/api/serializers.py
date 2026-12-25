@@ -2,8 +2,39 @@ from django.utils.translation import gettext as _
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from accounts.models import EMAIL_TAKEN, Address, User
 from catalog.fields import normalize_isbn
 from catalog.models import Author, Book, Cart, CartItem, Category, Order, OrderItem, OrderStatusHistory, Publisher
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(max_length=254, required=False)
+    current_password = serializers.CharField(write_only=True, required=False, trim_whitespace=False)
+
+    class Meta:
+        model = User
+        fields = ("username", "first_name", "last_name", "email", "current_password")
+        read_only_fields = ("username",)
+
+    def validate_email(self, email):
+        if User.email_taken(email, exclude_pk=self.instance.pk):
+            raise serializers.ValidationError(EMAIL_TAKEN, code="unique")
+        return email
+
+    def validate(self, data):
+        password = data.pop("current_password", "")
+        if data.get("email", self.instance.email) != self.instance.email:
+            if not self.instance.check_password(password):
+                raise serializers.ValidationError(
+                    {"current_password": [_("Enter your current password to change the email address.")]},
+                )
+        return data
+
+
+class AddressSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Address
+        fields = ("id", "recipient", "phone", "city", "street", "postal_code", "is_default")
 
 
 class CategoryBriefSerializer(serializers.ModelSerializer):
