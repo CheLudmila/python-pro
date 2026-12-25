@@ -238,7 +238,8 @@ def test_api_authors_and_publishers_permissions(admin_api, path, model):
 
 def test_seed_demo_is_valid_and_repeatable(client):
     call_command("seed_demo", verbosity=0)
-    assert Book.objects.count() == 25
+    assert Book.objects.count() == 52
+    assert Book.objects.filter(category__slug="self-development").exclude(cover="").count() == 27
     for book in Book.objects.all():
         book.full_clean()
     Book.objects.filter(title="Кобзар").update(price="1.00")
@@ -246,7 +247,7 @@ def test_seed_demo_is_valid_and_repeatable(client):
     call_command("seed_demo", verbosity=0)
     assert counts == (Book.objects.count(), Author.objects.count(), Publisher.objects.count())
     assert Book.objects.get(title="Кобзар").price == 1
-    assert client.get("/").context["paginator"].num_pages == 3
+    assert client.get("/").context["paginator"].num_pages == 5
 
 
 @pytest.mark.django_db(transaction=True)
