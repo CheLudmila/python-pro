@@ -179,7 +179,9 @@ def test_menu_lists_categories_with_books(client):
 def test_menu_puts_the_ninth_category_under_more(client):
     for index in range(8):
         BookFactory(category=CategoryFactory(slug=f"c{index}", name=f"Категорія {index}"))
-    assert 'id="categories-menu"' not in client.get("/").content.decode()
+    html = client.get("/").content.decode()
+    menu = html.index('id="categories-menu"')
+    assert html.index("/?category=c7") < menu < html.index(reverse("catalog:author_list"))
     BookFactory(category=CategoryFactory(slug="c8", name="Категорія 8"))
     html = client.get("/").content.decode()
     assert html.index('id="categories-menu"') < html.index("/?category=c8")

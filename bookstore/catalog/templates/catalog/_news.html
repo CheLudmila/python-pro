@@ -1,0 +1,18 @@
+{% load i18n localized %}
+{% with news_list=menu_news %}{% if news_list %}
+<section class="container pt-3" id="news" aria-label="{% translate 'News' %}">
+  {% for news in news_list %}
+    <div class="site-news" data-news>
+      <div>
+        <strong>{{ news|local:"title" }}</strong>
+        <div>{{ news|local:"text"|urlize|linebreaksbr }}</div>
+      </div>
+      <form method="post" action="{% url 'catalog:news_close' news.pk %}" class="news-close">
+        {% csrf_token %}
+        {% if request.method == "GET" %}<input type="hidden" name="next" value="{{ request.get_full_path }}">{% endif %}
+        <button type="submit" class="btn-close" aria-label="{% translate 'Close the news' %}" title="{% translate 'Close the news' %}"></button>
+      </form>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}{% endwith %}

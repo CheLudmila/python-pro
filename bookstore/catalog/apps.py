@@ -35,8 +35,10 @@ class CatalogConfig(AppConfig):
 
     def ready(self):
         from .cart import merge_session_cart
+        from .news import merge_closed_news
         from .stock_alerts import stock_moved
 
         user_logged_in.connect(merge_session_cart, dispatch_uid="catalog.merge_session_cart")
+        user_logged_in.connect(merge_closed_news, dispatch_uid="catalog.merge_closed_news")
         connection_created.connect(use_unicode_like, dispatch_uid="catalog.use_unicode_like")
         post_save.connect(stock_moved, sender="catalog.StockMovement", dispatch_uid="catalog.stock_moved")

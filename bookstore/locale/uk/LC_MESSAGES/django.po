@@ -733,6 +733,40 @@ msgstr "Каталог"
 msgid "Dark theme"
 msgstr "Темна тема"
 
+msgid "News"
+msgstr "Новини"
+
+msgid "News item"
+msgstr "Новина"
+
+msgid "Text"
+msgstr "Текст"
+
+msgid "Text in English"
+msgstr "Текст англійською"
+
+msgid "Show from"
+msgstr "Показувати з"
+
+msgid "Show until"
+msgstr "Показувати до"
+
+msgid ""
+"After that the news stays only on the page of news. Empty: until it is "
+"closed."
+msgstr ""
+"Після цього новина лишається тільки на сторінці новин. Порожньо: доки її не "
+"закриють."
+
+msgid "Closed by customers"
+msgstr "Закрили покупці"
+
+msgid "Close the news"
+msgstr "Закрити новину"
+
+msgid "There is no news yet."
+msgstr "Новин поки немає."
+
 msgid "Only a damaged or a wrong book can be returned."
 msgstr "Повернути можна лише пошкоджену або не ту книгу."
 

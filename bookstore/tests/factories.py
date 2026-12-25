@@ -7,8 +7,8 @@ from factory.django import DjangoModelFactory
 
 from accounts.models import Address
 from catalog.models import (
-    Author, Book, Category, DeliveryMethod, LoyaltyTier, Order, OrderItem, OrderStatusHistory, PromoCode, Promotion,
-    Publisher,
+    Author, Book, Category, DeliveryMethod, LoyaltyTier, News, Order, OrderItem, OrderStatusHistory, PromoCode,
+    Promotion, Publisher,
 )
 
 TEST_PASSWORD = "S3cure-pass-for-tests"
@@ -131,6 +131,14 @@ class PromotionFactory(DjangoModelFactory):
     def categories(self, create, extracted, **kwargs):
         if create:
             self.categories.set(extracted or [])
+
+
+class NewsFactory(DjangoModelFactory):
+    class Meta:
+        model = News
+
+    title = factory.Sequence(lambda n: f"News {n}")
+    text = "Text"
 
 
 class LoyaltyTierFactory(DjangoModelFactory):

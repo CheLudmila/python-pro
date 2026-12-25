@@ -424,6 +424,61 @@ class Promotion(models.Model):
         return local(self, "name")
 
 
+class NewsQuerySet(models.QuerySet):
+    def published(self):
+        """What visitors may read on the page of news, also after the end of the period."""
+        return self.filter(is_active=True, starts_at__lte=timezone.now())
+
+    def running(self):
+        """What is shown under the header."""
+        return self.published().filter(models.Q(ends_at=None) | models.Q(ends_at__gt=timezone.now()))
+
+
+class News(models.Model):
+    """A short message to all visitors. See ``catalog.news``."""
+
+    title = models.CharField(_("Title"), max_length=150)
+    title_en = models.CharField(_("Title in English"), max_length=150, blank=True)
+    text = models.TextField(_("Text"), max_length=1000)
+    text_en = models.TextField(_("Text in English"), max_length=1000, blank=True)
+    starts_at = models.DateTimeField(_("Show from"), default=timezone.now)
+    ends_at = models.DateTimeField(
+        _("Show until"), null=True, blank=True,
+        help_text=_("After that the news stays only on the page of news. Empty: until it is closed."),
+    )
+    is_active = models.BooleanField(_("Active"), default=True)
+
+    objects = NewsQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-starts_at", "-pk"]
+        verbose_name = _("News item")
+        verbose_name_plural = _("News")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(ends_at=None) | models.Q(ends_at__gt=models.F("starts_at")),
+                name="news_period_valid",
+                violation_error_message=_("The end of the period must be later than its start."),
+            ),
+        ]
+
+    def __str__(self):
+        return local(self, "title")
+
+
+class ClosedNews(models.Model):
+    """The user has closed the news and does not want to see it again."""
+
+    news = models.ForeignKey(News, related_name="closed_by", on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="closed_news", on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["news", "user"], name="closed_news_once")]
+
+    def __str__(self):
+        return f"{self.user_id}: {self.news_id}"
+
+
 class LoyaltyTier(models.Model):
     """Customers who have bought books for ``min_total`` get ``percent`` off. See ``catalog.loyalty``."""
 

@@ -1,6 +1,6 @@
 from django_filters import rest_framework as filters
 
-from catalog.models import Book, Order, ReturnRequest
+from catalog.models import Book, News, Order, ReturnRequest
 
 
 class BookFilter(filters.FilterSet):
@@ -32,6 +32,19 @@ class BookFilter(filters.FilterSet):
 
     def filter_ebook(self, queryset, name, value):
         return queryset.with_ebook() if value else queryset.exclude(pk__in=Book.objects.with_ebook().values("pk"))
+
+
+class NewsFilter(filters.FilterSet):
+    closed = filters.BooleanFilter()
+    running = filters.BooleanFilter(method="filter_running")
+
+    class Meta:
+        model = News
+        fields = ("closed", "running")
+
+    def filter_running(self, queryset, name, value):
+        running = News.objects.running().values("pk")
+        return queryset.filter(pk__in=running) if value else queryset.exclude(pk__in=running)
 
 
 class OrderFilter(filters.FilterSet):

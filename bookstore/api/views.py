@@ -21,8 +21,10 @@ from catalog.demo_payment import DemoCardForm, PaymentDeclined, pay_with_demo_ca
 from catalog.ebooks import ebook_response
 from catalog.loyalty import loyalty_of
 from catalog.models import (
-    Book, Cart, CartItem, DeliveryMethod, Order, PromoCode, Promotion, ReturnRequest, Review, StockAlert, WishlistItem,
+    Book, Cart, CartItem, DeliveryMethod, News, Order, PromoCode, Promotion, ReturnRequest, Review, StockAlert,
+    WishlistItem,
 )
+from catalog.news import close, with_closed
 from catalog.orders import OrderError, cancel_order, change_status, return_stock
 from catalog.pricing import CheckoutError
 from catalog.queries import authors_with_book_count, category_statistics, publishers_with_book_count
@@ -30,12 +32,12 @@ from catalog.reports import PeriodForm, sales_report
 from catalog.returns import change_return, create_return
 
 from .exceptions import Conflict, PaymentRequired
-from .filters import BookFilter, OrderFilter, ReturnFilter
+from .filters import BookFilter, NewsFilter, OrderFilter, ReturnFilter
 from .permissions import IsOwnerOrReadOnly, ModelPermissions, PublicReadModelWrite, needs
 from .serializers import (
     AddressSerializer, AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer,
     CartSerializer, CategorySerializer, CheckoutChoicesSerializer, DeliveryMethodSerializer,
-    LoyaltySerializer,
+    LoyaltySerializer, NewsSerializer,
     DemoPaymentSerializer, OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer,
     PromotionSerializer, PublisherSerializer, QuoteSerializer, ReturnAnswerSerializer, ReturnCreateSerializer,
     ReturnSerializer,
@@ -274,6 +276,28 @@ class PromotionViewSet(viewsets.ModelViewSet):
     permission_classes = [ModelPermissions]
     filterset_fields = ("is_active",)
     search_fields = ("name", "name_en")
+
+
+class NewsViewSet(viewsets.ModelViewSet):
+    """Shop news. Visitors see the published ones; writing and reading the others needs a permission."""
+
+    queryset = News.objects.all()
+    serializer_class = NewsSerializer
+    permission_classes = [PublicReadModelWrite]
+    filterset_class = NewsFilter
+    search_fields = ("title", "title_en", "text", "text_en")
+    ordering_fields = ("starts_at",)
+
+    def get_queryset(self):
+        user = self.request.user
+        return with_closed(News.objects.all() if user.has_perm("catalog.view_news") else News.objects.published(), user)
+
+    @extend_schema(request=None, responses={204: None})
+    @action(detail=True, methods=["post"], url_path="close", permission_classes=[IsAuthenticated])
+    def close_news(self, request, pk=None):
+        """Do not show this news to the current user any more; it may be repeated."""
+        close(request.user, self.get_object())
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class LoyaltyView(views.APIView):
