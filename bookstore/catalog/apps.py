@@ -4,6 +4,7 @@ from functools import lru_cache
 from django.apps import AppConfig
 from django.contrib.auth.signals import user_logged_in
 from django.db.backends.signals import connection_created
+from django.db.models.signals import post_save
 
 
 @lru_cache(maxsize=256)
@@ -34,6 +35,8 @@ class CatalogConfig(AppConfig):
 
     def ready(self):
         from .cart import merge_session_cart
+        from .stock_alerts import stock_moved
 
         user_logged_in.connect(merge_session_cart, dispatch_uid="catalog.merge_session_cart")
         connection_created.connect(use_unicode_like, dispatch_uid="catalog.use_unicode_like")
+        post_save.connect(stock_moved, sender="catalog.StockMovement", dispatch_uid="catalog.stock_moved")

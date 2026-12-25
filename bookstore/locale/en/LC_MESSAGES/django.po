@@ -897,6 +897,112 @@ msgstr ""
 msgid "The same book is listed twice."
 msgstr ""
 
+msgid "Order paid"
+msgstr ""
+
+msgid "We have received the payment for order No. %(order)s: %(total)s UAH."
+msgstr ""
+
+msgid "Order shipped"
+msgstr ""
+
+msgid "Order No. %(order)s is on its way to you."
+msgstr ""
+
+msgid "Order delivered"
+msgstr ""
+
+msgid "Order No. %(order)s has been delivered."
+msgstr ""
+
+msgid "Order cancelled"
+msgstr ""
+
+msgid "Order No. %(order)s has been cancelled."
+msgstr ""
+
+msgid "Return request received"
+msgstr ""
+
+msgid ""
+"We have received your return request No. %(number)s and will answer it soon."
+msgstr ""
+
+msgid "Return approved"
+msgstr ""
+
+msgid "Return No. %(number)s is approved. Please send us the books."
+msgstr ""
+
+msgid "Return rejected"
+msgstr ""
+
+msgid "Unfortunately, return No. %(number)s is rejected."
+msgstr ""
+
+msgid "Returned books received"
+msgstr ""
+
+msgid "We have received the books of return No. %(number)s."
+msgstr ""
+
+msgid "Tracking number: %(number)s"
+msgstr ""
+
+msgid "You can return the books within %(days)s days."
+msgstr ""
+
+msgid "Reason: %(reason)s"
+msgstr ""
+
+msgid "The shop will refund %(sum)s UAH."
+msgstr ""
+
+msgid "Amount to refund: %(sum)s UAH"
+msgstr ""
+
+msgid "Answer of the shop: %(answer)s"
+msgstr ""
+
+msgid "Back in stock: %(title)s"
+msgstr ""
+
+msgid "“%(title)s” is in stock again. Price: %(price)s UAH."
+msgstr ""
+
+msgid "Hello!"
+msgstr ""
+
+msgid "Stock alert"
+msgstr ""
+
+msgid "Stock alerts"
+msgstr ""
+
+msgid "This book is already in stock."
+msgstr ""
+
+msgid "Add an email address to your profile first."
+msgstr ""
+
+msgid "We will write to %(email)s when the book is in stock."
+msgstr ""
+
+msgid "We will not write to you about this book."
+msgstr ""
+
+msgid "You will get an email when the book is in stock."
+msgstr ""
+
+msgid "Do not notify me"
+msgstr ""
+
+msgid "Notify me when available"
+msgstr ""
+
+msgid "Log in to get an email when the book is in stock"
+msgstr ""
+
 msgid "Pay with Stripe"
 msgstr ""
 

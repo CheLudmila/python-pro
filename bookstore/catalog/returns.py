@@ -9,6 +9,7 @@ from django.db.models import F, Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from .emails import return_changed
 from .models import Book, Order, ReturnItem, ReturnRequest, StockMovement
 from .orders import OrderError
 from .pricing import CheckoutError
@@ -110,6 +111,7 @@ def create_return(order, reason, quantities, comment=""):
         ReturnItem.objects.bulk_create(
             ReturnItem(request=request, order_item=item, quantity=quantity) for item, quantity in picked
         )
+        return_changed(request, request.status)
     return request
 
 
@@ -148,4 +150,5 @@ def change_return(request, status, user=None, answer=""):
             current.received_at, current.received_by = timezone.now(), user
             _restock(current)
         current.save()
+        return_changed(current, status)
     return current

@@ -27,6 +27,18 @@
         <input id="quantity" name="quantity" type="number" min="1" max="{{ book.stock }}" value="1" required class="form-control w-auto">
         <button class="btn btn-success" type="submit">{% translate "Add to cart" %}</button>
       </form>
+    {% elif user.is_authenticated %}
+      <form method="post" action="{% url 'catalog:stock_alert' book.pk %}" class="mb-3">
+        {% csrf_token %}
+        {% if has_stock_alert %}
+          <p>{% translate "You will get an email when the book is in stock." %}</p>
+          <button class="btn btn-outline-secondary" name="add" value="0" type="submit">{% translate "Do not notify me" %}</button>
+        {% else %}
+          <button class="btn btn-success" name="add" value="1" type="submit">{% translate "Notify me when available" %}</button>
+        {% endif %}
+      </form>
+    {% else %}
+      <p><a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">{% translate "Log in to get an email when the book is in stock" %}</a></p>
     {% endif %}
     {% if user.is_authenticated %}
       <form method="post" action="{% url 'catalog:wishlist_toggle' book.pk %}" class="mb-3">

@@ -21,11 +21,11 @@ services:
       start_period: 30s
       retries: 5
 
-  # Returns books held by orders that nobody paid for.
+  # Returns books held by orders that nobody paid for and repeats failed "back in stock" e-mails.
   scheduler:
     build: .
     env_file: .env
-    command: ["sh", "-c", "while true; do python manage.py cancel_expired_orders || true; sleep 600; done"]
+    command: ["sh", "-c", "while true; do python manage.py cancel_expired_orders || true; python manage.py send_stock_alerts || true; sleep 600; done"]
     init: true
     depends_on:
       web:

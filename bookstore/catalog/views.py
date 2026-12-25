@@ -6,7 +6,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from .community import ReviewForm
 from .forms import BookForm, BookFilterForm
-from .models import Author, Book, Publisher, Review, WishlistItem
+from .models import Author, Book, Publisher, Review, StockAlert, WishlistItem
 from .queries import authors_with_book_count, publishers_with_book_count, search_books
 
 
@@ -45,6 +45,7 @@ class BookDetailView(DetailView):
             own = Review.objects.filter(book=self.object, user=user).first()
             context["own_review"] = own
             context["in_wishlist"] = WishlistItem.objects.filter(book=self.object, user=user).exists()
+            context["has_stock_alert"] = StockAlert.objects.filter(book=self.object, user=user).exists()
             if own or Review.allowed(user, self.object):
                 context["review_form"] = ReviewForm(instance=own)
         return super().get_context_data(**context, **kwargs)

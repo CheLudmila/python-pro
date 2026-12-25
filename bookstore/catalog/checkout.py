@@ -6,11 +6,11 @@ from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.mail import send_mail
 from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.csrf import csrf_exempt
@@ -148,19 +148,8 @@ def cart_clear(request):
     return redirect("catalog:cart")
 
 
-def _send_order_email(order):
-    """E-mail the order confirmation in the active language."""
-    send_mail(
-        _("Order created"),
-        _("Order No. %(order)s has been created. Amount due: %(total)s UAH.")
-        % {"order": order.pk, "total": f"{order.total:.2f}"},
-        settings.DEFAULT_FROM_EMAIL,
-        [order.email],
-    )
-
-
 def fill_order(order, rows):
-    """Snapshot ``(book, quantity)`` rows into a new order, write them off the stock and e-mail on commit.
+    """Snapshot ``(book, quantity)`` rows into a new order, write them off the stock and e-mail the buyer.
 
     Raises ``OrderError`` if a book has run out; the caller's transaction must roll back then.
     """
@@ -169,7 +158,6 @@ def fill_order(order, rows):
         for book, quantity in rows
     ])
     register_order(order, rows)
-    transaction.on_commit(lambda: _send_order_email(order), robust=True)
 
 
 def _goods_total(items):
@@ -214,7 +202,8 @@ def place_order(user, email, delivery_method=None, address=None, promo_code="", 
         quote = make_quote(goods, delivery_method, promo)
         to_address = address if delivery_method and delivery_method.needs_address else None
         order = Order.objects.create(
-            pk=cart.order_id, user=user, email=email, delivery_method=delivery_method,
+            pk=cart.order_id, user=user, email=email, language=get_language() or settings.LANGUAGE_CODE,
+            delivery_method=delivery_method,
             delivery_price=quote.delivery, discount=quote.discount, promo_code=promo,
             recipient=to_address.recipient if to_address else "",
             phone=to_address.phone if to_address else "",

@@ -7,8 +7,10 @@ from accounts.models import EMAIL_TAKEN, Address, User
 from catalog.fields import normalize_isbn
 from catalog.models import (
     Author, Book, Cart, CartItem, Category, DeliveryMethod, Order, OrderItem, OrderStatusHistory, PromoCode,
-    Publisher, ReturnItem, ReturnRequest, Review, WishlistItem,
+    Publisher, ReturnItem, ReturnRequest, Review, StockAlert, WishlistItem,
 )
+
+from catalog.stock_alerts import AlertError, subscribe
 
 
 class ProfileSerializer(serializers.ModelSerializer):
@@ -176,6 +178,21 @@ class WishlistItemSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return WishlistItem.objects.get_or_create(**validated_data)[0]
+
+
+class StockAlertSerializer(serializers.ModelSerializer):
+    book = BookBriefSerializer(read_only=True)
+    book_id = serializers.PrimaryKeyRelatedField(queryset=Book.objects.all(), source="book", write_only=True)
+
+    class Meta:
+        model = StockAlert
+        fields = ("id", "book", "book_id", "created_at")
+
+    def create(self, validated_data):
+        try:
+            return subscribe(**validated_data)
+        except AlertError as error:
+            raise serializers.ValidationError({"book_id": [str(error)]}) from error
 
 
 def _check_stock(book, quantity):

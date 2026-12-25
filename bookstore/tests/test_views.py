@@ -132,7 +132,7 @@ def test_checkout_empty_cart_redirects_with_error(auth_client):
 
 def test_checkout_sends_confirmation_email_via_mock(auth_client, book, django_capture_on_commit_callbacks):
     auth_client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 2})
-    with patch("catalog.checkout.send_mail") as send_mail:
+    with patch("catalog.emails.send_mail") as send_mail:
         with django_capture_on_commit_callbacks(execute=True):
             auth_client.post(reverse("catalog:checkout"), {"email": "buyer@example.com"})
     send_mail.assert_called_once()

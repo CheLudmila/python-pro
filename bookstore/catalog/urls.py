@@ -39,6 +39,7 @@ urlpatterns = [
     path("books/<int:pk>/review/", community.review_save, name="review_save"),
     path("books/<int:pk>/review/delete/", community.review_delete, name="review_delete"),
     path("books/<int:pk>/wishlist/", community.wishlist_toggle, name="wishlist_toggle"),
+    path("books/<int:pk>/stock-alert/", community.stock_alert_toggle, name="stock_alert"),
     path("books/<int:pk>/edit/", views.BookUpdateView.as_view(), name="book_update"),
     path("books/<int:pk>/delete/", views.BookDeleteView.as_view(), name="book_delete"),
 ]

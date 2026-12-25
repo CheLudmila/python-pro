@@ -905,6 +905,112 @@ msgstr "Виторг без повернень, грн"
 msgid "The same book is listed twice."
 msgstr "Ту саму книгу вказано двічі."
 
+msgid "Order paid"
+msgstr "Замовлення оплачено"
+
+msgid "We have received the payment for order No. %(order)s: %(total)s UAH."
+msgstr "Ми отримали оплату замовлення № %(order)s: %(total)s грн."
+
+msgid "Order shipped"
+msgstr "Замовлення відправлено"
+
+msgid "Order No. %(order)s is on its way to you."
+msgstr "Замовлення № %(order)s уже прямує до вас."
+
+msgid "Order delivered"
+msgstr "Замовлення доставлено"
+
+msgid "Order No. %(order)s has been delivered."
+msgstr "Замовлення № %(order)s доставлено."
+
+msgid "Order cancelled"
+msgstr "Замовлення скасовано"
+
+msgid "Order No. %(order)s has been cancelled."
+msgstr "Замовлення № %(order)s скасовано."
+
+msgid "Return request received"
+msgstr "Заявку на повернення отримано"
+
+msgid ""
+"We have received your return request No. %(number)s and will answer it soon."
+msgstr "Ми отримали вашу заявку на повернення № %(number)s і скоро відповімо."
+
+msgid "Return approved"
+msgstr "Повернення схвалено"
+
+msgid "Return No. %(number)s is approved. Please send us the books."
+msgstr "Повернення № %(number)s схвалено. Будь ласка, надішліть нам книги."
+
+msgid "Return rejected"
+msgstr "Повернення відхилено"
+
+msgid "Unfortunately, return No. %(number)s is rejected."
+msgstr "На жаль, повернення № %(number)s відхилено."
+
+msgid "Returned books received"
+msgstr "Повернені книги отримано"
+
+msgid "We have received the books of return No. %(number)s."
+msgstr "Ми отримали книги за поверненням № %(number)s."
+
+msgid "Tracking number: %(number)s"
+msgstr "Номер відправлення: %(number)s"
+
+msgid "You can return the books within %(days)s days."
+msgstr "Повернути книги можна протягом %(days)s днів."
+
+msgid "Reason: %(reason)s"
+msgstr "Причина: %(reason)s"
+
+msgid "The shop will refund %(sum)s UAH."
+msgstr "Магазин поверне %(sum)s грн."
+
+msgid "Amount to refund: %(sum)s UAH"
+msgstr "Сума до повернення: %(sum)s грн"
+
+msgid "Answer of the shop: %(answer)s"
+msgstr "Відповідь магазину: %(answer)s"
+
+msgid "Back in stock: %(title)s"
+msgstr "Знову в наявності: %(title)s"
+
+msgid "“%(title)s” is in stock again. Price: %(price)s UAH."
+msgstr "Книга «%(title)s» знову в наявності. Ціна: %(price)s грн."
+
+msgid "Hello!"
+msgstr "Вітаємо!"
+
+msgid "Stock alert"
+msgstr "Підписка на наявність"
+
+msgid "Stock alerts"
+msgstr "Підписки на наявність"
+
+msgid "This book is already in stock."
+msgstr "Ця книга вже є в наявності."
+
+msgid "Add an email address to your profile first."
+msgstr "Спершу додайте електронну пошту у профілі."
+
+msgid "We will write to %(email)s when the book is in stock."
+msgstr "Ми напишемо на %(email)s, коли книга з'явиться в наявності."
+
+msgid "We will not write to you about this book."
+msgstr "Ми не писатимемо вам про цю книгу."
+
+msgid "You will get an email when the book is in stock."
+msgstr "Ви отримаєте лист, коли книга з'явиться в наявності."
+
+msgid "Do not notify me"
+msgstr "Не повідомляти"
+
+msgid "Notify me when available"
+msgstr "Повідомити про наявність"
+
+msgid "Log in to get an email when the book is in stock"
+msgstr "Увійдіть, щоб отримати лист, коли книга з'явиться"
+
 msgid "Pay with Stripe"
 msgstr "Оплатити через Stripe"
 

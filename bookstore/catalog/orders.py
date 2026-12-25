@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
 
+from .emails import order_changed
 from .models import Book, Order, OrderStatusHistory, StockMovement
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,7 @@ class OrderError(Exception):
 
 
 def register_order(order, rows):
-    """Write ``(book, quantity)`` rows of a new order off the stock and start its history.
+    """Write ``(book, quantity)`` rows of a new order off the stock, start its history and e-mail the buyer.
 
     Call it inside ``atomic()``: ``OrderError`` has to roll the whole order back.
     """
@@ -45,6 +46,7 @@ def register_order(order, rows):
         for book, quantity in rows
     ])
     OrderStatusHistory.objects.create(order=order, status=order.status, user=order.user)
+    order_changed(order, order.status)
 
 
 def return_stock(order):
@@ -87,6 +89,7 @@ def change_status(order, status, user=None, note="", unchanged=False):
         if status == Status.CANCELLED:
             return_stock(current)
         OrderStatusHistory.objects.create(order=current, status=status, user=user, note=note)
+        order_changed(current, status)
     order.status, order.paid_at = current.status, current.paid_at
 
 
