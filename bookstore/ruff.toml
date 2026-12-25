@@ -1,0 +1,5 @@
+line-length = 120
+extend-exclude = ["migrations", "docs", "staticfiles"]
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "C4"]

@@ -8,11 +8,13 @@ import random
 from decimal import Decimal
 from io import BytesIO
 
+from django.contrib.auth.models import Group
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from PIL import Image, ImageDraw
 
+from accounts.models import Address, User
 from catalog.fields import isbn13_check_digit
 from catalog.models import Author, Book, Category, DeliveryMethod, PromoCode, Publisher
 
@@ -110,6 +112,12 @@ DELIVERY = [
 
 PROMO_CODES = [("WELCOME10", "percent", "10", "0"), ("MINUS100", "fixed", "100", "800")]
 
+# username: group; the customer also gets an address
+DEMO_USERS = {
+    "demo_customer": None, "demo_editor": "Catalog editors", "demo_manager": "Order managers",
+    "demo_warehouse": "Warehouse",
+}
+
 PALETTES = [
     ("#264653", "#2a9d8f", "#e9c46a", "#f4a261"),
     ("#1d3557", "#457b9d", "#a8dadc", "#e63946"),
@@ -148,8 +156,34 @@ def draw_cover(seed):
 class Command(BaseCommand):
     help = "Add demo categories, publishers, authors and books. Safe to repeat: existing records are not changed."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--users-password",
+            help="Also create demo_customer, demo_editor, demo_manager and demo_warehouse with this password. "
+                 "Only for test installations.",
+        )
+
+    def create_users(self, password):
+        for name, group in DEMO_USERS.items():
+            user, created = User.objects.get_or_create(username=name, defaults={
+                "email": f"{name}@example.com", "is_staff": group is not None,
+            })
+            if not created:
+                continue
+            user.set_password(password)
+            user.save()
+            if group:
+                user.groups.add(Group.objects.get(name=group))
+            else:
+                Address.objects.create(
+                    user=user, recipient="Демо Покупець", phone="+380441234567", city="Київ",
+                    street="вул. Хрещатик, 1", postal_code="01001",
+                )
+
     @transaction.atomic
     def handle(self, *args, **options):
+        if options["users_password"]:
+            self.create_users(options["users_password"])
         categories = {
             slug: Category.objects.get_or_create(slug=slug, defaults={"name": name})[0]
             for slug, name in CATEGORIES.items()

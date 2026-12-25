@@ -85,7 +85,9 @@ def test_book_filter_empty_label_is_translated(lang, empty):
         assert BookFilterForm().fields["category"].empty_label == empty
 
 
-@pytest.mark.parametrize("value, valid", [("1", True), ("5", True), ("0", False), ("-2", False), ("x", False), ("", False)])
+@pytest.mark.parametrize("value, valid", [
+    ("1", True), ("5", True), ("0", False), ("-2", False), ("x", False), ("", False),
+])
 def test_quantity_form(value, valid):
     assert QuantityForm({"quantity": value}).is_valid() is valid
 

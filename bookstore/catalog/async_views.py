@@ -37,8 +37,8 @@ async def book_detail_api(request, pk):
     """Single book via ``aget``."""
     try:
         book = await Book.objects.with_related().aget(pk=pk)
-    except Book.DoesNotExist:
-        raise Http404(_("Book not found."))
+    except Book.DoesNotExist as error:
+        raise Http404(_("Book not found.")) from error
     return JsonResponse(_book_payload(book))
 
 

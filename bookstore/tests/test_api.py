@@ -59,7 +59,9 @@ def admin_api(db):
 
 @pytest.fixture
 def book_data(category):
-    return {"title": "New", "author_ids": [AuthorFactory().pk], "price": "10.00", "stock": 3, "category_id": category.pk}
+    return {
+        "title": "New", "author_ids": [AuthorFactory().pk], "price": "10.00", "stock": 3, "category_id": category.pk,
+    }
 
 
 # JWT

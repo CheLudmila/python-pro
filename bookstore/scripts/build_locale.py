@@ -314,7 +314,9 @@ SINGULAR = {
 
 # (msgid, msgid_plural) -> uk forms
 PLURAL = {
-    ("%(counter)s review", "%(counter)s reviews"): ["%(counter)s відгук", "%(counter)s відгуки", "%(counter)s відгуків"],
+    ("%(counter)s review", "%(counter)s reviews"): [
+        "%(counter)s відгук", "%(counter)s відгуки", "%(counter)s відгуків",
+    ],
     ("%(counter)s book", "%(counter)s books"): ["%(counter)s книга", "%(counter)s книги", "%(counter)s книг"],
     ("%(counter)s book found", "%(counter)s books found"): [
         "Знайдено %(counter)s книгу",

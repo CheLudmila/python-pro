@@ -1,15 +1,20 @@
 """The same permissions on the website and in the API, staff groups, manual stock changes, sales report."""
 
 import csv
+import os
+import subprocess
+import sys
 from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
 from django.contrib.auth.models import Group, Permission
+from django.core.management import call_command
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from accounts.models import User
 from catalog.models import Book, Order, StockMovement
 
 from .factories import (
@@ -207,3 +212,34 @@ def test_api_flags_sent_as_form_data_keep_defaults(manager):
     assert DeliveryMethodFactory().is_active
     assert Order.objects.count() == 0
     assert Permission.objects.filter(codename="ship_order").count() == 1
+
+
+# Demo users and settings
+
+
+def test_demo_users_can_log_in_with_their_rights(client):
+    call_command("seed_demo", verbosity=0)
+    assert not User.objects.exists()
+    for _run in range(2):
+        call_command("seed_demo", users_password="Demo-pass-1", verbosity=0)
+    assert User.objects.count() == 4
+    assert client.login(username="demo_manager", password="Demo-pass-1")
+    assert client.get(reverse("catalog:sales_report")).status_code == 200
+    assert client.login(username="demo_customer", password="Demo-pass-1")
+    assert client.get(reverse("catalog:sales_report")).status_code == 403
+    assert client.get(reverse("accounts:addresses")).context["addresses"].count() == 1
+
+
+@pytest.mark.parametrize("env, ok", [
+    ({"DJANGO_DEBUG": "0", "DJANGO_SECRET_KEY": ""}, False),
+    ({"DJANGO_DEBUG": "0", "DJANGO_SECRET_KEY": "k" * 60, "DJANGO_HTTPS": "1"}, True),
+])
+def test_production_settings(env, ok):
+    code = (
+        "import os; os.environ.get('DJANGO_SECRET_KEY') or os.environ.pop('DJANGO_SECRET_KEY', None);"
+        "from config import settings as s;"
+        "assert s.SECURE_SSL_REDIRECT and s.SESSION_COOKIE_SECURE and s.CSRF_COOKIE_SECURE"
+    )
+    result = subprocess.run([sys.executable, "-c", code], env=os.environ | env, capture_output=True, text=True)
+    assert (result.returncode == 0) is ok, result.stderr
+    assert ok or "ImproperlyConfigured" in result.stderr

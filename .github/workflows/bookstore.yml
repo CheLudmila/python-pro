@@ -1,0 +1,74 @@
+name: Bookstore
+
+on:
+  push:
+    branches: [main]
+    paths: ["bookstore/**", ".github/workflows/bookstore.yml"]
+  pull_request:
+    paths: ["bookstore/**", ".github/workflows/bookstore.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bookstore-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: bookstore
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: bookstore/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Code style
+        run: ruff check .
+      - name: Django checks and forgotten migrations
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+      - name: OpenAPI schema
+        run: python manage.py spectacular --validate --fail-on-warn --file /tmp/schema.yml
+
+  tests:
+    name: tests (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: bookstore/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Use PostgreSQL
+        if: matrix.database == 'postgres'
+        run: |
+          {
+            echo "POSTGRES_HOST=127.0.0.1"
+            echo "POSTGRES_DB=bookstore"
+            echo "POSTGRES_USER=postgres"
+            echo "POSTGRES_PASSWORD=ci"
+          } >> "$GITHUB_ENV"
+      - run: pytest --cov --cov-report=term

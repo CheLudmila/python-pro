@@ -7,6 +7,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models.functions import Coalesce
 from django.utils import timezone
+from django.utils.formats import number_format
 from django.utils.translation import gettext_lazy as _
 
 from .fields import ISBNField
@@ -234,7 +235,7 @@ class DeliveryMethod(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.name} — {self.price} {_('UAH')}"
+        return f"{self.name} — {number_format(self.price, 2)} {_('UAH')}"
 
     def price_for(self, goods):
         return Decimal("0.00") if self.free_from is not None and goods >= self.free_from else self.price
