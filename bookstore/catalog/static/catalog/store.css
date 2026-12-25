@@ -72,3 +72,142 @@ body {
 form[aria-busy="true"] button {
   opacity: 0.65;
 }
+
+/* Catalog: search, filters and their labels. */
+.catalog-search {
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 2rem;
+  color: var(--bs-secondary-color);
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.35rem 0.35rem 0.35rem 1.1rem;
+}
+
+.catalog-search:focus-within {
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 0.25rem rgb(13 110 253 / 25%);
+}
+
+.catalog-search .form-control,
+.catalog-search .form-control:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+#id_sort {
+  border-radius: 2rem;
+  width: auto;
+}
+
+.filter-panel {
+  background: #fff;
+  border: 0;
+  color: inherit;
+  padding: 1.25rem;
+}
+
+.filter-group {
+  margin-bottom: 1.5rem;
+}
+
+.filter-group legend,
+.filter-title {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.filter-row {
+  border-radius: 0.6rem;
+  cursor: pointer;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin: 0 -0.6rem;
+  padding: 0.35rem 0.6rem;
+}
+
+.filter-count {
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+}
+
+.filter-pill {
+  background: #f1f3f8;
+  border-radius: 2rem;
+  cursor: pointer;
+  padding: 0.3rem 0.85rem;
+}
+
+.filter-row:hover,
+.filter-pill:hover {
+  background: #e6e9f1;
+}
+
+.btn-check:checked + .filter-row {
+  background: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+  font-weight: 600;
+}
+
+.btn-check:checked + .filter-pill {
+  background: var(--bs-primary);
+  color: #fff;
+}
+
+.btn-check:focus-visible + label {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+.filter-chip {
+  background: var(--bs-primary-bg-subtle);
+  border-radius: 2rem;
+  color: var(--bs-primary-text-emphasis);
+  padding: 0.25rem 0.8rem;
+  text-decoration: none;
+}
+
+.filter-chip:hover {
+  background: var(--bs-primary-border-subtle);
+}
+
+#results:focus,
+#filter-fields:focus,
+#cart:focus {
+  outline: 0;
+}
+
+/* Phone: a sheet that slides over the page. */
+@media (width < 992px) {
+  .filter-panel {
+    border-radius: 1.25rem 1.25rem 0 0;
+    inset: auto 0 0;
+    margin: 0;
+    max-height: 85dvh;
+    max-width: none;
+    overflow-y: auto;
+    width: 100%;
+  }
+
+  .filter-panel::backdrop {
+    background: rgb(0 0 0 / 45%);
+  }
+}
+
+/* Wide screen: always visible beside the books. */
+@media (width >= 992px) {
+  .filter-panel {
+    border-radius: 1rem;
+    box-shadow: 0 1px 4px rgb(30 40 70 / 8%);
+    display: block;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    position: static;
+    width: auto;
+  }
+}

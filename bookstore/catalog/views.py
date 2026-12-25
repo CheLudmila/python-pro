@@ -20,14 +20,19 @@ class BookListView(ListView):
     def get_queryset(self):
         """Apply the valid filter fields from the query string; invalid filters are ignored."""
         self.filters = BookFilterForm(self.request.GET)
+        self.found = Book.objects.with_related()
         if not self.filters.is_valid():
-            return Book.objects.with_related()
-        term = self.filters.cleaned_data["q"]
-        return self.filters.apply(search_books(term) if term else Book.objects.with_related())
+            return self.found
+        if term := self.filters.cleaned_data["q"]:
+            self.found = search_books(term)
+        return self.filters.apply(self.found)
 
     def get_context_data(self, **kwargs):
-        """Add the bound filter form so the template can re-render the user's input."""
-        return super().get_context_data(filter_form=self.filters, **kwargs)
+        """Add the bound filter form, the options with book counts and the filters in use."""
+        return super().get_context_data(
+            filter_form=self.filters, facets=self.filters.facets(self.found), active_filters=self.filters.active(),
+            **kwargs,
+        )
 
 
 class BookDetailView(DetailView):

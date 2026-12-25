@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from catalog.models import Book, Order
 
-from .factories import BookFactory, CategoryFactory, OrderFactory, OrderItemFactory, PaidOrderFactory
+from .factories import AuthorFactory, BookFactory, CategoryFactory, OrderFactory, OrderItemFactory, PaidOrderFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -115,6 +115,37 @@ def test_cart_marks_deleted_book_unavailable(client, book):
 def cart_badge(response):
     region = re.search(r'id="cart-count" data-live-region>(.*?)</span></a>', response.content.decode(), re.S)[1]
     return re.sub(r"<[^>]+>", "", region).strip()
+
+
+def test_filters_show_the_number_of_books(client):
+    novels, poems = CategoryFactory(slug="novels"), CategoryFactory(slug="poems")
+    BookFactory(category=novels, language="uk", price="100").authors.set([AuthorFactory(), AuthorFactory()])
+    BookFactory(category=novels, language="en", price="300")
+    BookFactory(category=poems, language="uk", price="300")
+    response = client.get("/", {"category": "novels", "price_min": "200"})
+    facets = {
+        name: {option["value"]: option["count"] for option in options}
+        for name, options in response.context["facets"].items()
+    }
+    assert facets == {"category": {"": 2, "novels": 1, "poems": 1}, "language": {"": 1, "en": 1}}
+    assert [option["value"] for option in response.context["facets"]["category"] if option["checked"]] == ["novels"]
+
+
+def test_filters_in_use_can_be_removed_one_by_one(client):
+    category = CategoryFactory(slug="novels", name="Романи")
+    BookFactory(category=category, title="Книга", price="300")
+    response = client.get("/", {"q": "книга", "category": "novels", "price_min": "200", "in_stock": "on"})
+    chips = {chip["label"]: chip["query"] for chip in response.context["active_filters"]}
+    assert list(map(str, chips)) == ["«книга»", "Романи", "від 200 грн", "Лише в наявності"]
+    left = client.get("/?" + chips[category]).context["filter_form"].cleaned_data
+    assert left["category"] is None and left["price_min"] == 200 and left["q"] == "книга"
+    assert client.get("/").context["active_filters"] == []
+
+
+def test_catalog_with_an_invalid_filter_still_opens(client, book):
+    response = client.get("/", {"price_min": "abc", "category": "missing"})
+    assert response.status_code == 200
+    assert response.context["active_filters"] == [] and list(response.context["books"]) == [book]
 
 
 @pytest.mark.parametrize("signed_in", [False, True])

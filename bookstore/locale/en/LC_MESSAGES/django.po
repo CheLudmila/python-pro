@@ -703,7 +703,31 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
-msgid "Reset"
+msgid "Reset all"
+msgstr ""
+
+msgid "Find"
+msgstr ""
+
+msgid "Filters"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "from"
+msgstr ""
+
+msgid "to"
+msgstr ""
+
+msgid "from %(price)s UAH"
+msgstr ""
+
+msgid "to %(price)s UAH"
+msgstr ""
+
+msgid "Remove the filter: %(name)s"
 msgstr ""
 
 msgid "UAH"
@@ -1116,6 +1140,11 @@ msgstr[1] ""
 
 msgid "%(counter)s book"
 msgid_plural "%(counter)s books"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Show %(counter)s book"
+msgid_plural "Show %(counter)s books"
 msgstr[0] ""
 msgstr[1] ""
 

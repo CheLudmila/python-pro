@@ -1,4 +1,4 @@
-// The cart and the wishlist without page reloads.
+// The cart, the wishlist and the catalog filters without page reloads.
 //
 // A form with data-live="<region id>" is sent in the background. The server answers with the same page it shows
 // without JavaScript, and only the regions marked with data-live-region are taken from it. So the server stays
@@ -25,6 +25,7 @@
   }
 
   function replaceRegion(current, fresh) {
+    if (current.dataset.liveRegion === "keep-focused" && current.contains(document.activeElement)) return;
     const typed = new Map(checkoutFields(current).map((field) => [field.name, field.value]));
     const focused = current.contains(document.activeElement) ? document.activeElement : null;
     current.replaceWith(fresh);
@@ -42,7 +43,8 @@
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
     if (!page.getElementById(region)) {
-      location.reload(); // for example, the session has ended and the server asks to log in
+      if (options.method === "POST") location.reload(); // e.g. the session has ended and the server asks to log in
+      else location.assign(url);
       return;
     }
     if (waiting === 1) { // a newer change is already on its way: its answer will be the right one
@@ -66,10 +68,37 @@
     return queue;
   }
 
+  // Filters live in the address, so a filtered catalog can be bookmarked, shared and returned to.
+  function show(url, region) {
+    if (url !== location.href) history.pushState(null, "", url);
+    return enqueue(url, {}, region);
+  }
+
+  function filtersUrl(form) {
+    const url = new URL(form.action);
+    for (const [name, value] of new FormData(form)) if (value.trim()) url.searchParams.set(name, value.trim());
+    return url.href;
+  }
+
+  window.addEventListener("popstate", () => {
+    if (document.getElementById("results")) enqueue(location.href, {}, "results");
+  });
+
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("a[data-live]");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    show(link.href, link.dataset.live);
+  });
+
   document.addEventListener("submit", (event) => {
     const form = event.target;
     if (!form.dataset.live) return;
     event.preventDefault();
+    if (form.method === "get") {
+      show(filtersUrl(form), form.dataset.live);
+      return;
+    }
     if (form.ariaBusy === "true") return; // a double click
     const body = new FormData(form);
     if (event.submitter?.name) body.append(event.submitter.name, event.submitter.value);
@@ -80,7 +109,7 @@
 
   document.addEventListener("change", (event) => {
     const form = event.target.form;
-    if (form && "autosubmit" in form.dataset) form.requestSubmit();
+    if (form && ("autosubmit" in form.dataset || form.id === "filter-form")) form.requestSubmit();
   });
 
   // The Back button shows a remembered page, where the cart may be out of date.
