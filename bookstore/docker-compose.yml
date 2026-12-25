@@ -33,6 +33,9 @@ services:
 
   db:
     image: postgres:17
+    # For a database viewer and for a site started without Docker; 5432 is often taken.
+    ports:
+      - "127.0.0.1:${POSTGRES_PUBLIC_PORT:-5433}:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
