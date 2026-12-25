@@ -67,6 +67,39 @@ SINGULAR = {
         "Не вдалося відкрити Stripe Checkout. Спробуйте ще раз.",
     "Book not found.": "Книгу не знайдено.",
     "Authentication required.": "Потрібна автентифікація.",
+    # order lifecycle
+    "Status": "Статус",
+    "Shipped": "Відправлено",
+    "Delivered": "Доставлено",
+    "Cancelled": "Скасовано",
+    "Date": "Дата",
+    "Changed by": "Хто змінив",
+    "Note": "Примітка",
+    "Status change": "Зміна статусу",
+    "Status history": "Історія статусів",
+    "Cancellation": "Скасування",
+    "Change": "Зміна",
+    "Reason": "Причина",
+    "Stock movement": "Рух залишку",
+    "Stock movements": "Рух залишків",
+    "Cancel order": "Скасувати замовлення",
+    "The order has been cancelled.": "Замовлення скасовано.",
+    "The payment period has expired": "Термін оплати минув",
+    "The order has just changed. Refresh the page and try again.":
+        "Замовлення щойно змінилося. Оновіть сторінку та спробуйте ще раз.",
+    "An order with the status “%(current)s” cannot become “%(new)s”.":
+        "Замовлення зі статусом «%(current)s» не може отримати статус «%(new)s».",
+    "Could not stop the payment in Stripe. Please try again later.":
+        "Не вдалося зупинити оплату в Stripe. Спробуйте пізніше.",
+    "The order is being paid, so it cannot be cancelled now.":
+        "Замовлення саме оплачується, тому зараз скасувати його не можна.",
+    "A paid order can only be cancelled by the shop. Please contact us.":
+        "Оплачене замовлення може скасувати лише магазин. Зверніться до нас.",
+    "Orders updated: %(count)s.": "Оновлено замовлень: %(count)s.",
+    "%(order)s: refund the money in Stripe.": "%(order)s: поверніть гроші у Stripe.",
+    "Mark as shipped": "Позначити як відправлені",
+    "Mark as delivered": "Позначити як доставлені",
+    "Cancel and return the books to the stock": "Скасувати й повернути книги на склад",
     # authors, publishers and book details
     "Full name": "Повне ім'я",
     "Biography": "Біографія",
@@ -111,7 +144,7 @@ SINGULAR = {
     "A category that contains books cannot be deleted.": "Категорію, у якій є книги, видалити не можна.",
     "An author who has books cannot be deleted.": "Автора, у якого є книги, видалити не можна.",
     "A publisher that has books cannot be deleted.": "Видавництво, у якого є книги, видалити не можна.",
-    "A paid order cannot be changed.": "Оплачене замовлення змінити не можна.",
+    "Only an order that awaits payment can be changed.": "Змінити можна лише замовлення, яке очікує оплати.",
     "An order with a started payment cannot be deleted.":
         "Замовлення, оплату якого розпочато, видалити не можна.",
     # templates

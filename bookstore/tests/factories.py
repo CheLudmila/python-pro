@@ -90,4 +90,5 @@ class OrderItemFactory(DjangoModelFactory):
 
 
 class PaidOrderFactory(OrderFactory):
+    status = Order.Status.PAID
     paid_at = factory.LazyFunction(timezone.now)

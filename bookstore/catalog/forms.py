@@ -70,7 +70,27 @@ class BookFilterForm(forms.Form):
         return books
 
 
-class BookForm(forms.ModelForm):
+class CurrentStockMixin:
+    """Keep copies sold while the form was open: an untouched stock field does not overwrite the stock."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Sends the value the editor saw along with the form, so changed_data compares with it.
+        if "stock" in self.fields:  # absent for admin users who may only view books
+            self.fields["stock"].show_hidden_initial = True
+
+    def clean(self):
+        data = super().clean()
+        if self.instance.pk and "stock" in self.cleaned_data and "stock" not in self.changed_data:
+            self.cleaned_data["stock"] = self.instance.stock
+        return data
+
+
+class BookAdminForm(CurrentStockMixin, forms.ModelForm):
+    pass
+
+
+class BookForm(CurrentStockMixin, forms.ModelForm):
     new_authors = forms.CharField(
         label=_("New authors"), required=False,
         help_text=_("Names separated by commas, if they are not in the list."),
@@ -112,7 +132,8 @@ class BookForm(forms.ModelForm):
         return [name for name in names if name]
 
     def clean(self):
-        data = super().clean()
+        super().clean()
+        data = self.cleaned_data
         if not data.get("authors") and not data.get("new_authors") and "new_authors" not in self.errors:
             self.add_error("authors", _("Choose an author or enter a new one."))
         return data

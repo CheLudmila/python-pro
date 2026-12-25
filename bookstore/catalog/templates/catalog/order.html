@@ -10,14 +10,24 @@
   {% endfor %}
 </ul>
 <p><strong>{% blocktranslate with total=order.total %}Total {{ total }} UAH{% endblocktranslate %}</strong></p>
-{% if order.paid_at %}
-  <p class="text-success">{% translate "Paid" %}</p>
-{% else %}
-  <p>{% translate "Awaiting payment" %}</p>
-  <form method="post" action="{% url 'catalog:order_pay' order.pk %}">
-    {% csrf_token %}
-    <button type="submit" class="btn btn-primary">{% translate "Pay with Stripe" %}</button>
-  </form>
+<p>{% translate "Status" %}: <strong>{{ order.get_status_display }}</strong></p>
+{% if awaits_payment %}
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <form method="post" action="{% url 'catalog:order_pay' order.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">{% translate "Pay with Stripe" %}</button>
+    </form>
+    <form method="post" action="{% url 'catalog:order_cancel' order.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-danger">{% translate "Cancel order" %}</button>
+    </form>
+  </div>
 {% endif %}
+<h2 class="h5">{% translate "Status history" %}</h2>
+<ul>
+  {% for entry in order.history.all %}
+    <li>{{ entry.created_at|date:"d.m.Y H:i" }} — {{ entry.get_status_display }}{% if entry.note %} ({% translate entry.note %}){% endif %}</li>
+  {% endfor %}
+</ul>
 <a class="d-inline-block mt-3" href="{% url 'catalog:cart' %}">{% translate "Back to cart" %}</a>
 {% endblock %}

@@ -128,9 +128,21 @@ class Book(models.Model):
 
 
 class Order(models.Model):
+    """Change ``status`` only through ``catalog.orders``: it keeps the history and the stock right."""
+
+    class Status(models.TextChoices):
+        NEW = "new", _("Awaiting payment")
+        PAID = "paid", _("Paid")
+        SHIPPED = "shipped", _("Shipped")
+        DELIVERED = "delivered", _("Delivered")
+        CANCELLED = "cancelled", _("Cancelled")
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     email = models.EmailField(_("Email"))
+    status = models.CharField(
+        _("Status"), max_length=10, choices=Status, default=Status.NEW, db_index=True, editable=False,
+    )
     created_at = models.DateTimeField(_("Created"), auto_now_add=True)
     paid_at = models.DateTimeField(_("Paid"), null=True, blank=True)
     stripe_session_id = models.CharField(max_length=255, unique=True, null=True, editable=False)
@@ -166,6 +178,52 @@ class OrderItem(models.Model):
     @property
     def total(self):
         return self.unit_price * self.quantity
+
+
+class OrderStatusHistory(models.Model):
+    order = models.ForeignKey(Order, related_name="history", on_delete=models.CASCADE)
+    status = models.CharField(_("Status"), max_length=10, choices=Order.Status)
+    created_at = models.DateTimeField(_("Date"), default=timezone.now)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name=_("Changed by"), related_name="+",
+        on_delete=models.SET_NULL, null=True, blank=True,
+    )
+    note = models.CharField(_("Note"), max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        verbose_name = _("Status change")
+        verbose_name_plural = _("Status history")
+
+    def __str__(self):
+        return self.get_status_display()
+
+
+class StockMovement(models.Model):
+    """Stock written off by an order (negative ``change``) or returned by its cancellation."""
+
+    class Reason(models.TextChoices):
+        ORDER = "order", _("Order")
+        CANCELLATION = "cancellation", _("Cancellation")
+
+    book = models.ForeignKey(
+        Book, verbose_name=_("Book"), related_name="stock_movements", on_delete=models.CASCADE,
+    )
+    order = models.ForeignKey(
+        Order, verbose_name=_("Order"), related_name="stock_movements",
+        on_delete=models.SET_NULL, null=True, blank=True,
+    )
+    change = models.IntegerField(_("Change"))
+    reason = models.CharField(_("Reason"), max_length=12, choices=Reason)
+    created_at = models.DateTimeField(_("Date"), default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = _("Stock movement")
+        verbose_name_plural = _("Stock movements")
+
+    def __str__(self):
+        return f"{self.change:+}"
 
 
 class Cart(models.Model):

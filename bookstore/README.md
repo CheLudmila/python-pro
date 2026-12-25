@@ -259,14 +259,32 @@ list(category_statistics().values(
 і `STRIPE_WEBHOOK_SECRET` для webhook. Docker читає ці змінні з `.env`.
 Для локального запуску через `manage.py` задайте їх у середовищі процесу.
 Щоб отримувати тестові події локально, запустіть Stripe CLI
-`stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded --forward-to localhost:8000/stripe/webhook/`
+`stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired --forward-to localhost:8000/stripe/webhook/`
 і використайте виданий CLI секрет webhook. Перезапустіть Django після зміни змінних.
 
 Відкрийте книгу в каталозі, додайте її до кошика, увійдіть, створіть
 замовлення та натисніть «Оплатити через Stripe». Оплата виконується в гривнях.
 Статус «Оплачено» з'являється після перевірки підписаної події Stripe.
-Залишок перевіряється під час оформлення. Резервування й списання залишків
-перебувають поза межами цього сценарію.
+
+### Статуси замовлення і склад
+
+| Статус | Наступні статуси | Хто змінює |
+|---|---|---|
+| Очікує оплати (`new`) | `paid`, `cancelled` | Stripe; покупець або персонал скасовує |
+| Оплачено (`paid`) | `shipped`, `cancelled` | персонал |
+| Відправлено (`shipped`) | `delivered` | персонал |
+| Доставлено (`delivered`), скасовано (`cancelled`) | — | — |
+
+Книги списуються із залишку під час створення замовлення й повертаються після скасування.
+Кожна зміна потрапляє в «Рух залишків» і в історію статусів. Правила переходів — у `catalog/orders.py`;
+змінюйте статус лише через нього. Персонал змінює статуси діями у списку замовлень в адмінці або через API.
+Гроші за скасоване оплачене замовлення персонал повертає у Stripe вручну.
+
+Неоплачене замовлення тримає книги `ORDER_RESERVATION_HOURS` годин (за замовчуванням 24). Потім його скасовує
+`python manage.py cancel_expired_orders`: у Docker Compose її кожні 10 хвилин запускає сервіс `scheduler`,
+без Docker додайте її до планувальника. Подія Stripe `checkout.session.expired` скасовує замовлення одразу.
+
+Ручні зміни залишку редакторами в «Рух залишків» не записуються.
 
 Після створення замовлення Django надсилає підтвердження на вказаний email.
 За замовчуванням лист виводиться в консоль. Для доставки налаштуйте
@@ -323,6 +341,8 @@ list(category_statistics().values(
 | `/api/v1/cart/items/`, `cart/items/<id>/` | GET, POST, PATCH, DELETE | власник |
 | `/api/v1/orders/`, `orders/<id>/` | GET | власник; адміністратор бачить усі |
 | | POST, PATCH, DELETE | власник |
+| `/api/v1/orders/<id>/cancel/` | POST | власник, доки не оплачено; адміністратор — також оплачене |
+| `/api/v1/orders/<id>/ship/`, `deliver/` | POST | адміністратор (`is_staff`) |
 
 - **JWT.** Отримайте токен через `POST /api/v1/token/` (`username`, `password`) і передавайте
   заголовок `Authorization: Bearer <access>`. Access діє 15 хвилин, refresh — добу.
@@ -330,8 +350,8 @@ list(category_statistics().values(
 - **Кошик.** API зберігає кошик у базі (`Cart`, `CartItem`), бо запити з JWT не мають сесії.
   Кошик на сайті лишається в сесії, тож це два окремі кошики.
 - **Замовлення.** `POST /api/v1/orders/` створює замовлення з кошика й очищає його. Поле `email`
-  необов'язкове: за замовчуванням береться email користувача. Оплачене замовлення не можна
-  змінити, а замовлення з розпочатою оплатою — видалити (409).
+  необов'язкове: за замовчуванням береться email користувача. Змінити можна лише замовлення,
+  яке очікує оплати, а замовлення з розпочатою оплатою — видалити (409).
 - **Пагінація.** 20 записів на сторінку, `?page=2`.
 - **Автори книги.** Для запису передайте `author_ids` (список) і, за потреби, `publisher_id`.
   У відповіді `authors` — список, `author` — ті самі імена одним рядком. Обкладинку (`cover`)
@@ -339,7 +359,7 @@ list(category_statistics().values(
 - **Фільтри книг.** `category` (slug), `author` (частина імені), `author_id`, `publisher` (id), `language`,
   `year_min`, `year_max`, `price_min`, `price_max`, `in_stock`, `search`,
   `ordering` (`title`, `price`, `stock`, `year`; `-price` — за спаданням).
-- **Фільтри замовлень.** `paid`, `created_after`, `created_before`, `search`, `ordering`.
+- **Фільтри замовлень.** `status`, `paid`, `created_after`, `created_before`, `search`, `ordering`.
 - **Throttling.** 100 запитів на годину для анонімів, 1000 — для користувачів, 10 спроб входу
   на хвилину. Змінюється через `API_THROTTLE_ANON`, `API_THROTTLE_USER`, `API_THROTTLE_LOGIN`.
 - **CORS.** Дозволені джерела — у `CORS_ALLOWED_ORIGINS` через кому, лише для `/api/`.

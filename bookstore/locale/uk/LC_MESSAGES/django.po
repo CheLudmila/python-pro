@@ -122,6 +122,88 @@ msgstr "Книгу не знайдено."
 msgid "Authentication required."
 msgstr "Потрібна автентифікація."
 
+msgid "Status"
+msgstr "Статус"
+
+msgid "Shipped"
+msgstr "Відправлено"
+
+msgid "Delivered"
+msgstr "Доставлено"
+
+msgid "Cancelled"
+msgstr "Скасовано"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Changed by"
+msgstr "Хто змінив"
+
+msgid "Note"
+msgstr "Примітка"
+
+msgid "Status change"
+msgstr "Зміна статусу"
+
+msgid "Status history"
+msgstr "Історія статусів"
+
+msgid "Cancellation"
+msgstr "Скасування"
+
+msgid "Change"
+msgstr "Зміна"
+
+msgid "Reason"
+msgstr "Причина"
+
+msgid "Stock movement"
+msgstr "Рух залишку"
+
+msgid "Stock movements"
+msgstr "Рух залишків"
+
+msgid "Cancel order"
+msgstr "Скасувати замовлення"
+
+msgid "The order has been cancelled."
+msgstr "Замовлення скасовано."
+
+msgid "The payment period has expired"
+msgstr "Термін оплати минув"
+
+msgid "The order has just changed. Refresh the page and try again."
+msgstr "Замовлення щойно змінилося. Оновіть сторінку та спробуйте ще раз."
+
+msgid "An order with the status “%(current)s” cannot become “%(new)s”."
+msgstr ""
+"Замовлення зі статусом «%(current)s» не може отримати статус «%(new)s»."
+
+msgid "Could not stop the payment in Stripe. Please try again later."
+msgstr "Не вдалося зупинити оплату в Stripe. Спробуйте пізніше."
+
+msgid "The order is being paid, so it cannot be cancelled now."
+msgstr "Замовлення саме оплачується, тому зараз скасувати його не можна."
+
+msgid "A paid order can only be cancelled by the shop. Please contact us."
+msgstr "Оплачене замовлення може скасувати лише магазин. Зверніться до нас."
+
+msgid "Orders updated: %(count)s."
+msgstr "Оновлено замовлень: %(count)s."
+
+msgid "%(order)s: refund the money in Stripe."
+msgstr "%(order)s: поверніть гроші у Stripe."
+
+msgid "Mark as shipped"
+msgstr "Позначити як відправлені"
+
+msgid "Mark as delivered"
+msgstr "Позначити як доставлені"
+
+msgid "Cancel and return the books to the stock"
+msgstr "Скасувати й повернути книги на склад"
+
 msgid "Full name"
 msgstr "Повне ім'я"
 
@@ -245,8 +327,8 @@ msgstr "Автора, у якого є книги, видалити не мож�
 msgid "A publisher that has books cannot be deleted."
 msgstr "Видавництво, у якого є книги, видалити не можна."
 
-msgid "A paid order cannot be changed."
-msgstr "Оплачене замовлення змінити не можна."
+msgid "Only an order that awaits payment can be changed."
+msgstr "Змінити можна лише замовлення, яке очікує оплати."
 
 msgid "An order with a started payment cannot be deleted."
 msgstr "Замовлення, оплату якого розпочато, видалити не можна."

@@ -1,7 +1,12 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from .models import Author, Book, Category, Order, OrderItem, Publisher
+from .forms import BookAdminForm
+from .models import (
+    Author, Book, Category, Order, OrderItem, OrderStatusHistory, Publisher, StockMovement,
+)
+from .orders import OrderError, cancel_order, change_status
 from .queries import authors_with_book_count, category_statistics, publishers_with_book_count
 
 
@@ -59,6 +64,7 @@ class PublisherAdmin(BookCountMixin, admin.ModelAdmin):
 
 @admin.register(Book)
 class BookAdmin(admin.ModelAdmin):
+    form = BookAdminForm
     list_display = ("title", "author_names", "category", "publisher", "price", "stock")
     list_filter = ("category", "language", "publisher", "authors", "stock")
     search_fields = ("title", "authors__name", "description", "isbn")
@@ -68,34 +74,100 @@ class BookAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).with_related()
 
+    def get_changelist_form(self, request, **kwargs):
+        return super().get_changelist_form(request, **{"form": BookAdminForm, **kwargs})
+
     @admin.display(description=_("Authors"))
     def author_names(self, obj):
         return obj.author_names
 
 
-class OrderItemInline(admin.TabularInline):
-    model = OrderItem
-    fields = ("book", "title", "quantity", "unit_price")
-    readonly_fields = fields
+class ReadOnlyInline(admin.TabularInline):
     extra = 0
     can_delete = False
 
     def has_add_permission(self, request, obj=None):
         return False
 
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+class OrderItemInline(ReadOnlyInline):
+    model = OrderItem
+    fields = ("book", "title", "quantity", "unit_price")
+
+
+class OrderHistoryInline(ReadOnlyInline):
+    model = OrderStatusHistory
+    fields = ("created_at", "status", "user", "note")
+
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("id", "email", "created_at", "paid_at", "total")
-    list_filter = ("created_at", "paid_at")
+    list_display = ("id", "email", "status", "created_at", "paid_at", "total")
+    list_filter = ("status", "created_at", "paid_at")
     search_fields = ("id", "email", "stripe_session_id")
-    readonly_fields = ("id", "user", "email", "created_at", "paid_at", "stripe_session_id", "total")
-    inlines = (OrderItemInline,)
+    readonly_fields = ("id", "user", "email", "status", "created_at", "paid_at", "stripe_session_id", "total")
+    inlines = (OrderItemInline, OrderHistoryInline)
+    actions = ("mark_shipped", "mark_delivered", "cancel_orders")
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("items")
 
     def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def _apply(self, request, orders, change):
+        """Run ``change`` for every selected order and report failures one by one."""
+        done = 0
+        for order in orders:
+            try:
+                change(order)
+                done += 1
+            except OrderError as error:
+                self.message_user(request, f"{order.pk}: {error}", messages.ERROR)
+        if done:
+            self.message_user(request, gettext("Orders updated: %(count)s.") % {"count": done})
+
+    @admin.action(description=_("Mark as shipped"), permissions=["change"])
+    def mark_shipped(self, request, queryset):
+        self._apply(request, queryset, lambda order: change_status(order, Order.Status.SHIPPED, request.user))
+
+    @admin.action(description=_("Mark as delivered"), permissions=["change"])
+    def mark_delivered(self, request, queryset):
+        self._apply(request, queryset, lambda order: change_status(order, Order.Status.DELIVERED, request.user))
+
+    @admin.action(description=_("Cancel and return the books to the stock"), permissions=["change"])
+    def cancel_orders(self, request, queryset):
+        def cancel(order):
+            was_paid = order.status == Order.Status.PAID
+            cancel_order(order, user=request.user, allow_paid=True)
+            if was_paid:
+                self.message_user(
+                    request, gettext("%(order)s: refund the money in Stripe.") % {"order": order.pk},
+                    messages.WARNING,
+                )
+
+        self._apply(request, queryset, cancel)
+
+
+@admin.register(StockMovement)
+class StockMovementAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "book", "change", "reason", "order")
+    list_filter = ("reason", "created_at")
+    search_fields = ("book__title", "order__id")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("order").prefetch_related("book__authors")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
         return False
 
     def has_delete_permission(self, request, obj=None):

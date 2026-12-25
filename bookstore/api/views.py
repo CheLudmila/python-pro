@@ -13,6 +13,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from catalog.checkout import fill_order
 from catalog.models import Book, Cart, CartItem, Order
+from catalog.orders import OrderError, cancel_order, change_status, return_stock
 from catalog.queries import authors_with_book_count, category_statistics, publishers_with_book_count
 
 from .exceptions import Conflict
@@ -145,10 +146,10 @@ class OrderViewSet(viewsets.ModelViewSet):
     """Orders of the current user; staff can read everyone's orders but change only their own.
 
     POST turns the cart into an order. Prices and titles are copied, so later catalog changes
-    do not affect it.
+    do not affect it. The books are written off the stock and return when the order is cancelled.
     """
 
-    queryset = Order.objects.select_related("user").prefetch_related("items")
+    queryset = Order.objects.select_related("user").prefetch_related("items", "history")
     serializer_class = OrderSerializer
     permission_classes = [IsAuthenticated, IsOwnerOrReadOnly]
     filterset_class = OrderFilter
@@ -174,18 +175,50 @@ class OrderViewSet(viewsets.ModelViewSet):
             if not books or any(books[pk].stock < quantity for pk, quantity in quantities.items()):
                 raise ValidationError(_("Check book availability and quantities in your cart."))
             order = serializer.save(user=user, email=email)
-            fill_order(order, [(books[pk], quantity) for pk, quantity in quantities.items()])
+            try:
+                fill_order(order, [(books[pk], quantity) for pk, quantity in quantities.items()])
+            except OrderError as error:
+                raise ValidationError(str(error)) from error
             cart.items.all().delete()
 
     def perform_update(self, serializer):
-        if serializer.instance.paid_at:
-            raise Conflict(_("A paid order cannot be changed."))
+        if serializer.instance.status != Order.Status.NEW:
+            raise Conflict(_("Only an order that awaits payment can be changed."))
         serializer.save()
 
     def perform_destroy(self, instance):
         # A buyer may still be paying in an open Stripe session, so the order has to stay.
-        deletable = Order.objects.filter(
-            pk=instance.pk, paid_at__isnull=True, stripe_session_id__isnull=True,
-        )
-        if not deletable.delete()[0]:
-            raise Conflict(_("An order with a started payment cannot be deleted."))
+        with transaction.atomic():
+            order = Order.objects.select_for_update().filter(
+                pk=instance.pk, paid_at__isnull=True, stripe_session_id__isnull=True,
+            ).first()
+            if order is None:
+                raise Conflict(_("An order with a started payment cannot be deleted."))
+            return_stock(order)
+            order.delete()
+
+    def _change(self, change):
+        order = self.get_object()
+        try:
+            change(order)
+        except OrderError as error:
+            raise Conflict(str(error)) from error
+        return Response(self.get_serializer(self.get_queryset().get(pk=order.pk)).data)
+
+    @extend_schema(request=None, responses=OrderSerializer)
+    @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
+    def cancel(self, request, pk=None):
+        """Cancel an unpaid order. Staff can also cancel a paid one; the refund is made in Stripe."""
+        return self._change(lambda order: cancel_order(order, request.user, allow_paid=request.user.is_staff))
+
+    @extend_schema(request=None, responses=OrderSerializer)
+    @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])
+    def ship(self, request, pk=None):
+        """Mark a paid order as shipped (staff only)."""
+        return self._change(lambda order: change_status(order, Order.Status.SHIPPED, request.user))
+
+    @extend_schema(request=None, responses=OrderSerializer)
+    @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])
+    def deliver(self, request, pk=None):
+        """Mark a shipped order as delivered (staff only)."""
+        return self._change(lambda order: change_status(order, Order.Status.DELIVERED, request.user))

@@ -190,6 +190,9 @@ if os.environ.get("SMTP_HOST"):
         },
     }
 
+# Unpaid orders hold their books this long; see the cancel_expired_orders command.
+ORDER_RESERVATION_HOURS = int(os.environ.get("ORDER_RESERVATION_HOURS", "24"))
+
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
 

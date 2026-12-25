@@ -33,4 +33,4 @@ class OrderFilter(filters.FilterSet):
 
     class Meta:
         model = Order
-        fields = ("paid", "created_after", "created_before")
+        fields = ("status", "paid", "created_after", "created_before")

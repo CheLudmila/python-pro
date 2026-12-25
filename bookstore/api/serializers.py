@@ -3,7 +3,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from catalog.fields import normalize_isbn
-from catalog.models import Author, Book, Cart, CartItem, Category, Order, OrderItem, Publisher
+from catalog.models import Author, Book, Cart, CartItem, Category, Order, OrderItem, OrderStatusHistory, Publisher
 
 
 class CategoryBriefSerializer(serializers.ModelSerializer):
@@ -163,15 +163,28 @@ class OrderItemSerializer(serializers.ModelSerializer):
         fields = ("id", "book", "title", "quantity", "unit_price", "total")
 
 
+class OrderStatusHistorySerializer(serializers.ModelSerializer):
+    note = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OrderStatusHistory
+        fields = ("status", "created_at", "note")
+
+    @extend_schema_field(str)
+    def get_note(self, entry):
+        return _(entry.note) if entry.note else ""
+
+
 class OrderSerializer(serializers.ModelSerializer):
     """Items are copied from the cart, so ``email`` is the only field a client can write."""
 
     user = serializers.CharField(source="user.username", read_only=True)
     items = OrderItemSerializer(many=True, read_only=True)
+    history = OrderStatusHistorySerializer(many=True, read_only=True)
     total = serializers.DecimalField(max_digits=20, decimal_places=2, read_only=True)
 
     class Meta:
         model = Order
-        fields = ("id", "user", "email", "created_at", "paid_at", "items", "total")
-        read_only_fields = ("paid_at",)
+        fields = ("id", "user", "email", "status", "created_at", "paid_at", "items", "total", "history")
+        read_only_fields = ("status", "paid_at")
         extra_kwargs = {"email": {"required": False}}

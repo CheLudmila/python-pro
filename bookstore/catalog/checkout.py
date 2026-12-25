@@ -11,7 +11,6 @@ from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.csrf import csrf_exempt
@@ -19,6 +18,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .cart import Cart
 from .models import Book, Order, OrderItem
+from .orders import PAYMENT_EXPIRED, OrderError, cancel_order, change_status, register_order
 
 logger = logging.getLogger(__name__)
 
@@ -46,8 +46,21 @@ def _mark_order_paid(session):
             "Stripe webhook amount mismatch for order %s: got %s %s, expected %s uah",
             order.pk, session.amount_total, session.currency, _to_minor_units(order.total),
         )
-    else:
-        Order.objects.filter(pk=order.pk, paid_at__isnull=True).update(paid_at=timezone.now())
+    elif not order.paid_at:
+        try:
+            change_status(order, Order.Status.PAID)
+        except OrderError:
+            order.refresh_from_db()
+            if not order.paid_at:  # otherwise a parallel delivery of the same event was faster
+                logger.error("Payment received for order %s with status %s: refund it", order.pk, order.status)
+
+
+def _cancel_expired(order):
+    """Cancel an order whose Stripe session has expired; do nothing if it is not waiting for payment."""
+    try:
+        change_status(order, Order.Status.CANCELLED, note=PAYMENT_EXPIRED, unchanged=True)
+    except OrderError:
+        logger.warning("Order %s was not cancelled after its Stripe session expired", order.pk)
 
 
 def _render_cart(request, form):
@@ -107,11 +120,15 @@ def _send_order_email(order):
 
 
 def fill_order(order, rows):
-    """Snapshot ``(book, quantity)`` rows into a new order and e-mail the confirmation on commit."""
+    """Snapshot ``(book, quantity)`` rows into a new order, write them off the stock and e-mail on commit.
+
+    Raises ``OrderError`` if a book has run out; the caller's transaction must roll back then.
+    """
     OrderItem.objects.bulk_create([
         OrderItem(order=order, book=book, title=book.title, quantity=quantity, unit_price=book.price)
         for book, quantity in rows
     ])
+    register_order(order, rows)
     transaction.on_commit(lambda: _send_order_email(order), robust=True)
 
 
@@ -128,17 +145,22 @@ def create_order(request):
     if not form.is_valid():
         return _render_cart(request, form)
 
-    with transaction.atomic():
-        items = list(cart.items(lock=True))  # lock books so price/stock stay consistent
-        if not items or not all(item["available"] for item in items):
-            messages.error(request, _("Check book availability and quantities in your cart."))
-            return redirect("catalog:cart")
-
-        order, created = Order.objects.get_or_create(
-            pk=cart.order_id, user=request.user, defaults={"email": form.cleaned_data["email"]},
-        )
-        if created:
-            fill_order(order, [(item["book"], item["quantity"]) for item in items])
+    try:
+        with transaction.atomic():
+            items = list(cart.items(lock=True))  # lock books so price/stock stay consistent
+            # Looked up under the lock and before the stock check: a parallel submit of the same
+            # cart may have just created the order and taken the last copies.
+            order = Order.objects.filter(pk=cart.order_id, user=request.user).first()
+            if order is None:
+                if not items or not all(item["available"] for item in items):
+                    raise OrderError(_("Check book availability and quantities in your cart."))
+                order = Order.objects.create(
+                    pk=cart.order_id, user=request.user, email=form.cleaned_data["email"],
+                )
+                fill_order(order, [(item["book"], item["quantity"]) for item in items])
+    except OrderError as error:
+        messages.error(request, str(error))
+        return redirect("catalog:cart")
 
     cart.clear()
     request.session["last_book_order"] = str(order.pk)
@@ -147,14 +169,29 @@ def create_order(request):
 
 def _get_order(request, order_id):
     """Return the current user's order or raise 404 (other users' orders are never exposed)."""
-    return get_object_or_404(Order.objects.prefetch_related("items"), pk=order_id, user=request.user)
+    return get_object_or_404(Order.objects.prefetch_related("items", "history"), pk=order_id, user=request.user)
 
 
 @login_required
 @require_GET
 def order_detail(request, order_id):
-    """Show one of the user's orders with its items, total and payment status."""
-    return render(request, "catalog/order.html", {"order": _get_order(request, order_id)})
+    """Show one of the user's orders with its items, total, status and history."""
+    order = _get_order(request, order_id)
+    return render(request, "catalog/order.html", {
+        "order": order, "awaits_payment": order.status == Order.Status.NEW,
+    })
+
+
+@login_required
+@require_POST
+def order_cancel(request, order_id):
+    """POST: cancel the user's own unpaid order and return its books to the stock."""
+    try:
+        cancel_order(_get_order(request, order_id), user=request.user)
+        messages.info(request, _("The order has been cancelled."))
+    except OrderError as error:
+        messages.error(request, str(error))
+    return redirect("catalog:order_detail", order_id=order_id)
 
 
 @login_required
@@ -166,7 +203,7 @@ def order_pay(request, order_id):
     expired sessions and missing API keys are reported through flash messages.
     """
     order = _get_order(request, order_id)
-    if order.paid_at:
+    if order.status != Order.Status.NEW:
         return redirect("catalog:order_detail", order_id=order.pk)
     if not settings.STRIPE_SECRET_KEY or not settings.STRIPE_WEBHOOK_SECRET:
         messages.error(request, _("Stripe payment is not available yet."))
@@ -200,13 +237,19 @@ def order_pay(request, order_id):
                     for item in order.items.all()
                 ],
             )
-            Order.objects.filter(pk=order.pk, stripe_session_id__isnull=True).update(
-                stripe_session_id=session.id,
-            )
+            saved = Order.objects.filter(
+                pk=order.pk, stripe_session_id__isnull=True, status=Order.Status.NEW,
+            ).update(stripe_session_id=session.id)
+            order.refresh_from_db()
+            if not saved and order.status == Order.Status.CANCELLED:
+                # Cancelled while Stripe was creating the session: nobody may pay through it.
+                stripe.checkout.Session.expire(session.id, api_key=settings.STRIPE_SECRET_KEY)
+                return redirect("catalog:order_detail", order_id=order.pk)
 
         if session.status == "open" and session.url:
             return redirect(session.url)
         if session.status == "expired":
+            _cancel_expired(order)
             messages.error(request, _("The payment period has expired. Create a new order from the catalog."))
         else:
             messages.info(request, _("Stripe is processing the payment. Refresh the page in a few seconds."))
@@ -219,7 +262,7 @@ def order_pay(request, order_id):
 @csrf_exempt
 @require_POST
 def stripe_webhook(request):
-    """Stripe webhook: verify the signature, then mark the matching order paid.
+    """Stripe webhook: verify the signature, then mark the matching order paid or, if the session expired, cancel it.
 
     Returns 503 without a configured secret, 400 for a bad payload/signature, otherwise 200.
     The order is only marked paid when currency and amount match (see ``_mark_order_paid``).
@@ -237,4 +280,8 @@ def stripe_webhook(request):
         session = event.data.object
         if session.payment_status in {"paid", "no_payment_required"}:
             _mark_order_paid(session)
+    elif event.type == "checkout.session.expired":
+        order = Order.objects.filter(stripe_session_id=event.data.object.id, status=Order.Status.NEW).first()
+        if order:
+            _cancel_expired(order)
     return HttpResponse(status=200)
