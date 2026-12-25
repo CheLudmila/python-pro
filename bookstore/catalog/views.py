@@ -6,6 +6,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from .community import ReviewForm
 from .forms import BookForm, BookFilterForm
+from .localized import local_order
 from .models import Author, Book, Publisher, Review, StockAlert, WishlistItem
 from .queries import authors_with_book_count, publishers_with_book_count, search_books
 
@@ -64,7 +65,7 @@ class AuthorListView(ListView):
     paginate_by = 24
 
     def get_queryset(self):
-        return authors_with_book_count()
+        return authors_with_book_count().order_by(local_order("name"), "pk")
 
 
 class PublisherListView(ListView):
@@ -75,7 +76,7 @@ class PublisherListView(ListView):
     paginate_by = 24
 
     def get_queryset(self):
-        return publishers_with_book_count()
+        return publishers_with_book_count().order_by(local_order("name"), "pk")
 
 
 class OwnedBooksView(ListView):
@@ -87,7 +88,7 @@ class OwnedBooksView(ListView):
 
     def get_queryset(self):
         self.owner = get_object_or_404(self.owner_model, pk=self.kwargs["pk"])
-        return self.owner.books.with_related()
+        return self.owner.books.with_related().order_by(local_order("title"), "pk")
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(owner=self.owner, **kwargs)

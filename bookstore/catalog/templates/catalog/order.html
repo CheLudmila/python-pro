@@ -1,17 +1,17 @@
 {% extends "catalog/base.html" %}
-{% load i18n %}
+{% load i18n localized %}
 {% block title %}{% translate "Order" %}{% endblock %}
 {% block content %}
 <h1>{% translate "Order" %}</h1>
 <p>{% blocktranslate with number=order.pk %}No. {{ number }}{% endblocktranslate %}</p>
 <ul>
   {% for item in order.items.all %}
-    <li>{{ item.title }} × {{ item.quantity }} · {{ item.total }} {% translate "UAH" %}</li>
+    <li>{{ item|local:"title" }} × {{ item.quantity }} · {{ item.total }} {% translate "UAH" %}</li>
   {% endfor %}
 </ul>
 {% if order.discount %}<p>{% translate "Discount" %}{% if order.promo_code %} ({{ order.promo_code }}){% endif %}: −{{ order.discount }} {% translate "UAH" %}</p>{% endif %}
 {% if order.delivery_method %}
-  <p>{% translate "Delivery" %}: {{ order.delivery_method.name }} · {{ order.delivery_price }} {% translate "UAH" %}
+  <p>{% translate "Delivery" %}: {{ order.delivery_method|local:"name" }} · {{ order.delivery_price }} {% translate "UAH" %}
     {% if order.delivery_address %}<br>{{ order.recipient }}, {{ order.phone }}<br>{{ order.delivery_address }}{% endif %}
     {% if order.tracking_number %}<br>{% translate "Tracking number" %}: <strong>{{ order.tracking_number }}</strong>{% endif %}</p>
 {% endif %}

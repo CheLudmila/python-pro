@@ -105,7 +105,7 @@ def test_books_are_public_with_nested_category(anon, book):
     assert response.status_code == 200
     result = response.data["results"][0]
     assert result["price"] == "42.50"
-    assert result["category"] == {"id": book.category.pk, "name": "Programming", "slug": "programming"}
+    assert result["category"] == {"id": book.category.pk, "name": "Programming", "name_en": "", "slug": "programming"}
 
 
 def test_books_are_paginated_by_20(anon, category):

@@ -15,6 +15,7 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from .localized import local
 from .models import Order, ReturnRequest
 
 ORDER_EMAILS = {
@@ -76,7 +77,7 @@ def _send_order_email(order_id, status):
         _send(
             order.email, subject, text % {"order": order.pk, "total": f"{order.total:.2f}"},
             reverse("catalog:order_detail", args=[order.pk]),
-            [(item.title, item.quantity) for item in order.items.all()], list(_order_details(order, status)),
+            [(local(item, "title"), item.quantity) for item in order.items.all()], list(_order_details(order, status)),
         )
 
 
@@ -92,7 +93,7 @@ def _send_return_email(return_id, status):
         _send(
             request.order.email, subject, text % {"number": request.pk},
             reverse("catalog:order_detail", args=[request.order_id]),
-            [(row.order_item.title, row.quantity) for row in request.items.all()], details,
+            [(local(row.order_item, "title"), row.quantity) for row in request.items.all()], details,
         )
 
 
@@ -110,8 +111,8 @@ def return_changed(request, status):
 def send_back_in_stock(alert):
     with translation.override(alert.language):
         _send(
-            alert.user.email, _("Back in stock: %(title)s") % {"title": alert.book.title},
+            alert.user.email, _("Back in stock: %(title)s") % {"title": local(alert.book, "title")},
             _("“%(title)s” is in stock again. Price: %(price)s UAH.")
-            % {"title": alert.book.title, "price": f"{alert.book.price:.2f}"},
+            % {"title": local(alert.book, "title"), "price": f"{alert.book.price:.2f}"},
             reverse("catalog:book_detail", args=[alert.book_id]),
         )

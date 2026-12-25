@@ -1,12 +1,12 @@
 {% extends "catalog/base.html" %}
-{% load i18n %}
+{% load i18n localized %}
 {% block title %}{% translate "Publishers" %}{% endblock %}
 {% block content %}
 <h1 class="mb-4">{% translate "Publishers" %}</h1>
 <div class="list-group">
   {% for publisher in publishers %}
     <a class="list-group-item list-group-item-action d-flex justify-content-between" href="{% url 'catalog:publisher_detail' publisher.pk %}">
-      {{ publisher.name }}
+      {{ publisher|local:"name" }}
       <span class="text-body-secondary">{% blocktranslate count counter=publisher.book_count %}{{ counter }} book{% plural %}{{ counter }} books{% endblocktranslate %}</span>
     </a>
   {% empty %}

@@ -1,6 +1,6 @@
 {% extends "catalog/base.html" %}
-{% load i18n %}
-{% block title %}{{ book.title }}{% endblock %}
+{% load i18n localized %}
+{% block title %}{{ book|local:"title" }}{% endblock %}
 {% block content %}
 <a href="{% url 'catalog:book_list' %}">{% translate "Back to catalog" %}</a>
 <article class="card mt-3">
@@ -8,18 +8,18 @@
   <div class="col-md-4 col-lg-3">{% include "catalog/_cover.html" %}</div>
   <div class="col-md-8 col-lg-9">
     <p class="text-body-secondary mb-2">{{ book.category }}</p>
-    <h1>{{ book.title }}</h1>
-    <p>{% for author in book.authors.all %}<a href="{% url 'catalog:author_detail' author.pk %}">{{ author.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    <h1>{{ book|local:"title" }}</h1>
+    <p>{% for author in book.authors.all %}<a href="{% url 'catalog:author_detail' author.pk %}">{{ author|local:"name" }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
     <p><strong>{{ book.price }} {% translate "UAH" %}</strong> · {% translate "Stock" %}: {{ book.stock }}</p>
     {% include "catalog/_rating.html" %}
     <dl class="book-facts">
-      {% if book.publisher %}<dt>{% translate "Publisher" %}</dt><dd><a href="{% url 'catalog:publisher_detail' book.publisher.pk %}">{{ book.publisher.name }}</a></dd>{% endif %}
+      {% if book.publisher %}<dt>{% translate "Publisher" %}</dt><dd><a href="{% url 'catalog:publisher_detail' book.publisher.pk %}">{{ book.publisher|local:"name" }}</a></dd>{% endif %}
       {% if book.year %}<dt>{% translate "Publication year" %}</dt><dd>{{ book.year|stringformat:"d" }}</dd>{% endif %}
       {% if book.language %}<dt>{% translate "Language" %}</dt><dd>{{ book.get_language_display }}</dd>{% endif %}
       {% if book.pages %}<dt>{% translate "Number of pages" %}</dt><dd>{{ book.pages }}</dd>{% endif %}
       {% if book.isbn %}<dt>ISBN</dt><dd>{{ book.isbn }}</dd>{% endif %}
     </dl>
-    {% if book.description %}{{ book.description|linebreaks }}{% endif %}
+    {% if book.description %}{{ book|local:"description"|linebreaks }}{% endif %}
     {% if book.stock %}
       <form method="post" action="{% url 'catalog:cart_add' book.pk %}" data-live="cart" class="d-flex align-items-center gap-2 mb-3">
         {% csrf_token %}

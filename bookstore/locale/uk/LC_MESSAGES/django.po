@@ -11,6 +11,21 @@ msgstr ""
 msgid "Name"
 msgstr "Назва"
 
+msgid "Name in English"
+msgstr "Назва англійською"
+
+msgid "Full name in English"
+msgstr "Повне ім'я англійською"
+
+msgid "Biography in English"
+msgstr "Біографія англійською"
+
+msgid "Title in English"
+msgstr "Назва англійською"
+
+msgid "Description in English"
+msgstr "Опис англійською"
+
 msgid "Slug"
 msgstr "Slug"
 

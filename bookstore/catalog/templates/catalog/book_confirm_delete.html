@@ -1,9 +1,9 @@
 {% extends "catalog/base.html" %}
-{% load i18n %}
+{% load i18n localized %}
 {% block title %}{% translate "Delete book" %}{% endblock %}
 {% block content %}
 <h1>{% translate "Delete book" %}</h1>
-<p>{% blocktranslate with title=book.title %}Delete “{{ title }}” from the catalog?{% endblocktranslate %}</p>
+<p>{% blocktranslate with title=book|local:"title" %}Delete “{{ title }}” from the catalog?{% endblocktranslate %}</p>
 <form method="post">
   {% csrf_token %}
   <button class="btn btn-danger" type="submit">{% translate "Delete" %}</button>

@@ -11,6 +11,21 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
+msgid "Name in English"
+msgstr ""
+
+msgid "Full name in English"
+msgstr ""
+
+msgid "Biography in English"
+msgstr ""
+
+msgid "Title in English"
+msgstr ""
+
+msgid "Description in English"
+msgstr ""
+
 msgid "Slug"
 msgstr ""
 

@@ -2,6 +2,7 @@ from django import forms
 from django.db.models import Count, F
 from django.utils.translation import gettext_lazy as _
 
+from .localized import local_order
 from .models import Author, Book, Category, Publisher
 
 
@@ -63,6 +64,12 @@ class BookFilterForm(forms.Form):
         widget=forms.CheckboxInput(attrs={"class": "form-check-input", "role": "switch"}),
     )
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("category", "author", "publisher"):
+            field = self.fields[name]
+            field.queryset = field.queryset.order_by(local_order("name"), "pk")
+
     def apply(self, books, skip=None):
         """Narrow and order a book queryset by the cleaned data; ``q`` is handled by ``search_books``.
 
@@ -77,13 +84,11 @@ class BookFilterForm(forms.Form):
                 books = books.filter(**{lookup: data[field]})
         if data["in_stock"]:
             books = books.filter(stock__gt=0)
-        if data["sort"]:
-            books = books.order_by(*self.SORT_ORDERS[data["sort"]], "title", "pk")
-        return books
+        return books.order_by(*self.SORT_ORDERS.get(data["sort"], []), local_order("title"), "pk")
 
     def facets(self, books):
         """Options of the category and language filters with the number of books each of them would show."""
-        categories = Category.objects.values_list("slug", "name")
+        categories = [(category.slug, str(category)) for category in self.fields["category"].queryset]
         return {
             "category": self._options(books, "category", "category__slug", categories),
             "language": [
@@ -158,11 +163,12 @@ class BookForm(CurrentStockMixin, forms.ModelForm):
     class Meta:
         model = Book
         fields = (
-            "title", "authors", "new_authors", "publisher", "category", "isbn", "year", "language", "pages",
-            "cover", "price", "stock", "description",
+            "title", "title_en", "authors", "new_authors", "publisher", "category", "isbn", "year", "language",
+            "pages", "cover", "price", "stock", "description", "description_en",
         )
         widgets = {
             "title": forms.TextInput(attrs={"class": "form-control"}),
+            "title_en": forms.TextInput(attrs={"class": "form-control"}),
             "authors": forms.SelectMultiple(attrs={"class": "form-select", "size": 6}),
             "publisher": forms.Select(attrs={"class": "form-select"}),
             "category": forms.Select(attrs={"class": "form-select"}),
@@ -174,6 +180,7 @@ class BookForm(CurrentStockMixin, forms.ModelForm):
             "price": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
             "stock": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
             "description": forms.Textarea(attrs={"class": "form-control", "rows": 5}),
+            "description_en": forms.Textarea(attrs={"class": "form-control", "rows": 5}),
         }
 
     def __init__(self, *args, **kwargs):

@@ -25,6 +25,11 @@ UK_PLURALS = (
 # msgid -> Ukrainian translation
 SINGULAR = {
     "Name": "Назва",
+    "Name in English": "Назва англійською",
+    "Full name in English": "Повне ім'я англійською",
+    "Biography in English": "Біографія англійською",
+    "Title in English": "Назва англійською",
+    "Description in English": "Опис англійською",
     "Slug": "Slug",
     "Category": "Категорія",
     "Categories": "Категорії",

@@ -15,6 +15,7 @@ from django.db import transaction
 from PIL import Image, ImageDraw
 
 from accounts.models import Address, User
+from catalog import demo_english as english
 from catalog.fields import isbn13_check_digit
 from catalog.models import Author, Book, Category, DeliveryMethod, PromoCode, Publisher
 
@@ -210,7 +211,10 @@ def draw_cover(seed):
 
 
 class Command(BaseCommand):
-    help = "Add demo categories, publishers, authors and books. Safe to repeat: existing records are not changed."
+    help = (
+        "Add demo categories, publishers, authors and books. Safe to repeat: existing records are not changed, "
+        "only their empty English texts are filled in."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -235,6 +239,21 @@ class Command(BaseCommand):
                     user=user, recipient="Демо Покупець", phone="+380441234567", city="Київ",
                     street="вул. Хрещатик, 1", postal_code="01001",
                 )
+
+    def fill_english(self):
+        """Give the demo records their English texts; a text entered by the staff is kept."""
+        tables = [
+            (Category, "name", ["name_en"], {name: [text] for name, text in english.CATEGORIES.items()}),
+            (Author, "name", ["name_en", "bio_en"], english.AUTHORS),
+            (Publisher, "name", ["name_en", "description_en"], english.PUBLISHERS),
+            (DeliveryMethod, "name", ["name_en", "description_en"], english.DELIVERY),
+            (Book, "title", ["title_en", "description_en"], english.BOOKS),
+        ]
+        for model, key, fields, rows in tables:
+            for value, texts in rows.items():
+                for field, text in zip(fields, texts, strict=True):
+                    if text:
+                        model.objects.filter(**{key: value, field: ""}).update(**{field: text})
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -273,4 +292,5 @@ class Command(BaseCommand):
             PromoCode.objects.get_or_create(code=code, defaults={
                 "kind": kind, "value": Decimal(value), "min_total": Decimal(min_total),
             })
+        self.fill_english()
         self.stdout.write(self.style.SUCCESS(f"Demo books added: {created_count} of {len(BOOKS)}."))

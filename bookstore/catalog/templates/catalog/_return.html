@@ -1,6 +1,6 @@
-{% load i18n %}
+{% load i18n localized %}
 <ul>
-  {% for item in return.items.all %}<li>{{ item.order_item.title }} × {{ item.quantity }}</li>{% endfor %}
+  {% for item in return.items.all %}<li>{{ item.order_item|local:"title" }} × {{ item.quantity }}</li>{% endfor %}
 </ul>
 <dl class="book-facts">
   <dt>{% translate "Status" %}</dt><dd><strong>{{ return.get_status_display }}</strong></dd>
