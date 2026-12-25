@@ -11,6 +11,21 @@ msgstr ""
 msgid "Name"
 msgstr "Назва"
 
+msgid "Name in English"
+msgstr "Назва англійською"
+
+msgid "Full name in English"
+msgstr "Повне ім'я англійською"
+
+msgid "Biography in English"
+msgstr "Біографія англійською"
+
+msgid "Title in English"
+msgstr "Назва англійською"
+
+msgid "Description in English"
+msgstr "Опис англійською"
+
 msgid "Slug"
 msgstr "Slug"
 
@@ -187,6 +202,18 @@ msgstr "Обрані книги"
 
 msgid "Add to wishlist"
 msgstr "Додати в обране"
+
+msgid "The book is in your wishlist."
+msgstr "Книга в обраному."
+
+msgid "The book has been removed from your wishlist."
+msgstr "Книгу прибрано з обраного."
+
+msgid "“%(title)s” is in your cart."
+msgstr "«%(title)s» у кошику."
+
+msgid "Something went wrong. Refresh the page and try again."
+msgstr "Щось пішло не так. Оновіть сторінку й спробуйте ще раз."
 
 msgid "Remove from wishlist"
 msgstr "Прибрати з обраного"
@@ -697,8 +724,32 @@ msgstr "Каталог книг"
 msgid "Apply"
 msgstr "Застосувати"
 
-msgid "Reset"
-msgstr "Скинути"
+msgid "Reset all"
+msgstr "Скинути все"
+
+msgid "Find"
+msgstr "Знайти"
+
+msgid "Filters"
+msgstr "Фільтри"
+
+msgid "Close"
+msgstr "Закрити"
+
+msgid "from"
+msgstr "від"
+
+msgid "to"
+msgstr "до"
+
+msgid "from %(price)s UAH"
+msgstr "від %(price)s грн"
+
+msgid "to %(price)s UAH"
+msgstr "до %(price)s грн"
+
+msgid "Remove the filter: %(name)s"
+msgstr "Прибрати фільтр: %(name)s"
 
 msgid "UAH"
 msgstr "грн"
@@ -1118,6 +1169,12 @@ msgid_plural "%(counter)s books"
 msgstr[0] "%(counter)s книга"
 msgstr[1] "%(counter)s книги"
 msgstr[2] "%(counter)s книг"
+
+msgid "Show %(counter)s book"
+msgid_plural "Show %(counter)s books"
+msgstr[0] "Показати %(counter)s книгу"
+msgstr[1] "Показати %(counter)s книги"
+msgstr[2] "Показати %(counter)s книг"
 
 msgid "%(counter)s book found"
 msgid_plural "%(counter)s books found"

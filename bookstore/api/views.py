@@ -80,7 +80,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
     queryset = category_statistics().order_by("name", "pk")
     serializer_class = CategorySerializer
     filterset_fields = ("slug",)
-    search_fields = ("name", "slug")
+    search_fields = ("name", "name_en", "slug")
     ordering_fields = ("name", "book_count")
 
     def perform_destroy(self, instance):
@@ -96,7 +96,7 @@ class AuthorViewSet(viewsets.ModelViewSet):
     permission_classes = [PublicReadModelWrite]
     queryset = authors_with_book_count()
     serializer_class = AuthorSerializer
-    search_fields = ("name",)
+    search_fields = ("name", "name_en")
     ordering_fields = ("name", "book_count")
 
     def perform_destroy(self, instance):
@@ -112,7 +112,7 @@ class PublisherViewSet(viewsets.ModelViewSet):
     permission_classes = [PublicReadModelWrite]
     queryset = publishers_with_book_count()
     serializer_class = PublisherSerializer
-    search_fields = ("name",)
+    search_fields = ("name", "name_en")
     ordering_fields = ("name", "book_count")
 
     def perform_destroy(self, instance):
@@ -132,7 +132,7 @@ class BookViewSet(viewsets.ModelViewSet):
     queryset = Book.objects.with_related()
     serializer_class = BookSerializer
     filterset_class = BookFilter
-    search_fields = ("title", "authors__name", "isbn")
+    search_fields = ("title", "title_en", "authors__name", "authors__name_en", "isbn")
     ordering_fields = ("title", "price", "stock", "year", "average_rating")
 
     def perform_update(self, serializer):

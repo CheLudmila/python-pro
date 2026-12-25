@@ -6,11 +6,12 @@ from decimal import Decimal
 
 from django import forms
 from django.contrib.auth.decorators import login_required, permission_required
-from django.db.models import Count, DecimalField, F, OuterRef, Subquery, Sum
+from django.db.models import Count, DecimalField, F, Max, OuterRef, Subquery, Sum
 from django.db.models.functions import Coalesce, TruncDate
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_GET
@@ -55,7 +56,7 @@ def sales_report(date_from, date_to):
     )
     books = (
         OrderItem.objects.filter(order__in=orders).order_by().values("title")
-        .annotate(sold=Sum("quantity"), amount=Sum(line_total, output_field=MONEY))
+        .annotate(english=Max("title_en"), sold=Sum("quantity"), amount=Sum(line_total, output_field=MONEY))
         .order_by("-sold", "-amount", "title")[:10]
     )
     return {
@@ -73,7 +74,11 @@ def sales_report(date_from, date_to):
             {"date": row["day"], "orders": row["orders"], "revenue": _money(row["day_revenue"])} for row in days
         ],
         "top_books": [
-            {"title": row["title"], "quantity": row["sold"], "amount": _money(row["amount"])} for row in books
+            {
+                "title": (get_language() == "en" and row["english"]) or row["title"],
+                "quantity": row["sold"], "amount": _money(row["amount"]),
+            }
+            for row in books
         ],
     }
 

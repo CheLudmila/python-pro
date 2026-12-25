@@ -2,27 +2,84 @@
 {% load i18n %}
 {% block title %}{% translate "Book catalog" %}{% endblock %}
 {% block content %}
-<h1 class="mb-4">{% translate "Book catalog" %}</h1>
-<p class="text-body-secondary">{% blocktranslate count counter=paginator.count %}{{ counter }} book found{% plural %}{{ counter }} books found{% endblocktranslate %}</p>
-<form method="get" class="card card-body mb-4">
-  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 align-items-end">
-    {% for field in filter_form %}
-      <div class="col">
-        {% if field.name == "in_stock" %}
-          <div class="form-check mb-2">{{ field }} {{ field.label_tag }}</div>
-        {% else %}
-          <div class="mb-1">{{ field.label_tag }}</div>
-          {{ field }}
-        {% endif %}
-        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-      </div>
-    {% endfor %}
-    <div class="col">
-      <button class="btn btn-primary" type="submit">{% translate "Apply" %}</button>
-      <a class="btn btn-outline-secondary" href="{% url 'catalog:book_list' %}">{% translate "Reset" %}</a>
+<h1 class="mb-3">{% translate "Book catalog" %}</h1>
+<form method="get" action="{% url 'catalog:book_list' %}" id="filter-form" data-live="results" class="row g-4">
+  <div class="col-12">
+    <div class="catalog-search" id="filter-search" data-live-region="keep-focused">
+      <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 4 4"/></svg>
+      {{ filter_form.q }}
+      <button class="btn btn-primary rounded-pill" type="submit">{% translate "Find" %}</button>
     </div>
   </div>
+
+  <div class="col-lg-3">
+    {# On a phone this is a sheet over the page; on a wide screen, a column that is always visible (store.css). #}
+    <div class="filter-panel" id="filters" popover role="region" aria-label="{% translate 'Filters' %}">
+      <div class="d-flex d-lg-none justify-content-between align-items-center mb-3">
+        <strong class="fs-5">{% translate "Filters" %}</strong>
+        <button type="button" class="btn-close" popovertarget="filters" popovertargetaction="hide" aria-label="{% translate 'Close' %}"></button>
+      </div>
+      <div id="filter-fields" data-live-region tabindex="-1">
+        <fieldset class="filter-group">
+          <legend>{% translate "Category" %}</legend>
+          {% for option in facets.category %}
+            <input class="btn-check" type="radio" name="category" id="category-{{ option.value|default:'all' }}" value="{{ option.value }}" {% if option.checked %}checked{% endif %}>
+            <label class="filter-row" for="category-{{ option.value|default:'all' }}">{{ option.label }}
+              <span class="filter-count">{{ option.count }}</span></label>
+          {% endfor %}
+        </fieldset>
+        <fieldset class="filter-group">
+          <legend>{% translate "Price, UAH" %}</legend>
+          <div class="d-flex align-items-center gap-2">
+            {{ filter_form.price_min }}<span class="text-body-secondary" aria-hidden="true">–</span>{{ filter_form.price_max }}
+          </div>
+          {% for error in filter_form.price_min.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+          {% for error in filter_form.price_max.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+        </fieldset>
+        <div class="filter-group form-check form-switch">
+          {{ filter_form.in_stock }}
+          <label class="form-check-label" for="{{ filter_form.in_stock.id_for_label }}">{{ filter_form.in_stock.label }}</label>
+        </div>
+        <fieldset class="filter-group">
+          <legend>{% translate "Language" %}</legend>
+          <div class="d-flex flex-wrap gap-2">
+            {% for option in facets.language %}
+              <input class="btn-check" type="radio" name="language" id="language-{{ option.value|default:'all' }}" value="{{ option.value }}" {% if option.checked %}checked{% endif %}>
+              <label class="filter-pill" for="language-{{ option.value|default:'all' }}">{{ option.label }}</label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="filter-group">
+          <label class="filter-title" for="{{ filter_form.author.id_for_label }}">{{ filter_form.author.label }}</label>
+          {{ filter_form.author }}
+        </div>
+        <div class="filter-group">
+          <label class="filter-title" for="{{ filter_form.publisher.id_for_label }}">{{ filter_form.publisher.label }}</label>
+          {{ filter_form.publisher }}
+        </div>
+        <noscript><button class="btn btn-primary w-100 mb-2" type="submit">{% translate "Apply" %}</button></noscript>
+        <button type="button" class="btn btn-primary w-100 d-lg-none" popovertarget="filters" popovertargetaction="hide">{% blocktranslate count counter=paginator.count %}Show {{ counter }} book{% plural %}Show {{ counter }} books{% endblocktranslate %}</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="col-lg-9" id="results" data-live-region tabindex="-1" aria-label="{% translate 'Books' %}">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <p class="text-body-secondary mb-0 me-auto" role="status">{% blocktranslate count counter=paginator.count %}{{ counter }} book found{% plural %}{{ counter }} books found{% endblocktranslate %}</p>
+      <button type="button" class="btn btn-outline-secondary rounded-pill d-lg-none" id="filters-open" popovertarget="filters">{% translate "Filters" %}{% if active_filters %} <span class="badge text-bg-primary">{{ active_filters|length }}</span>{% endif %}</button>
+      <label class="visually-hidden" for="{{ filter_form.sort.id_for_label }}">{{ filter_form.sort.label }}</label>
+      {{ filter_form.sort }}
+    </div>
+    {% if active_filters %}
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="active-filters">
+        {% for filter in active_filters %}
+          <a class="filter-chip" href="?{{ filter.query }}" data-live="results" aria-label="{% blocktranslate with name=filter.label %}Remove the filter: {{ name }}{% endblocktranslate %}">{{ filter.label }} <span aria-hidden="true">×</span></a>
+        {% endfor %}
+        <a class="small" href="{% url 'catalog:book_list' %}" data-live="results">{% translate "Reset all" %}</a>
+      </div>
+    {% endif %}
+    {% include "catalog/_book_cards.html" with columns="row-cols-1 row-cols-md-2 row-cols-xxl-3" %}
+    {% include "catalog/_pagination.html" %}
+  </section>
 </form>
-{% include "catalog/_book_cards.html" %}
-{% include "catalog/_pagination.html" %}
 {% endblock %}

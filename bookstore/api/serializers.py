@@ -48,7 +48,7 @@ class CategoryBriefSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Category
-        fields = ("id", "name", "slug")
+        fields = ("id", "name", "name_en", "slug")
 
 
 class BookCountSerializer(serializers.ModelSerializer):
@@ -63,19 +63,19 @@ class BookCountSerializer(serializers.ModelSerializer):
 class CategorySerializer(BookCountSerializer):
     class Meta:
         model = Category
-        fields = ("id", "name", "slug", "book_count")
+        fields = ("id", "name", "name_en", "slug", "book_count")
 
 
 class AuthorSerializer(BookCountSerializer):
     class Meta:
         model = Author
-        fields = ("id", "name", "bio", "book_count")
+        fields = ("id", "name", "name_en", "bio", "bio_en", "book_count")
 
 
 class PublisherSerializer(BookCountSerializer):
     class Meta:
         model = Publisher
-        fields = ("id", "name", "description", "website", "book_count")
+        fields = ("id", "name", "name_en", "description", "description_en", "website", "book_count")
 
 
 class AuthorBriefSerializer(serializers.ModelSerializer):
@@ -83,7 +83,7 @@ class AuthorBriefSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Author
-        fields = ("id", "name")
+        fields = ("id", "name", "name_en")
 
 
 class PublisherBriefSerializer(serializers.ModelSerializer):
@@ -91,7 +91,7 @@ class PublisherBriefSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Publisher
-        fields = ("id", "name")
+        fields = ("id", "name", "name_en")
 
 
 class ISBNSerializerField(serializers.CharField):
@@ -123,8 +123,8 @@ class BookSerializer(serializers.ModelSerializer):
     class Meta:
         model = Book
         fields = (
-            "id", "title", "author", "authors", "author_ids", "publisher", "publisher_id", "isbn", "year",
-            "language", "pages", "cover", "price", "description", "stock", "category", "category_id",
+            "id", "title", "title_en", "author", "authors", "author_ids", "publisher", "publisher_id", "isbn", "year",
+            "language", "pages", "cover", "price", "description", "description_en", "stock", "category", "category_id",
             "average_rating", "review_count",
         )
 
@@ -143,7 +143,7 @@ class BookBriefSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Book
-        fields = ("id", "title", "author", "price", "stock")
+        fields = ("id", "title", "title_en", "author", "price", "stock")
 
 
 class ReviewSerializer(serializers.ModelSerializer):
@@ -249,7 +249,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OrderItem
-        fields = ("id", "book", "title", "quantity", "unit_price", "total")
+        fields = ("id", "book", "title", "title_en", "quantity", "unit_price", "total")
 
 
 class OrderStatusHistorySerializer(serializers.ModelSerializer):
@@ -279,7 +279,10 @@ class DefaultsSerializer(serializers.ModelSerializer):
 class DeliveryMethodSerializer(DefaultsSerializer):
     class Meta:
         model = DeliveryMethod
-        fields = ("id", "name", "description", "price", "free_from", "needs_address", "is_active", "position")
+        fields = (
+            "id", "name", "name_en", "description", "description_en", "price", "free_from", "needs_address",
+            "is_active", "position",
+        )
 
 
 class PromoCodeSerializer(DefaultsSerializer):

@@ -13,6 +13,7 @@ from django.views.generic import ListView
 
 from accounts.forms import StyledFormMixin
 
+from .localized import local
 from .models import Order, ReturnRequest
 from .orders import OrderError
 from .pricing import CheckoutError
@@ -41,7 +42,7 @@ class ReturnForm(StyledFormMixin, forms.Form):
         self.names = {f"item_{item.pk}": item.pk for item, _left in items}
         for item, left in items:
             self.fields[f"item_{item.pk}"] = forms.IntegerField(
-                label=item.title, min_value=0, max_value=left, initial=0, required=False,
+                label=local(item, "title"), min_value=0, max_value=left, initial=0, required=False,
                 help_text=_("You can return up to %(count)s.") % {"count": left},
                 widget=forms.NumberInput(attrs={"class": "form-control"}),
             )

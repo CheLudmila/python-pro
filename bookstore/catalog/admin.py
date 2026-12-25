@@ -33,7 +33,7 @@ class BookCountMixin:
 @admin.register(Category)
 class CategoryAdmin(BookCountMixin, admin.ModelAdmin):
     list_display = ("name", "slug", "book_count")
-    search_fields = ("name", "slug")
+    search_fields = ("name", "name_en", "slug")
     prepopulated_fields = {"slug": ("name",)}
     inlines = (BookInline,)
 
@@ -44,7 +44,7 @@ class CategoryAdmin(BookCountMixin, admin.ModelAdmin):
 @admin.register(Author)
 class AuthorAdmin(BookCountMixin, admin.ModelAdmin):
     list_display = ("name", "book_count")
-    search_fields = ("name",)
+    search_fields = ("name", "name_en")
 
     def get_queryset(self, request):
         return authors_with_book_count()
@@ -59,7 +59,7 @@ class AuthorAdmin(BookCountMixin, admin.ModelAdmin):
 @admin.register(Publisher)
 class PublisherAdmin(BookCountMixin, admin.ModelAdmin):
     list_display = ("name", "website", "book_count")
-    search_fields = ("name",)
+    search_fields = ("name", "name_en")
 
     def get_queryset(self, request):
         return publishers_with_book_count()
@@ -70,7 +70,7 @@ class BookAdmin(admin.ModelAdmin):
     form = BookAdminForm
     list_display = ("title", "author_names", "category", "publisher", "price", "stock")
     list_filter = ("category", "language", "publisher", "authors", "stock")
-    search_fields = ("title", "authors__name", "description", "isbn")
+    search_fields = ("title", "title_en", "authors__name", "authors__name_en", "description", "isbn")
     list_editable = ("price", "stock")
     autocomplete_fields = ("category", "authors", "publisher")
 
@@ -82,7 +82,7 @@ class BookAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Authors"))
     def author_names(self, obj):
-        return obj.author_names
+        return obj.local_author_names
 
 
 class ReadOnlyInline(admin.TabularInline):

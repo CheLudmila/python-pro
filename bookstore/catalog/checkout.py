@@ -20,6 +20,7 @@ from accounts.forms import StyledFormMixin
 
 from .cart import UserCart, get_cart
 from .demo_payment import demo_payment_enabled
+from .localized import local
 from .models import Book, DeliveryMethod, Order, OrderItem
 from .orders import PAYMENT_EXPIRED, OrderError, cancel_order, change_status, register_order
 from .pricing import CheckoutError, check_delivery, find_promo, make_quote
@@ -109,12 +110,14 @@ def cart_detail(request):
     ))
 
 
-def _change_quantity(request, book_id, change):
+def _change_quantity(request, book_id, change, done=None):
     book = get_object_or_404(Book, pk=book_id)
     form = QuantityForm(request.POST)
     if form.is_valid():
         try:
             change(get_cart(request), book, form.cleaned_data["quantity"])
+            if done:
+                messages.success(request, done % {"title": local(book, "title")})
         except ValueError as error:
             messages.error(request, str(error))
     else:
@@ -125,7 +128,8 @@ def _change_quantity(request, book_id, change):
 @require_POST
 def cart_add(request, book_id):
     """POST: add ``quantity`` copies of a book to the cart; flash an error if invalid or above stock."""
-    return _change_quantity(request, book_id, lambda cart, book, quantity: cart.add(book, quantity))
+    return _change_quantity(request, book_id, lambda cart, book, quantity: cart.add(book, quantity),
+                            _("“%(title)s” is in your cart."))
 
 
 @require_POST
@@ -154,7 +158,9 @@ def fill_order(order, rows):
     Raises ``OrderError`` if a book has run out; the caller's transaction must roll back then.
     """
     OrderItem.objects.bulk_create([
-        OrderItem(order=order, book=book, title=book.title, quantity=quantity, unit_price=book.price)
+        OrderItem(
+            order=order, book=book, title=book.title, title_en=book.title_en, quantity=quantity, unit_price=book.price,
+        )
         for book, quantity in rows
     ])
     register_order(order, rows)
@@ -243,7 +249,7 @@ def _stripe_lines(order):
     if order.discount:
         rows = [(_("Order No. %(order)s") % {"order": order.pk}, 1, order.total)]
     else:
-        rows = [(item.title, item.quantity, item.unit_price) for item in order.items.all()]
+        rows = [(local(item, "title"), item.quantity, item.unit_price) for item in order.items.all()]
         if order.delivery_price:
             rows.append((_("Delivery"), 1, order.delivery_price))
     return [

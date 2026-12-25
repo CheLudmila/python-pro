@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from catalog.models import Book, Order
 
-from .factories import BookFactory, CategoryFactory, OrderFactory, OrderItemFactory, PaidOrderFactory
+from .factories import AuthorFactory, BookFactory, CategoryFactory, OrderFactory, OrderItemFactory, PaidOrderFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -110,6 +110,70 @@ def test_cart_marks_deleted_book_unavailable(client, book):
     response = client.get(reverse("catalog:cart"))
     assert response.context["can_checkout"] is False
     assert "Книгу видалено з каталогу" in response.content.decode()
+
+
+def cart_badge(response):
+    region = re.search(r'id="cart-count" data-live-region>(.*?)</span></a>', response.content.decode(), re.S)[1]
+    return re.sub(r"<[^>]+>", "", region).strip()
+
+
+def test_filters_show_the_number_of_books(client):
+    novels, poems = CategoryFactory(slug="novels"), CategoryFactory(slug="poems")
+    BookFactory(category=novels, language="uk", price="100").authors.set([AuthorFactory(), AuthorFactory()])
+    BookFactory(category=novels, language="en", price="300")
+    BookFactory(category=poems, language="uk", price="300")
+    response = client.get("/", {"category": "novels", "price_min": "200"})
+    facets = {
+        name: {option["value"]: option["count"] for option in options}
+        for name, options in response.context["facets"].items()
+    }
+    assert facets == {"category": {"": 2, "novels": 1, "poems": 1}, "language": {"": 1, "en": 1}}
+    assert [option["value"] for option in response.context["facets"]["category"] if option["checked"]] == ["novels"]
+
+
+def test_filters_in_use_can_be_removed_one_by_one(client):
+    category = CategoryFactory(slug="novels", name="Романи")
+    BookFactory(category=category, title="Книга", price="300")
+    response = client.get("/", {"q": "книга", "category": "novels", "price_min": "200", "in_stock": "on"})
+    chips = {chip["label"]: chip["query"] for chip in response.context["active_filters"]}
+    assert list(map(str, chips)) == ["«книга»", "Романи", "від 200 грн", "Лише в наявності"]
+    left = client.get("/?" + chips[category]).context["filter_form"].cleaned_data
+    assert left["category"] is None and left["price_min"] == 200 and left["q"] == "книга"
+    assert client.get("/").context["active_filters"] == []
+
+
+def test_catalog_with_an_invalid_filter_still_opens(client, book):
+    response = client.get("/", {"price_min": "abc", "category": "missing"})
+    assert response.status_code == 200
+    assert response.context["active_filters"] == [] and list(response.context["books"]) == [book]
+
+
+@pytest.mark.parametrize("signed_in", [False, True])
+def test_menu_shows_the_number_of_copies(client, user, book, signed_in):
+    if signed_in:
+        client.force_login(user)
+    other = BookFactory(stock=5)
+    assert cart_badge(client.get("/")) == ""
+    client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 2})
+    response = client.post(reverse("catalog:cart_add", args=[other.pk]), {"quantity": 1}, follow=True)
+    assert cart_badge(response) == cart_badge(client.get("/")) == "3"
+    assert f"«{other.title}» у кошику." in response.content.decode()
+    client.post(reverse("catalog:cart_clear"))
+    assert cart_badge(client.get("/")) == ""
+
+
+def test_pages_have_the_regions_store_js_replaces(auth_client, book):
+    """store.js reloads the page when the answer has no region named in ``data-live``."""
+    auth_client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 1})
+    cart = auth_client.get(reverse("catalog:cart")).content.decode()
+    detail = auth_client.post(
+        reverse("catalog:wishlist_toggle", args=[book.pk]), {"add": "1"}, follow=True,
+    ).content.decode()
+    assert "Книга в обраному." in detail
+    for html, region in ((cart, "cart"), (detail, "wishlist")):
+        assert re.search(rf'<\w+[^>]*id="{region}"[^>]*data-live-region', html)
+        assert 'id="messages"' in html and 'id="cart-count"' in html
+    assert set(re.findall(r'data-live="(\w+)"', cart + detail)) == {"cart", "wishlist"}
 
 
 # --- orders / payment (Stripe and e-mail mocked) -------------------------

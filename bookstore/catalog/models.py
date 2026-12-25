@@ -11,6 +11,7 @@ from django.utils.formats import number_format
 from django.utils.translation import gettext_lazy as _
 
 from .fields import ISBNField
+from .localized import local
 
 MAX_COVER_SIZE = 2 * 1024 * 1024
 
@@ -28,6 +29,7 @@ def validate_cover_size(file):
 
 class Category(models.Model):
     name = models.CharField(_("Name"), max_length=150)
+    name_en = models.CharField(_("Name in English"), max_length=150, blank=True)
     slug = models.SlugField(_("Slug"), max_length=150, unique=True)
 
     class Meta:
@@ -36,12 +38,14 @@ class Category(models.Model):
         verbose_name_plural = _("Categories")
 
     def __str__(self):
-        return self.name
+        return local(self, "name")
 
 
 class Author(models.Model):
     name = models.CharField(_("Full name"), max_length=255, db_index=True)
+    name_en = models.CharField(_("Full name in English"), max_length=255, blank=True)
     bio = models.TextField(_("Biography"), blank=True)
+    bio_en = models.TextField(_("Biography in English"), blank=True)
 
     class Meta:
         ordering = ["name", "pk"]
@@ -49,12 +53,14 @@ class Author(models.Model):
         verbose_name_plural = _("Authors")
 
     def __str__(self):
-        return self.name
+        return local(self, "name")
 
 
 class Publisher(models.Model):
     name = models.CharField(_("Name"), max_length=255, unique=True)
+    name_en = models.CharField(_("Name in English"), max_length=255, blank=True)
     description = models.TextField(_("Description"), blank=True)
+    description_en = models.TextField(_("Description in English"), blank=True)
     website = models.URLField(_("Website"), blank=True)
 
     class Meta:
@@ -63,7 +69,7 @@ class Publisher(models.Model):
         verbose_name_plural = _("Publishers")
 
     def __str__(self):
-        return self.name
+        return local(self, "name")
 
 
 class BookQuerySet(models.QuerySet):
@@ -92,6 +98,7 @@ class Book(models.Model):
         FRENCH = "fr", _("French")
 
     title = models.CharField(_("Title"), max_length=255)
+    title_en = models.CharField(_("Title in English"), max_length=255, blank=True)
     authors = models.ManyToManyField(Author, verbose_name=_("Authors"), related_name="books")
     publisher = models.ForeignKey(
         Publisher, verbose_name=_("Publisher"), on_delete=models.PROTECT,
@@ -114,6 +121,7 @@ class Book(models.Model):
         validators=[MinValueValidator(Decimal("0.00"))],
     )
     description = models.TextField(_("Description"), blank=True)
+    description_en = models.TextField(_("Description in English"), blank=True)
     stock = models.PositiveIntegerField(_("Stock"), default=0)
     category = models.ForeignKey(
         Category, verbose_name=_("Category"), on_delete=models.PROTECT,
@@ -132,7 +140,8 @@ class Book(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.title} — {self.author_names}" if self.author_names else self.title
+        title, authors = local(self, "title"), self.local_author_names
+        return f"{title} — {authors}" if authors else title
 
     # Set to ``True`` when an editor did not touch the stock: the value in the database is kept,
     # because orders may have changed it since the book was loaded.
@@ -157,6 +166,11 @@ class Book(models.Model):
     def author_names(self):
         """Comma-separated authors; uses ``prefetch_related("authors")`` when it was called."""
         return ", ".join(author.name for author in self.authors.all()) if self.pk else ""
+
+    @property
+    def local_author_names(self):
+        """The same in the current language; the API always returns ``author_names``."""
+        return ", ".join(map(str, self.authors.all())) if self.pk else ""
 
 
 class Review(models.Model):
@@ -231,7 +245,9 @@ class StockAlert(models.Model):
 
 class DeliveryMethod(models.Model):
     name = models.CharField(_("Name"), max_length=100, unique=True)
+    name_en = models.CharField(_("Name in English"), max_length=100, blank=True)
     description = models.CharField(_("Description"), max_length=255, blank=True)
+    description_en = models.CharField(_("Description in English"), max_length=255, blank=True)
     price = models.DecimalField(
         _("Price, UAH"), max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0"))],
     )
@@ -253,7 +269,7 @@ class DeliveryMethod(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.name} — {number_format(self.price, 2)} {_('UAH')}"
+        return f"{local(self, 'name')} — {number_format(self.price, 2)} {_('UAH')}"
 
     def price_for(self, goods):
         return Decimal("0.00") if self.free_from is not None and goods >= self.free_from else self.price
@@ -387,6 +403,7 @@ class OrderItem(models.Model):
     order = models.ForeignKey(Order, related_name="items", on_delete=models.CASCADE)
     book = models.ForeignKey(Book, on_delete=models.SET_NULL, null=True, blank=True)
     title = models.CharField(_("Book title"), max_length=255)
+    title_en = models.CharField(_("Title in English"), max_length=255, blank=True)
     quantity = models.PositiveIntegerField(_("Quantity"))
     unit_price = models.DecimalField(_("Unit price, UAH"), max_digits=10, decimal_places=2)
 
@@ -492,7 +509,7 @@ class ReturnItem(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.order_item.title} × {self.quantity}"
+        return f"{local(self.order_item, 'title')} × {self.quantity}"
 
 
 class StockMovement(models.Model):

@@ -16,7 +16,7 @@ from rest_framework.test import APIClient
 
 from catalog.fields import normalize_isbn, validate_isbn
 from catalog.forms import BookForm
-from catalog.models import MAX_COVER_SIZE, Author, Book, Publisher, validate_cover_size
+from catalog.models import MAX_COVER_SIZE, Author, Book, Category, Publisher, validate_cover_size
 from catalog.queries import search_books
 
 from .factories import AuthorFactory, BookFactory, CategoryFactory, PublisherFactory, AdminFactory, UserFactory
@@ -160,7 +160,7 @@ def test_author_and_publisher_pages(client, kind):
 
 def test_catalog_query_count_does_not_grow(client, django_assert_max_num_queries):
     BookFactory.create_batch(12, publisher=PublisherFactory())
-    with django_assert_max_num_queries(6):
+    with django_assert_max_num_queries(8):  # two of them count the books of each category and language
         client.get("/")
 
 
@@ -201,8 +201,10 @@ def test_api_book_with_details_and_cover(admin_api):
     created = admin_api.post(BOOKS, data)
     assert created.status_code == 201, created.data
     assert created.data["author"] == "Anna, Bob"
-    assert created.data["authors"] == [{"id": first.pk, "name": "Anna"}, {"id": second.pk, "name": "Bob"}]
-    assert created.data["publisher"] == {"id": publisher.pk, "name": publisher.name}
+    assert created.data["authors"] == [
+        {"id": first.pk, "name": "Anna", "name_en": ""}, {"id": second.pk, "name": "Bob", "name_en": ""},
+    ]
+    assert created.data["publisher"] == {"id": publisher.pk, "name": publisher.name, "name_en": ""}
     assert created.data["isbn"] == "9780306406157"
     assert created.data["cover"].startswith("http://testserver/media/covers/")
     duplicate = admin_api.post(BOOKS, data | {"cover": png(), "isbn": "978-0-306-40615-7"})
@@ -242,11 +244,16 @@ def test_seed_demo_is_valid_and_repeatable(client):
     assert Book.objects.filter(category__slug="self-development").exclude(cover="").count() == 27
     for book in Book.objects.all():
         book.full_clean()
-    Book.objects.filter(title="Кобзар").update(price="1.00")
+    for model, field in ((Author, "name"), (Book, "title"), (Category, "name")):
+        texts = model.objects.values_list(field, f"{field}_en")
+        assert [text for text, translated in texts if not (translated or text.isascii())] == []
+    assert not Book.objects.filter(description_en="").exists()
+    Book.objects.filter(title="Кобзар").update(price="1.00", title_en="The Kobzar")
     counts = Book.objects.count(), Author.objects.count(), Publisher.objects.count()
     call_command("seed_demo", verbosity=0)
     assert counts == (Book.objects.count(), Author.objects.count(), Publisher.objects.count())
-    assert Book.objects.get(title="Кобзар").price == 1
+    kobzar = Book.objects.get(title="Кобзар")
+    assert kobzar.price == 1 and kobzar.title_en == "The Kobzar"
     assert client.get("/").context["paginator"].num_pages == 5
 
 

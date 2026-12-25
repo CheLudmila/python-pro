@@ -11,6 +11,21 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
+msgid "Name in English"
+msgstr ""
+
+msgid "Full name in English"
+msgstr ""
+
+msgid "Biography in English"
+msgstr ""
+
+msgid "Title in English"
+msgstr ""
+
+msgid "Description in English"
+msgstr ""
+
 msgid "Slug"
 msgstr ""
 
@@ -186,6 +201,18 @@ msgid "Wishlist items"
 msgstr ""
 
 msgid "Add to wishlist"
+msgstr ""
+
+msgid "The book is in your wishlist."
+msgstr ""
+
+msgid "The book has been removed from your wishlist."
+msgstr ""
+
+msgid "“%(title)s” is in your cart."
+msgstr ""
+
+msgid "Something went wrong. Refresh the page and try again."
 msgstr ""
 
 msgid "Remove from wishlist"
@@ -691,7 +718,31 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
-msgid "Reset"
+msgid "Reset all"
+msgstr ""
+
+msgid "Find"
+msgstr ""
+
+msgid "Filters"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "from"
+msgstr ""
+
+msgid "to"
+msgstr ""
+
+msgid "from %(price)s UAH"
+msgstr ""
+
+msgid "to %(price)s UAH"
+msgstr ""
+
+msgid "Remove the filter: %(name)s"
 msgstr ""
 
 msgid "UAH"
@@ -1104,6 +1155,11 @@ msgstr[1] ""
 
 msgid "%(counter)s book"
 msgid_plural "%(counter)s books"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Show %(counter)s book"
+msgid_plural "Show %(counter)s books"
 msgstr[0] ""
 msgstr[1] ""
 

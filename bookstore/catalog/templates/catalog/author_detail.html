@@ -1,10 +1,10 @@
 {% extends "catalog/base.html" %}
-{% load i18n %}
-{% block title %}{{ owner.name }}{% endblock %}
+{% load i18n localized %}
+{% block title %}{{ owner|local:"name" }}{% endblock %}
 {% block content %}
 <a href="{% url 'catalog:author_list' %}">{% translate "Authors" %}</a>
-<h1 class="mt-3">{{ owner.name }}</h1>
-{% if owner.bio %}{{ owner.bio|linebreaks }}{% endif %}
+<h1 class="mt-3">{{ owner|local:"name" }}</h1>
+{% if owner.bio %}{{ owner|local:"bio"|linebreaks }}{% endif %}
 <h2 class="h4 mt-4 mb-3">{% translate "Books" %}</h2>
 {% include "catalog/_book_cards.html" %}
 {% include "catalog/_pagination.html" %}

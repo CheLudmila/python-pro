@@ -16,7 +16,10 @@ def available_books(max_price=None):
 def search_books(term):
     """Q + Exists: пошук за назвою АБО автором; книга з кількома авторами не дублюється."""
     authors = Author.objects.filter(books=OuterRef("pk"), name__icontains=term)
-    return Book.objects.with_related().filter(Q(title__icontains=term) | Exists(authors))
+    english = Author.objects.filter(books=OuterRef("pk"), name_en__icontains=term)
+    return Book.objects.with_related().filter(
+        Q(title__icontains=term) | Q(title_en__icontains=term) | Exists(authors) | Exists(english),
+    )
 
 
 def category_statistics():
