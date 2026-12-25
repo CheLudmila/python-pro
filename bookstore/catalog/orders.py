@@ -36,8 +36,11 @@ class OrderError(Exception):
 def register_order(order, rows):
     """Write ``(book, quantity)`` rows of a new order off the stock, start its history and e-mail the buyer.
 
+    E-books (``Ebook`` instead of a book) have no stock.
+
     Call it inside ``atomic()``: ``OrderError`` has to roll the whole order back.
     """
+    rows = [(book, quantity) for book, quantity in rows if not book.electronic]
     for book, quantity in rows:
         if not Book.objects.filter(pk=book.pk, stock__gte=quantity).update(stock=F("stock") - quantity):
             raise OrderError(_("Check book availability and quantities in your cart."))
@@ -90,6 +93,11 @@ def change_status(order, status, user=None, note="", unchanged=False):
             return_stock(current)
         OrderStatusHistory.objects.create(order=current, status=status, user=user, note=note)
         order_changed(current, status)
+        if status == Status.PAID and current.only_ebooks:
+            # The buyer can download the files at once; the e-mail about the payment says so.
+            current.status = Status.DELIVERED
+            current.save(update_fields=["status"])
+            OrderStatusHistory.objects.create(order=current, status=current.status)
     order.status, order.paid_at = current.status, current.paid_at
 
 

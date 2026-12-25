@@ -63,7 +63,7 @@ def test_buyer_manager_and_warehouse_on_the_site(client, user, order, items):
     page = reverse("catalog:order_detail", args=[order.pk])
     assert form_url(order) in client.get(page).content.decode()
     html = client.post(form_url(order), {
-        f"item_{items[0].pk}": 2, "reason": "changed_mind", "comment": "Вже маю",
+        f"item_{items[0].pk}": 2, "reason": "wrong", "comment": "Інша книга",
     }, follow=True).content.decode()
     assert "Заявку на повернення надіслано" in html and "180,00" in html and form_url(order) not in html
     item = order.returns.get()
@@ -98,7 +98,8 @@ def test_site_form_errors(auth_client, order, items):
 
     first = f"item_{items[0].pk}"
     assert "Виберіть щонайменше одну книгу" in errors()
-    assert "Опишіть причину в коментарі" in errors(**{first: 1, "reason": "other", "comment": "  "})
+    for reason in ("changed_mind", "other"):  # books of good quality are not taken back
+        assert "text-danger" in errors(**{first: 1, "reason": reason, "comment": "Не сподобалась"})
     assert "text-danger" in errors(**{first: 4})
     assert "text-danger" in errors(**{first: -1})
     assert "text-danger" in errors(**{first: 1, "reason": "bad"})
@@ -231,6 +232,16 @@ def test_report_shows_refunds_of_received_books(client, order, items):
     assert api_for(manager).get("/api/v1/reports/sales/", past).data["refunds"] == "0.00"
 
 
+def test_old_reasons_are_refused_but_still_shown(client, user, order, items):
+    for reason in (Reason.CHANGED_MIND, Reason.OTHER):
+        with pytest.raises(OrderError):
+            create_return(order, reason, {items[0].pk: 1}, "Коментар")
+    item = create_return(order, Reason.WRONG, {items[0].pk: 1})
+    ReturnRequest.objects.filter(pk=item.pk).update(reason=Reason.CHANGED_MIND)
+    client.force_login(user)
+    assert "Книга мені не підходить" in client.get(reverse("catalog:order_detail", args=[order.pk])).content.decode()
+
+
 # Receiving
 
 
@@ -291,7 +302,8 @@ def test_api_return_from_request_to_stock(user, order, items):
 
 
 @pytest.mark.parametrize("change", [
-    {"items": []}, {"items": [{"quantity": 1}]}, {"reason": "bad"}, {"reason": "other"}, {"order": "x"},
+    {"items": []}, {"items": [{"quantity": 1}]}, {"reason": "bad"}, {"reason": "other"}, {"reason": "changed_mind"},
+    {"order": "x"},
     {"quantity": 0}, {"quantity": 4}, {"order_item": 0}, {"twice": True},
 ])
 def test_api_rejects_a_wrong_request(user, order, items, change):

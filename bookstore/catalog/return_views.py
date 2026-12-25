@@ -32,7 +32,7 @@ STAFF_ACTIONS = {
 class ReturnForm(StyledFormMixin, forms.Form):
     """One quantity field per book of the order, named ``item_<order item id>``."""
 
-    reason = forms.ChoiceField(label=gettext_lazy("Reason"), choices=ReturnRequest.Reason)
+    reason = forms.ChoiceField(label=gettext_lazy("Reason"), choices=ReturnRequest.ACCEPTED_REASONS)
     comment = forms.CharField(
         label=gettext_lazy("Comment"), max_length=1000, required=False, widget=forms.Textarea(attrs={"rows": 3}),
     )

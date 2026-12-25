@@ -733,6 +733,91 @@ msgstr "Каталог"
 msgid "Dark theme"
 msgstr "Темна тема"
 
+msgid "Only a damaged or a wrong book can be returned."
+msgstr "Повернути можна лише пошкоджену або не ту книгу."
+
+msgid ""
+"Books of good quality cannot be returned or exchanged. You can return a "
+"damaged or misprinted book and a book you did not order."
+msgstr ""
+"Книги належної якості не повертаються й не обмінюються. Можна повернути "
+"пошкоджену книгу, книгу з друкарським браком або ту, якої ви не замовляли."
+
+msgid "E-books cannot be returned."
+msgstr "Електронні книги не повертаються."
+
+msgid "E-book"
+msgstr "Електронна книга"
+
+msgid "e-book"
+msgstr "електронна"
+
+msgid "E-book price, UAH"
+msgstr "Ціна електронної книги, грн"
+
+msgid "E-book file"
+msgstr "Файл електронної книги"
+
+msgid "The e-book is sold when it has both a price and a file."
+msgstr "Електронна книга продається, якщо вказано і ціну, і файл."
+
+msgid "Enter both the price and the file of the e-book or neither of them."
+msgstr "Вкажіть і ціну, і файл електронної книги або не вказуйте нічого."
+
+msgid "The e-book must not be larger than 20 MB."
+msgstr "Електронна книга має бути не більшою за 20 МБ."
+
+msgid "This book has no electronic edition."
+msgstr "Ця книга не має електронного видання."
+
+msgid "You have already bought or ordered this e-book."
+msgstr "Ви вже купили або замовили цю електронну книгу."
+
+msgid "One copy of an e-book is enough."
+msgstr "Досить одного примірника електронної книги."
+
+msgid ""
+"You can download the e-books on the page of the order and in “My e-books”."
+msgstr ""
+"Завантажити електронні книги можна на сторінці замовлення та в розділі «Мої "
+"електронні книги»."
+
+msgid "Available as an e-book"
+msgstr "Є електронна версія"
+
+msgid "My e-books"
+msgstr "Мої електронні книги"
+
+msgid "Bought"
+msgstr "Куплено"
+
+msgid "Download"
+msgstr "Завантажити"
+
+msgid "You have not bought any e-books yet."
+msgstr "Ви ще не купували електронних книг."
+
+msgid "Choose an e-book"
+msgstr "Вибрати електронну книгу"
+
+msgid ""
+"You can download the e-books after the payment. They cannot be returned."
+msgstr ""
+"Електронні книги можна завантажити після оплати. Вони не повертаються."
+
+msgid "This e-book is not for sale or you already have it"
+msgstr "Ця електронна книга не продається або вже є у вас"
+
+msgid "Add the e-book to cart"
+msgstr "Додати електронну книгу в кошик"
+
+msgid ""
+"You can download the file right after the payment. E-books cannot be "
+"returned."
+msgstr ""
+"Файл можна завантажити одразу після оплати. Електронні книги не "
+"повертаються."
+
 msgid "Sale"
 msgstr "Акції"
 
@@ -973,9 +1058,6 @@ msgstr "Не можна повернути більше примірників, 
 msgid "Choose at least one book to return."
 msgstr "Виберіть щонайменше одну книгу для повернення."
 
-msgid "Describe the reason in the comment."
-msgstr "Опишіть причину в коментарі."
-
 msgid "Explain to the buyer why the return is rejected."
 msgstr "Поясніть покупцеві, чому повернення відхилено."
 
@@ -1104,8 +1186,12 @@ msgstr "Ми отримали книги за поверненням № %(numbe
 msgid "Tracking number: %(number)s"
 msgstr "Номер відправлення: %(number)s"
 
-msgid "You can return the books within %(days)s days."
-msgstr "Повернути книги можна протягом %(days)s днів."
+msgid ""
+"If a book is damaged or is not the one you ordered, you can return it within"
+" %(days)s days."
+msgstr ""
+"Якщо книга пошкоджена або це не та книга, яку ви замовляли, її можна "
+"повернути протягом %(days)s днів."
 
 msgid "Reason: %(reason)s"
 msgstr "Причина: %(reason)s"

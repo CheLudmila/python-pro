@@ -60,8 +60,12 @@ def _send(email, subject, text, url, items=(), details=()):
 def _order_details(order, status):
     if status == Order.Status.SHIPPED and order.tracking_number:
         yield _("Tracking number: %(number)s") % {"number": order.tracking_number}
+    elif status == Order.Status.PAID and order.has_ebooks:
+        yield _("You can download the e-books on the page of the order and in “My e-books”.")
     elif status == Order.Status.DELIVERED:
-        yield _("You can return the books within %(days)s days.") % {"days": settings.RETURN_DAYS}
+        yield _("If a book is damaged or is not the one you ordered, you can return it within %(days)s days.") % {
+            "days": settings.RETURN_DAYS,
+        }
     elif status == Order.Status.CANCELLED:
         entry = order.history.filter(status=status).last()
         if entry and entry.note:
@@ -77,7 +81,7 @@ def _send_order_email(order_id, status):
         _send(
             order.email, subject, text % {"order": order.pk, "total": f"{order.total:.2f}"},
             reverse("catalog:order_detail", args=[order.pk]),
-            [(local(item, "title"), item.quantity) for item in order.items.all()], list(_order_details(order, status)),
+            [(item.full_title, item.quantity) for item in order.items.all()], list(_order_details(order, status)),
         )
 
 

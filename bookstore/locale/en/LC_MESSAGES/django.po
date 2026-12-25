@@ -727,6 +727,84 @@ msgstr ""
 msgid "Dark theme"
 msgstr ""
 
+msgid "Only a damaged or a wrong book can be returned."
+msgstr ""
+
+msgid ""
+"Books of good quality cannot be returned or exchanged. You can return a "
+"damaged or misprinted book and a book you did not order."
+msgstr ""
+
+msgid "E-books cannot be returned."
+msgstr ""
+
+msgid "E-book"
+msgstr ""
+
+msgid "e-book"
+msgstr ""
+
+msgid "E-book price, UAH"
+msgstr ""
+
+msgid "E-book file"
+msgstr ""
+
+msgid "The e-book is sold when it has both a price and a file."
+msgstr ""
+
+msgid "Enter both the price and the file of the e-book or neither of them."
+msgstr ""
+
+msgid "The e-book must not be larger than 20 MB."
+msgstr ""
+
+msgid "This book has no electronic edition."
+msgstr ""
+
+msgid "You have already bought or ordered this e-book."
+msgstr ""
+
+msgid "One copy of an e-book is enough."
+msgstr ""
+
+msgid ""
+"You can download the e-books on the page of the order and in “My e-books”."
+msgstr ""
+
+msgid "Available as an e-book"
+msgstr ""
+
+msgid "My e-books"
+msgstr ""
+
+msgid "Bought"
+msgstr ""
+
+msgid "Download"
+msgstr ""
+
+msgid "You have not bought any e-books yet."
+msgstr ""
+
+msgid "Choose an e-book"
+msgstr ""
+
+msgid ""
+"You can download the e-books after the payment. They cannot be returned."
+msgstr ""
+
+msgid "This e-book is not for sale or you already have it"
+msgstr ""
+
+msgid "Add the e-book to cart"
+msgstr ""
+
+msgid ""
+"You can download the file right after the payment. E-books cannot be "
+"returned."
+msgstr ""
+
 msgid "Sale"
 msgstr ""
 
@@ -964,9 +1042,6 @@ msgstr ""
 msgid "Choose at least one book to return."
 msgstr ""
 
-msgid "Describe the reason in the comment."
-msgstr ""
-
 msgid "Explain to the buyer why the return is rejected."
 msgstr ""
 
@@ -1093,7 +1168,9 @@ msgstr ""
 msgid "Tracking number: %(number)s"
 msgstr ""
 
-msgid "You can return the books within %(days)s days."
+msgid ""
+"If a book is damaged or is not the one you ordered, you can return it within"
+" %(days)s days."
 msgstr ""
 
 msgid "Reason: %(reason)s"

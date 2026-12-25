@@ -41,12 +41,14 @@ def returnable_items(order):
         ReturnItem.objects.filter(request__order=order, request__status__in=LIVE)
         .values_list("order_item").annotate(Sum("quantity"))
     )
-    rows = [(item, item.quantity - held.get(item.pk, 0)) for item in order.items.all()]
+    rows = [(item, item.quantity - held.get(item.pk, 0)) for item in order.items.all() if not item.electronic]
     return [(item, left) for item, left in rows if left > 0]
 
 
 def check_returnable(order):
     """Raise ``OrderError`` if nothing in the order can be returned now."""
+    if order.only_ebooks:
+        raise OrderError(_("E-books cannot be returned."))
     if order.status != Order.Status.DELIVERED:
         raise OrderError(_("Only a delivered order can be returned."))
     deadline = return_deadline(order)
@@ -74,6 +76,9 @@ def _refund(order, picked, everything_left):
     goods = order.goods_total
     paid = goods - order.discount
     items = order.items.all()
+    # E-books are not returned; their orders always know the discount of every row.
+    goods -= sum(item.total for item in items if item.electronic)
+    paid -= sum(item.total - item.discount for item in items if item.electronic)
     rest = paid - (order.returns.filter(status__in=LIVE).aggregate(sum=Sum("refund"))["sum"] or Decimal("0"))
     if everything_left or not goods:
         return rest
@@ -104,8 +109,8 @@ def create_return(order, reason, quantities, comment=""):
             picked.append((item, quantity))
         if not picked:
             raise CheckoutError("items", _("Choose at least one book to return."))
-        if reason == ReturnRequest.Reason.OTHER and not comment:
-            raise CheckoutError("comment", _("Describe the reason in the comment."))
+        if reason not in dict(ReturnRequest.ACCEPTED_REASONS):
+            raise CheckoutError("reason", _("Only a damaged or a wrong book can be returned."))
         everything_left = {item.pk: quantity for item, quantity in picked} == {
             pk: left for pk, (_item, left) in available.items()
         }

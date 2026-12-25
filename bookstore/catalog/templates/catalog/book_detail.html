@@ -10,7 +10,7 @@
     <p class="text-body-secondary mb-2">{{ book.category }}</p>
     <h1>{{ book|local:"title" }}</h1>
     <p>{% for author, name in book.credits %}<a href="{% url 'catalog:author_detail' author.pk %}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
-    <p>{% include "catalog/_price.html" %} · {% translate "Stock" %}: {{ book.stock }}</p>
+    <p>{% include "catalog/_price.html" with price=book.price sale_price=book.sale_price %} · {% translate "Stock" %}: {{ book.stock }}</p>
     {% if book.sale_percent %}{% with promotion=book.promotion %}{% if promotion %}
       <p class="text-danger">{{ promotion }}{% if promotion.ends_at %} · {% blocktranslate with date=promotion.ends_at|date:"d.m.Y H:i" %}until {{ date }}{% endblocktranslate %}{% endif %}</p>
     {% endif %}{% endwith %}{% endif %}
@@ -42,6 +42,23 @@
       </form>
     {% else %}
       <p><a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">{% translate "Log in to get an email when the book is in stock" %}</a></p>
+    {% endif %}
+    {% if book.has_ebook %}
+      <section class="border-top pt-3 mb-3" id="ebook">
+        <h2 class="h5">{% translate "E-book" %}</h2>
+        <p>{% include "catalog/_price.html" with price=book.ebook_price sale_price=book.ebook_sale_price %}</p>
+        {% if ebook_ordered %}
+          <p>{% translate "You have already bought or ordered this e-book." %} <a href="{% url 'accounts:ebooks' %}">{% translate "My e-books" %}</a></p>
+        {% else %}
+          <form method="post" action="{% url 'catalog:cart_add' book.pk %}" data-live="cart">
+            {% csrf_token %}
+            <input type="hidden" name="format" value="ebook">
+            <input type="hidden" name="quantity" value="1">
+            <button class="btn btn-success" type="submit">{% translate "Add the e-book to cart" %}</button>
+          </form>
+          <p class="small text-body-secondary mt-2 mb-0">{% translate "You can download the file right after the payment. E-books cannot be returned." %}</p>
+        {% endif %}
+      </section>
     {% endif %}
     {% if user.is_authenticated %}
       <form method="post" action="{% url 'catalog:wishlist_toggle' book.pk %}" id="wishlist" data-live="wishlist" data-live-region tabindex="-1" class="mb-3">

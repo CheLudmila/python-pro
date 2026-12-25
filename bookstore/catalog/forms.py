@@ -66,6 +66,11 @@ class BookFilterForm(forms.Form):
         widget=forms.CheckboxInput(attrs={"class": "form-check-input", "role": "switch"}),
     )
 
+    ebook = forms.BooleanField(
+        label=_("Available as an e-book"), required=False,
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input", "role": "switch"}),
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for name in ("category", "author", "publisher"):
@@ -88,6 +93,8 @@ class BookFilterForm(forms.Form):
             books = books.filter(stock__gt=0)
         if data["on_sale"]:
             books = books.filter(sale__gt=0)
+        if data["ebook"]:
+            books = books.with_ebook()
         return books.order_by(*self.SORT_ORDERS.get(data["sort"], []), local_order("title"), "pk")
 
     def facets(self, books):
@@ -126,6 +133,7 @@ class BookFilterForm(forms.Form):
             "price_min": _("from %(price)s UAH") % {"price": data["price_min"]},
             "price_max": _("to %(price)s UAH") % {"price": data["price_max"]},
             "in_stock": self.fields["in_stock"].label, "on_sale": self.fields["on_sale"].label,
+            "ebook": self.fields["ebook"].label,
         }
         for name, label in labels.items():
             if data[name] not in (None, "", False):
@@ -168,7 +176,7 @@ class BookForm(CurrentStockMixin, forms.ModelForm):
         model = Book
         fields = (
             "title", "title_en", "authors", "new_authors", "publisher", "category", "isbn", "year", "language",
-            "pages", "cover", "price", "stock", "description", "description_en",
+            "pages", "cover", "price", "stock", "ebook_price", "ebook_file", "description", "description_en",
         )
         widgets = {
             "title": forms.TextInput(attrs={"class": "form-control"}),
@@ -183,6 +191,8 @@ class BookForm(CurrentStockMixin, forms.ModelForm):
             "cover": forms.ClearableFileInput(attrs={"class": "form-control"}),
             "price": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
             "stock": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
+            "ebook_price": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
+            "ebook_file": forms.ClearableFileInput(attrs={"class": "form-control"}),
             "description": forms.Textarea(attrs={"class": "form-control", "rows": 5}),
             "description_en": forms.Textarea(attrs={"class": "form-control", "rows": 5}),
         }

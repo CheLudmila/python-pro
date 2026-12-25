@@ -78,6 +78,13 @@ class BookFactory(DjangoModelFactory):
         return book
 
 
+class EbookFactory(BookFactory):
+    """A book that is sold on paper and as an e-book."""
+
+    ebook_price = Decimal("60.00")
+    ebook_file = factory.django.FileField(filename="book.txt", data=b"Book 1")
+
+
 class AddressFactory(DjangoModelFactory):
     class Meta:
         model = Address

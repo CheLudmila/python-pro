@@ -1,5 +1,5 @@
 {% extends "catalog/base.html" %}
-{% load i18n localized %}
+{% load i18n %}
 
 {% block title %}{% translate "My orders" %} · {% translate "Bookstore" %}{% endblock %}
 {% block content %}
@@ -19,7 +19,7 @@
           {% for order in orders %}
             <tr>
               <td>{{ order.created_at|date:'d.m.Y H:i' }}</td>
-              <td>{% for item in order.items.all %}{{ item|local:"title" }} × {{ item.quantity }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+              <td>{% for item in order.items.all %}{{ item.full_title }} × {{ item.quantity }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
               <td>{{ order.total }} {% translate 'UAH' %}</td>
               <td>{{ order.get_status_display }}</td>
               <td><a href="{% url 'catalog:order_detail' order.pk %}">{% translate 'Details' %}</a></td>

@@ -5,6 +5,7 @@ from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from .community import ReviewForm
+from .ebooks import ordered_ebooks
 from .forms import BookForm, BookFilterForm
 from .localized import local_order
 from .models import Author, Book, Publisher, Review, StockAlert, WishlistItem
@@ -52,6 +53,7 @@ class BookDetailView(DetailView):
             context["own_review"] = own
             context["in_wishlist"] = WishlistItem.objects.filter(book=self.object, user=user).exists()
             context["has_stock_alert"] = StockAlert.objects.filter(book=self.object, user=user).exists()
+            context["ebook_ordered"] = self.object.has_ebook and self.object.pk in ordered_ebooks(user)
             if own or Review.allowed(user, self.object):
                 context["review_form"] = ReviewForm(instance=own)
         return super().get_context_data(**context, **kwargs)

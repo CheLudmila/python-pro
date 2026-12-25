@@ -20,6 +20,7 @@ from accounts.forms import StyledFormMixin
 
 from .cart import UserCart, get_cart
 from .demo_payment import demo_payment_enabled
+from .ebooks import PAID
 from .localized import local
 from .loyalty import loyalty_of
 from .models import Book, DeliveryMethod, Order, OrderItem
@@ -46,9 +47,9 @@ class CheckoutForm(StyledFormMixin, forms.Form):
     address = forms.ModelChoiceField(None, label=gettext_lazy("Address"), required=False)
     promo_code = forms.CharField(label=gettext_lazy("Promo code"), max_length=30, required=False)
 
-    def __init__(self, *args, user=None, **kwargs):
+    def __init__(self, *args, user=None, needs_delivery=True, **kwargs):
         super().__init__(*args, **kwargs)
-        if user is None or not self.fields["delivery_method"].queryset.exists():
+        if user is None or not needs_delivery or not self.fields["delivery_method"].queryset.exists():
             del self.fields["delivery_method"], self.fields["address"]
         else:
             self.fields["address"].queryset = user.addresses.all()
@@ -108,6 +109,12 @@ def _render_cart(request, form, quote=None):
     })
 
 
+def _needs_delivery(request):
+    """Only a cart of nothing but e-books does without delivery."""
+    quantities = get_cart(request).quantities()
+    return not quantities or not all(electronic for _book_id, electronic in quantities)
+
+
 @require_GET
 def cart_detail(request):
     """Show the cart with its total and, if every item is available, the checkout form."""
@@ -116,7 +123,13 @@ def cart_detail(request):
         initial = {"email": request.user.email, "order_id": get_cart(request).order_id}
     return _render_cart(request, CheckoutForm(
         initial=initial, user=request.user if request.user.is_authenticated else None,
+        needs_delivery=_needs_delivery(request),
     ))
+
+
+def _electronic(request):
+    """Every cart form may send ``format=ebook``; without it the paper book is meant."""
+    return request.POST.get("format") == "ebook"
 
 
 def _change_quantity(request, book_id, change, done=None):
@@ -124,7 +137,7 @@ def _change_quantity(request, book_id, change, done=None):
     form = QuantityForm(request.POST)
     if form.is_valid():
         try:
-            change(get_cart(request), book, form.cleaned_data["quantity"])
+            change(get_cart(request), book, form.cleaned_data["quantity"], _electronic(request))
             if done:
                 messages.success(request, done % {"title": local(book, "title")})
         except ValueError as error:
@@ -137,20 +150,20 @@ def _change_quantity(request, book_id, change, done=None):
 @require_POST
 def cart_add(request, book_id):
     """POST: add ``quantity`` copies of a book to the cart; flash an error if invalid or above stock."""
-    return _change_quantity(request, book_id, lambda cart, book, quantity: cart.add(book, quantity),
+    return _change_quantity(request, book_id, lambda cart, *args: cart.add(*args),
                             _("“%(title)s” is in your cart."))
 
 
 @require_POST
 def cart_update(request, book_id):
     """POST: set the ``quantity`` of a book in the cart; flash an error if invalid or above stock."""
-    return _change_quantity(request, book_id, lambda cart, book, quantity: cart.set(book, quantity))
+    return _change_quantity(request, book_id, lambda cart, *args: cart.set(*args))
 
 
 @require_POST
 def cart_remove(request, book_id):
     """POST: remove a book from the cart (no-op if it is not there)."""
-    get_cart(request).remove(book_id)
+    get_cart(request).remove(book_id, _electronic(request))
     return redirect("catalog:cart")
 
 
@@ -162,17 +175,21 @@ def cart_clear(request):
 
 
 def fill_order(order, rows, parts):
-    """Snapshot ``(book, quantity)`` rows and their discounts into a new order, write off the stock, e-mail the buyer.
+    """Snapshot ``(book or its Ebook, quantity)`` rows and their discounts into a new order.
+
+    The stock is written off and the buyer gets an e-mail.
 
     Raises ``OrderError`` if a book has run out; the caller's transaction must roll back then.
     """
-    OrderItem.objects.bulk_create([
-        OrderItem(
+    items = []
+    for (goods, quantity), part in zip(rows, parts, strict=True):
+        book = goods.book if goods.electronic else goods
+        items.append(OrderItem(
             order=order, book=book, title=book.title, title_en=book.title_en, quantity=quantity,
-            unit_price=book.sale_price, discount=part,
-        )
-        for (book, quantity), part in zip(rows, parts, strict=True)
-    ])
+            unit_price=goods.sale_price, discount=part, electronic=goods.electronic,
+            file_name=book.ebook_file.name if goods.electronic else "",
+        ))
+    OrderItem.objects.bulk_create(items)
     register_order(order, rows)
 
 
@@ -181,7 +198,7 @@ def _goods_total(items):
 
 
 def _rows(items):
-    return [(item["book"], item["quantity"]) for item in items]
+    return [(item["goods"], item["quantity"]) for item in items]
 
 
 def _available_items(cart, lock=False):
@@ -191,10 +208,18 @@ def _available_items(cart, lock=False):
     return items
 
 
+def _checked_delivery(items, method, address):
+    """The delivery method and the address of the order; e-books alone need neither."""
+    if all(item["electronic"] for item in items):
+        return None, None
+    check_delivery(method, address)
+    return method, address if method and method.needs_address else None
+
+
 def quote_cart(user, delivery_method=None, address=None, promo_code=""):
     """What the user's cart would cost as an order; nothing is created."""
     items = _available_items(UserCart(user))
-    check_delivery(delivery_method, address)
+    delivery_method, address = _checked_delivery(items, delivery_method, address)
     promo = find_promo(promo_code, user, _goods_total(items)) if promo_code else None
     return make_quote(_rows(items), delivery_method, promo, loyalty_of(user).percent)
 
@@ -217,21 +242,20 @@ def place_order(user, email, delivery_method=None, address=None, promo_code="", 
             if seen_id != cart.order_id:
                 raise OrderError(_("Your cart has changed. Check it and create the order again."))
         items = _available_items(cart, lock=True)  # lock books so price/stock stay consistent
-        check_delivery(delivery_method, address)
+        delivery_method, address = _checked_delivery(items, delivery_method, address)
         goods = _goods_total(items)
         if seen_goods and seen_goods != str(goods):
             raise OrderError(_("The prices have changed. Check your cart and create the order again."))
         promo = find_promo(promo_code, user, goods, lock=True) if promo_code else None
         quote = make_quote(_rows(items), delivery_method, promo, loyalty_of(user).percent)
-        to_address = address if delivery_method and delivery_method.needs_address else None
         order = Order.objects.create(
             pk=cart.order_id, user=user, email=email, language=get_language() or settings.LANGUAGE_CODE,
             delivery_method=delivery_method,
             delivery_price=quote.delivery, discount=quote.discount, promo_code=quote.promo,
             loyalty_percent=quote.loyalty_percent,
-            recipient=to_address.recipient if to_address else "",
-            phone=to_address.phone if to_address else "",
-            delivery_address=str(to_address) if to_address else "",
+            recipient=address.recipient if address else "",
+            phone=address.phone if address else "",
+            delivery_address=str(address) if address else "",
         )
         fill_order(order, _rows(items), quote.parts)
         cart.clear()
@@ -244,7 +268,7 @@ def place_order(user, email, delivery_method=None, address=None, promo_code="", 
 @require_POST
 def create_order(request):
     """POST: turn the cart into an order, or only show its cost if the ``preview`` button was pressed."""
-    form = CheckoutForm(request.POST, user=request.user)
+    form = CheckoutForm(request.POST, user=request.user, needs_delivery=_needs_delivery(request))
     if not form.is_valid():
         return _render_cart(request, form)
     try:
@@ -273,7 +297,7 @@ def _stripe_lines(order):
     if order.discount:
         rows = [(_("Order No. %(order)s") % {"order": order.pk}, 1, order.total)]
     else:
-        rows = [(local(item, "title"), item.quantity, item.unit_price) for item in order.items.all()]
+        rows = [(item.full_title, item.quantity, item.unit_price) for item in order.items.all()]
         if order.delivery_price:
             rows.append((_("Delivery"), 1, order.delivery_price))
     return [
@@ -302,7 +326,7 @@ def order_detail(request, order_id):
     order = _get_order(request, order_id)
     return render(request, "catalog/order.html", {
         "order": order, "awaits_payment": order.status == Order.Status.NEW,
-        "can_return": can_return(order),
+        "can_return": can_return(order), "can_download": order.status in PAID,
         "demo_payment": demo_payment_enabled() and not order.stripe_session_id,
     })
 

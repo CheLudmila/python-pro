@@ -2,12 +2,14 @@ from django.db import models
 from django.utils.translation import gettext as _
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from rest_framework.reverse import reverse
 
 from accounts.models import EMAIL_TAKEN, Address, User
+from catalog.ebooks import PAID, check_ebook
 from catalog.fields import normalize_isbn
 from catalog.models import (
-    Author, Book, Cart, CartItem, Category, DeliveryMethod, LoyaltyTier, Order, OrderItem, OrderStatusHistory,
-    PromoCode, Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockAlert, WishlistItem,
+    EBOOK_INCOMPLETE, Author, Book, Cart, CartItem, Category, DeliveryMethod, LoyaltyTier, Order, OrderItem,
+    OrderStatusHistory, PromoCode, Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockAlert, WishlistItem,
 )
 
 from catalog.stock_alerts import AlertError, subscribe
@@ -111,6 +113,10 @@ class BookSerializer(serializers.ModelSerializer):
     sale_price = serializers.DecimalField(
         max_digits=10, decimal_places=2, read_only=True, help_text="What the book costs now.",
     )
+    ebook_sale_price = serializers.DecimalField(
+        max_digits=10, decimal_places=2, read_only=True, allow_null=True,
+        help_text="What the e-book costs now; null if there is none.",
+    )
     authors = AuthorBriefSerializer(many=True, read_only=True)
     author_ids = serializers.PrimaryKeyRelatedField(
         queryset=Author.objects.all(), source="authors", many=True, allow_empty=False, write_only=True,
@@ -129,8 +135,10 @@ class BookSerializer(serializers.ModelSerializer):
         fields = (
             "id", "title", "title_en", "author", "authors", "author_ids", "publisher", "publisher_id", "isbn", "year",
             "language", "pages", "cover", "price", "description", "description_en", "stock", "category", "category_id",
-            "average_rating", "review_count", "sale_percent", "sale_price",
+            "average_rating", "review_count", "sale_percent", "sale_price", "ebook_price", "ebook_sale_price",
+            "ebook_file",
         )
+        extra_kwargs = {"ebook_file": {"write_only": True}}
 
     def build_standard_field(self, field_name, model_field):
         field_class, kwargs = super().build_standard_field(field_name, model_field)
@@ -138,6 +146,14 @@ class BookSerializer(serializers.ModelSerializer):
 
     def validate_isbn(self, value):
         return value or None  # an empty string would break uniqueness
+
+    def validate(self, data):
+        price, file = (
+            data.get(name, getattr(self.instance, name, None)) for name in ("ebook_price", "ebook_file")
+        )
+        if (price is None) != (not file):
+            raise serializers.ValidationError({"ebook_price": [EBOOK_INCOMPLETE]})
+        return data
 
 
 class BookBriefSerializer(serializers.ModelSerializer):
@@ -149,9 +165,17 @@ class BookBriefSerializer(serializers.ModelSerializer):
         max_digits=10, decimal_places=2, read_only=True, help_text="What the book costs now.",
     )
 
+    ebook_sale_price = serializers.DecimalField(
+        max_digits=10, decimal_places=2, read_only=True, allow_null=True,
+        help_text="What the e-book costs now; null if there is none.",
+    )
+
     class Meta:
         model = Book
-        fields = ("id", "title", "title_en", "author", "price", "sale_percent", "sale_price", "stock")
+        fields = (
+            "id", "title", "title_en", "author", "price", "sale_percent", "sale_price", "stock", "ebook_price",
+            "ebook_sale_price",
+        )
 
 
 class ReviewSerializer(serializers.ModelSerializer):
@@ -208,6 +232,11 @@ def _check_stock(book, quantity):
         raise serializers.ValidationError({"quantity": [_("Not enough copies in stock.")]})
 
 
+def _check_single(quantity):
+    if quantity != 1:
+        raise serializers.ValidationError({"quantity": [_("One copy of an e-book is enough.")]})
+
+
 class CartItemSerializer(serializers.ModelSerializer):
     book = BookBriefSerializer(read_only=True)
     book_id = serializers.PrimaryKeyRelatedField(
@@ -217,14 +246,23 @@ class CartItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CartItem
-        fields = ("id", "book", "book_id", "quantity", "total")
+        fields = ("id", "book", "book_id", "electronic", "quantity", "total")
 
     def create(self, validated_data):
-        """Add a book; adding one that is already in the cart increases its quantity."""
-        cart, book = validated_data["cart"], validated_data["book"]
-        item = cart.items.filter(book=book).first() or CartItem(cart=cart, book=book, quantity=0)
-        item.quantity += validated_data.get("quantity", 1)
-        _check_stock(book, item.quantity)
+        """Add a book; adding one that is already in the cart increases its quantity. An e-book is always one copy."""
+        cart, book, quantity = validated_data["cart"], validated_data["book"], validated_data.get("quantity", 1)
+        edition = {"book": book, "electronic": validated_data.get("electronic", False)}
+        item = cart.items.filter(**edition).first() or CartItem(cart=cart, quantity=0, **edition)
+        if item.electronic:
+            try:
+                check_ebook(cart.user, book)
+            except ValueError as error:
+                raise serializers.ValidationError({"book_id": [str(error)]}) from error
+            _check_single(quantity)
+            item.quantity = 1
+        else:
+            item.quantity += quantity
+            _check_stock(book, item.quantity)
         item.save()
         return item
 
@@ -233,12 +271,16 @@ class CartItemUpdateSerializer(CartItemSerializer):
     """Only the quantity of an existing item can be changed."""
 
     class Meta(CartItemSerializer.Meta):
-        fields = ("id", "book", "quantity", "total")
+        fields = ("id", "book", "electronic", "quantity", "total")
+        read_only_fields = ("electronic",)
 
     book_id = None
 
     def validate_quantity(self, quantity):
-        if quantity > self.instance.book.stock:
+        if self.instance.electronic:
+            if quantity != 1:
+                raise serializers.ValidationError(_("One copy of an e-book is enough."))
+        elif quantity > self.instance.book.stock:
             raise serializers.ValidationError(_("Not enough copies in stock."))
         return quantity
 
@@ -255,9 +297,20 @@ class CartSerializer(serializers.ModelSerializer):
 class OrderItemSerializer(serializers.ModelSerializer):
     total = serializers.DecimalField(max_digits=20, decimal_places=2, read_only=True)
 
+    download = serializers.SerializerMethodField(help_text="Where the buyer gets the paid e-book; otherwise null.")
+
     class Meta:
         model = OrderItem
-        fields = ("id", "book", "title", "title_en", "quantity", "unit_price", "discount", "total")
+        fields = (
+            "id", "book", "title", "title_en", "electronic", "quantity", "unit_price", "discount", "total", "download",
+        )
+
+    @extend_schema_field(serializers.URLField(allow_null=True))
+    def get_download(self, item):
+        order, request = item.order, self.context.get("request")
+        if not item.electronic or order.status not in PAID or request is None or order.user_id != request.user.pk:
+            return None
+        return reverse("api:order-ebook", args=[order.pk, item.pk], request=request)
 
 
 class OrderStatusHistorySerializer(serializers.ModelSerializer):
@@ -445,7 +498,7 @@ class OwnOrderField(serializers.PrimaryKeyRelatedField):
 class ReturnCreateSerializer(serializers.Serializer):
     order = OwnOrderField(queryset=Order.objects.none(), pk_field=serializers.UUIDField())
     items = ReturnItemCreateSerializer(many=True, allow_empty=False)
-    reason = serializers.ChoiceField(choices=ReturnRequest.Reason.choices)
+    reason = serializers.ChoiceField(choices=ReturnRequest.ACCEPTED_REASONS)
     comment = serializers.CharField(max_length=1000, required=False, allow_blank=True)
 
     def validate_items(self, items):

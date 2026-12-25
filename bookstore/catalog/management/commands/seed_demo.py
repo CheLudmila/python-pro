@@ -1,7 +1,8 @@
 """Fill the catalog with demo data: ``python manage.py seed_demo``.
 
 Titles and authors are real; publishers, prices, stock, years of the "editions" and ISBNs are invented
-(979-9 is not assigned to any country). Covers are drawn on the fly, so no pictures are stored in git.
+(979-9 is not assigned to any country). Every second book is also sold as an e-book: a file with a few words
+instead of the text. Covers are drawn on the fly, so no pictures are stored in git.
 """
 
 import random
@@ -19,7 +20,7 @@ from PIL import Image, ImageDraw
 from accounts.models import Address, User
 from catalog import demo_english as english
 from catalog.fields import isbn13_check_digit
-from catalog.models import Author, Book, Category, DeliveryMethod, LoyaltyTier, PromoCode, Promotion, Publisher
+from catalog.models import Author, Book, Category, DeliveryMethod, LoyaltyTier, PromoCode, Promotion, Publisher, reduced
 
 CATEGORIES = {
     "ukrainian-classics": "Українська класика",
@@ -220,10 +221,17 @@ def draw_cover(seed):
     return ContentFile(buffer.getvalue())
 
 
+def ebook_text(number, book):
+    return ContentFile("\n".join([
+        f"Книга {number}", "", book.title, book.author_names, "",
+        "Це навчальний магазин, тому замість тексту книги тут лише цей файл.", "",
+    ]).encode())
+
+
 class Command(BaseCommand):
     help = (
         "Add demo categories, publishers, authors and books. Safe to repeat: existing records are not changed, "
-        "only their empty English texts are filled in."
+        "only their empty English texts are filled in and missing e-books are added."
     )
 
     def add_arguments(self, parser):
@@ -264,6 +272,15 @@ class Command(BaseCommand):
                 for field, text in zip(fields, texts, strict=True):
                     if text:
                         model.objects.filter(**{key: value, field: ""}).update(**{field: text})
+
+    def add_ebooks(self):
+        """Every second demo book gets an electronic edition for 60% of its price."""
+        for number in range(1, len(BOOKS) + 1, 2):
+            book = Book.objects.filter(isbn=demo_isbn(number), ebook_price=None, ebook_file="").first()
+            if book:
+                book.ebook_price = reduced(book.price, 40).quantize(Decimal("1"))
+                book.ebook_file.save(f"book-{number:02}.txt", ebook_text(number, book), save=False)
+                book.save(update_fields=["ebook_price", "ebook_file"])
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -315,4 +332,5 @@ class Command(BaseCommand):
             if created and number:
                 promotion.books.add(Book.objects.get(isbn=demo_isbn(number)))
         self.fill_english()
+        self.add_ebooks()
         self.stdout.write(self.style.SUCCESS(f"Demo books added: {created_count} of {len(BOOKS)}."))
