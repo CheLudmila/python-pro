@@ -23,6 +23,7 @@ from .demo_payment import demo_payment_enabled
 from .models import Book, DeliveryMethod, Order, OrderItem
 from .orders import PAYMENT_EXPIRED, OrderError, cancel_order, change_status, register_order
 from .pricing import CheckoutError, check_delivery, find_promo, make_quote
+from .returns import can_return
 
 logger = logging.getLogger(__name__)
 
@@ -269,7 +270,9 @@ def _stripe_lines(order):
 
 def _get_order(request, order_id):
     """Return the current user's order or raise 404 (other users' orders are never exposed)."""
-    orders = Order.objects.select_related("delivery_method", "promo_code").prefetch_related("items", "history")
+    orders = Order.objects.select_related("delivery_method", "promo_code").prefetch_related(
+        "items", "history", "returns__items__order_item",
+    )
     return get_object_or_404(orders, pk=order_id, user=request.user)
 
 
@@ -280,6 +283,7 @@ def order_detail(request, order_id):
     order = _get_order(request, order_id)
     return render(request, "catalog/order.html", {
         "order": order, "awaits_payment": order.status == Order.Status.NEW,
+        "can_return": can_return(order),
         "demo_payment": demo_payment_enabled() and not order.stripe_session_id,
     })
 

@@ -6,7 +6,7 @@ from django.utils.translation import gettext_lazy as _
 from .forms import BookAdminForm
 from .models import (
     Author, Book, Category, DeliveryMethod, Order, OrderItem, OrderStatusHistory, PromoCode, Publisher,
-    Review, StockMovement,
+    ReturnItem, ReturnRequest, Review, StockMovement,
 )
 from .orders import OrderError, cancel_order, change_status
 from .queries import authors_with_book_count, category_statistics, publishers_with_book_count
@@ -203,6 +203,31 @@ class ReviewAdmin(admin.ModelAdmin):
         return super().get_queryset(request).select_related("user").prefetch_related("book__authors")
 
     def has_add_permission(self, request):
+        return False
+
+
+class ReturnItemInline(admin.TabularInline):
+    model = ReturnItem
+    extra = 0
+    can_delete = False
+
+
+@admin.register(ReturnRequest)
+class ReturnRequestAdmin(admin.ModelAdmin):
+    """Read only: the staff handles returns on the website or through the API."""
+
+    list_display = ("id", "order", "status", "reason", "refund", "created_at")
+    list_filter = ("status", "reason", "created_at")
+    search_fields = ("order__id", "order__email")
+    inlines = (ReturnItemInline,)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
         return False
 
 

@@ -1,0 +1,35 @@
+{% extends "catalog/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Returns" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Returns" %}</h1>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-sm {% if current_status %}btn-outline-secondary{% else %}btn-secondary{% endif %}" href="{% url 'catalog:return_list' %}">{% translate "All" %}</a>
+  {% for value, label in statuses %}
+    <a class="btn btn-sm {% if value == current_status %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?status={{ value }}">{{ label }}</a>
+  {% endfor %}
+</div>
+{% if returns %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>{% translate "Number" %}</th><th>{% translate "Date" %}</th><th>{% translate "Buyer" %}</th><th>{% translate "Reason" %}</th><th>{% translate "To refund, UAH" %}</th><th>{% translate "Status" %}</th><th></th></tr></thead>
+      <tbody>
+        {% for return in returns %}
+          <tr>
+            <td>{{ return.pk }}</td>
+            <td>{{ return.created_at|date:"d.m.Y H:i" }}</td>
+            <td>{{ return.order.user }}</td>
+            <td>{{ return.get_reason_display }}</td>
+            <td>{{ return.refund }}</td>
+            <td>{{ return.get_status_display }}</td>
+            <td><a href="{% url 'catalog:return_detail' return.pk %}">{% translate "Details" %}</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "catalog/_pagination.html" %}
+{% else %}
+  <p>{% translate "There are no returns here yet." %}</p>
+{% endif %}
+{% endblock %}

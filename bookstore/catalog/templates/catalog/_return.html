@@ -1,0 +1,11 @@
+{% load i18n %}
+<ul>
+  {% for item in return.items.all %}<li>{{ item.order_item.title }} × {{ item.quantity }}</li>{% endfor %}
+</ul>
+<dl class="book-facts">
+  <dt>{% translate "Status" %}</dt><dd><strong>{{ return.get_status_display }}</strong></dd>
+  <dt>{% translate "Reason" %}</dt><dd>{{ return.get_reason_display }}</dd>
+  {% if return.comment %}<dt>{% translate "Comment" %}</dt><dd>{{ return.comment|linebreaksbr }}</dd>{% endif %}
+  <dt>{% translate "To refund, UAH" %}</dt><dd>{{ return.refund }}</dd>
+  {% if return.answer %}<dt>{% translate "Answer of the shop" %}</dt><dd>{{ return.answer|linebreaksbr }}</dd>{% endif %}
+</dl>

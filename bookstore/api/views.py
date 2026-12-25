@@ -17,21 +17,22 @@ from accounts.models import Address, User
 from catalog.cart import UserCart
 from catalog.checkout import place_order, quote_cart
 from catalog.demo_payment import DemoCardForm, PaymentDeclined, pay_with_demo_card
-from catalog.models import Book, Cart, CartItem, DeliveryMethod, Order, PromoCode, Review, WishlistItem
+from catalog.models import Book, Cart, CartItem, DeliveryMethod, Order, PromoCode, ReturnRequest, Review, WishlistItem
 from catalog.orders import OrderError, cancel_order, change_status, return_stock
 from catalog.pricing import CheckoutError
 from catalog.queries import authors_with_book_count, category_statistics, publishers_with_book_count
 from catalog.reports import PeriodForm, sales_report
+from catalog.returns import change_return, create_return
 
 from .exceptions import Conflict, PaymentRequired
-from .filters import BookFilter, OrderFilter
+from .filters import BookFilter, OrderFilter, ReturnFilter
 from .permissions import IsOwnerOrReadOnly, ModelPermissions, PublicReadModelWrite, needs
 from .serializers import (
     AddressSerializer, AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer,
     CartSerializer, CategorySerializer, CheckoutChoicesSerializer, DeliveryMethodSerializer,
     DemoPaymentSerializer, OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer,
-    PublisherSerializer, QuoteSerializer, ReviewSerializer, SalesReportSerializer, ShipSerializer,
-    WishlistItemSerializer,
+    PublisherSerializer, QuoteSerializer, ReturnAnswerSerializer, ReturnCreateSerializer, ReturnSerializer,
+    ReviewSerializer, SalesReportSerializer, ShipSerializer, WishlistItemSerializer,
 )
 
 
@@ -410,6 +411,76 @@ class OrderViewSet(viewsets.ModelViewSet):
     def deliver(self, request, pk=None):
         """Mark a shipped order as delivered (needs a permission)."""
         return self._change(lambda order: change_status(order, Order.Status.DELIVERED, request.user))
+
+
+class ReturnViewSet(viewsets.ReadOnlyModelViewSet):
+    """Returns of the current user; employees may read everyone's returns.
+
+    POST requests a return of books of your own delivered order within the return period.
+    """
+
+    queryset = ReturnRequest.objects.select_related("order__user").prefetch_related("items__order_item")
+    serializer_class = ReturnSerializer
+    permission_classes = [IsAuthenticated]
+    filterset_class = ReturnFilter
+    ordering_fields = ("created_at", "refund")
+
+    def get_queryset(self):
+        queryset, user = super().get_queryset(), self.request.user
+        return queryset if user.has_perm("catalog.view_returnrequest") else queryset.filter(order__user_id=user.pk)
+
+    def _answer(self, change, code=status.HTTP_200_OK):
+        try:
+            item = change()
+        except CheckoutError as error:
+            raise ValidationError({error.field: [str(error)]}) from error
+        except OrderError as error:
+            raise Conflict(str(error)) from error
+        return Response(self.get_serializer(self.get_queryset().get(pk=item.pk)).data, status=code)
+
+    @extend_schema(request=ReturnCreateSerializer, responses={201: ReturnSerializer})
+    def create(self, request):
+        data = ReturnCreateSerializer(data=request.data, context=self.get_serializer_context())
+        data.is_valid(raise_exception=True)
+        choice = data.validated_data
+        quantities = {row["order_item"]: row["quantity"] for row in choice["items"]}
+        return self._answer(
+            lambda: create_return(choice["order"], choice["reason"], quantities, choice.get("comment", "")),
+            status.HTTP_201_CREATED,
+        )
+
+    def _staff(self, new_status):
+        data = ReturnAnswerSerializer(data=self.request.data)
+        data.is_valid(raise_exception=True)
+        item, answer = self.get_object(), data.validated_data.get("answer", "")
+        return self._answer(lambda: change_return(item, new_status, self.request.user, answer))
+
+    @extend_schema(request=None, responses=ReturnSerializer)
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        """Withdraw your own request that has not been answered yet."""
+        item = self.get_object()
+        if item.order.user_id != request.user.pk:
+            raise PermissionDenied
+        return self._answer(lambda: change_return(item, ReturnRequest.Status.CANCELLED))
+
+    @extend_schema(request=ReturnAnswerSerializer, responses=ReturnSerializer)
+    @action(detail=True, methods=["post"], permission_classes=[needs("catalog.decide_returnrequest")])
+    def approve(self, request, pk=None):
+        """Approve a request (needs a permission)."""
+        return self._staff(ReturnRequest.Status.APPROVED)
+
+    @extend_schema(request=ReturnAnswerSerializer, responses=ReturnSerializer)
+    @action(detail=True, methods=["post"], permission_classes=[needs("catalog.decide_returnrequest")])
+    def reject(self, request, pk=None):
+        """Reject a request (needs a permission); ``answer`` is required."""
+        return self._staff(ReturnRequest.Status.REJECTED)
+
+    @extend_schema(request=None, responses=ReturnSerializer)
+    @action(detail=True, methods=["post"], permission_classes=[needs("catalog.receive_returnrequest")])
+    def receive(self, request, pk=None):
+        """Confirm that the books have come back (needs a permission); undamaged ones go on sale again."""
+        return self._staff(ReturnRequest.Status.RECEIVED)
 
 
 class SalesReportView(views.APIView):

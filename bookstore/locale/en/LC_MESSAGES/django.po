@@ -751,6 +751,152 @@ msgstr ""
 msgid "Awaiting payment"
 msgstr ""
 
+msgid "Under consideration"
+msgstr ""
+
+msgid "Approved, waiting for the books"
+msgstr ""
+
+msgid "Rejected"
+msgstr ""
+
+msgid "Cancelled by the buyer"
+msgstr ""
+
+msgid "Books received"
+msgstr ""
+
+msgid "Damaged or misprinted book"
+msgstr ""
+
+msgid "Not the book I ordered"
+msgstr ""
+
+msgid "I changed my mind"
+msgstr ""
+
+msgid "Other reason"
+msgstr ""
+
+msgid "Comment"
+msgstr ""
+
+msgid "To refund, UAH"
+msgstr ""
+
+msgid "Answer of the shop"
+msgstr ""
+
+msgid "Decision"
+msgstr ""
+
+msgid "Return"
+msgstr ""
+
+msgid "Returns"
+msgstr ""
+
+msgid "Returned book"
+msgstr ""
+
+msgid "Returned books"
+msgstr ""
+
+msgid "Only a delivered order can be returned."
+msgstr ""
+
+msgid "The return period of %(days)s days is over."
+msgstr ""
+
+msgid "The shop is already considering a return request for this order."
+msgstr ""
+
+msgid "All books of this order have already been returned."
+msgstr ""
+
+msgid "You cannot return more copies than you have."
+msgstr ""
+
+msgid "Choose at least one book to return."
+msgstr ""
+
+msgid "Describe the reason in the comment."
+msgstr ""
+
+msgid "Explain to the buyer why the return is rejected."
+msgstr ""
+
+msgid "A return with the status “%(current)s” cannot become “%(new)s”."
+msgstr ""
+
+msgid "You can return up to %(count)s."
+msgstr ""
+
+msgid "The return request has been sent."
+msgstr ""
+
+msgid "The return request has been cancelled."
+msgstr ""
+
+msgid "The return is now: %(status)s."
+msgstr ""
+
+msgid "Refund %(sum)s UAH in Stripe."
+msgstr ""
+
+msgid "Return books"
+msgstr ""
+
+msgid ""
+"You can request a return until %(date)s. The price of the books is refunded "
+"with your discount; the delivery is not refunded."
+msgstr ""
+
+msgid "Send the request"
+msgstr ""
+
+msgid "There are no returns here yet."
+msgstr ""
+
+msgid "Number"
+msgstr ""
+
+msgid "Buyer"
+msgstr ""
+
+msgid "Return No. %(number)s"
+msgstr ""
+
+msgid "Answer to the buyer"
+msgstr ""
+
+msgid "Required if you reject the return."
+msgstr ""
+
+msgid "Approve"
+msgstr ""
+
+msgid "Reject"
+msgstr ""
+
+msgid "Damaged books will not go back on sale."
+msgstr ""
+
+msgid "The books will go back on sale."
+msgstr ""
+
+msgid "Cancel the return"
+msgstr ""
+
+msgid "Refunds"
+msgstr ""
+
+msgid "Revenue without refunds, UAH"
+msgstr ""
+
+msgid "The same book is listed twice."
+msgstr ""
+
 msgid "Pay with Stripe"
 msgstr ""
 

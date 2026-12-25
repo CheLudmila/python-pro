@@ -24,6 +24,9 @@
         {% if perms.catalog.view_sales_report %}
           <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:sales_report' %}">{% translate "Sales report" %}</a>
         {% endif %}
+        {% if perms.catalog.view_returnrequest %}
+          <a class="btn btn-outline-light btn-sm" href="{% url 'catalog:return_list' %}">{% translate "Returns" %}</a>
+        {% endif %}
         {% if user.is_staff %}
           <a class="btn btn-outline-light btn-sm" href="{% url 'admin:index' %}">{% translate "Admin" %}</a>
         {% endif %}
