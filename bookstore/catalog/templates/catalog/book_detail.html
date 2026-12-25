@@ -11,6 +11,7 @@
     <h1>{{ book.title }}</h1>
     <p>{% for author in book.authors.all %}<a href="{% url 'catalog:author_detail' author.pk %}">{{ author.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
     <p><strong>{{ book.price }} {% translate "UAH" %}</strong> · {% translate "Stock" %}: {{ book.stock }}</p>
+    {% include "catalog/_rating.html" %}
     <dl class="book-facts">
       {% if book.publisher %}<dt>{% translate "Publisher" %}</dt><dd><a href="{% url 'catalog:publisher_detail' book.publisher.pk %}">{{ book.publisher.name }}</a></dd>{% endif %}
       {% if book.year %}<dt>{% translate "Publication year" %}</dt><dd>{{ book.year|stringformat:"d" }}</dd>{% endif %}
@@ -27,6 +28,12 @@
         <button class="btn btn-success" type="submit">{% translate "Add to cart" %}</button>
       </form>
     {% endif %}
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'catalog:wishlist_toggle' book.pk %}" class="mb-3">
+        {% csrf_token %}
+        <button class="btn btn-outline-secondary btn-sm" name="add" value="{% if in_wishlist %}0{% else %}1{% endif %}" type="submit">{% if in_wishlist %}{% translate "Remove from wishlist" %}{% else %}{% translate "Add to wishlist" %}{% endif %}</button>
+      </form>
+    {% endif %}
     {% if perms.catalog.change_book %}
       <a class="btn btn-primary" href="{% url 'catalog:book_update' book.pk %}">{% translate "Edit" %}</a>
     {% endif %}
@@ -36,4 +43,5 @@
   </div>
   </div>
 </article>
+{% include "catalog/_reviews.html" %}
 {% endblock %}

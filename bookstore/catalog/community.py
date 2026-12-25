@@ -1,0 +1,57 @@
+"""Reviews and the wishlist on the website."""
+
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+
+from accounts.forms import StyledFormMixin
+
+from .models import Book, Review, WishlistItem
+
+
+class ReviewForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = Review
+        fields = ("rating", "text")
+        widgets = {"text": forms.Textarea(attrs={"rows": 3})}
+
+
+@login_required
+@require_POST
+def review_save(request, pk):
+    """POST: add the user's review of a book they have received, or change the existing one."""
+    book = get_object_or_404(Book, pk=pk)
+    review = Review.objects.filter(book=book, user=request.user).first() or Review(book=book, user=request.user)
+    if not review.pk and not Review.allowed(request.user, book):
+        messages.error(request, _("You can review a book after you have received it."))
+        return redirect("catalog:book_detail", pk=pk)
+    form = ReviewForm(request.POST, instance=review)
+    if form.is_valid():
+        form.save()
+        messages.info(request, _("Thank you for your review."))
+    else:
+        messages.error(request, _("Choose a rating from 1 to 5; the text must not be longer than 2000 characters."))
+    return redirect("catalog:book_detail", pk=pk)
+
+
+@login_required
+@require_POST
+def review_delete(request, pk):
+    get_object_or_404(Review, book_id=pk, user=request.user).delete()
+    messages.info(request, _("Your review has been deleted."))
+    return redirect("catalog:book_detail", pk=pk)
+
+
+@login_required
+@require_POST
+def wishlist_toggle(request, pk):
+    """POST ``add=1`` saves the book and ``add=0`` removes it, so a repeated click changes nothing."""
+    book = get_object_or_404(Book, pk=pk)
+    if request.POST.get("add") == "1":
+        WishlistItem.objects.get_or_create(user=request.user, book=book)
+    else:
+        WishlistItem.objects.filter(user=request.user, book=book).delete()
+    return redirect("catalog:book_detail", pk=pk)

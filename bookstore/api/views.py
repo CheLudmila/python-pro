@@ -1,12 +1,12 @@
 from django.db import transaction
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q
 from django.utils.translation import gettext as _
 from drf_spectacular.helpers import forced_singular_serializer
 from drf_spectacular.utils import extend_schema
-from rest_framework import generics, status, viewsets
+from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
@@ -14,7 +14,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from accounts.models import Address, User
 from catalog.cart import UserCart
 from catalog.checkout import place_order, quote_cart
-from catalog.models import Book, Cart, CartItem, DeliveryMethod, Order, PromoCode
+from catalog.models import Book, Cart, CartItem, DeliveryMethod, Order, PromoCode, Review, WishlistItem
 from catalog.orders import OrderError, cancel_order, change_status, return_stock
 from catalog.pricing import CheckoutError
 from catalog.queries import authors_with_book_count, category_statistics, publishers_with_book_count
@@ -26,7 +26,7 @@ from .serializers import (
     AddressSerializer, AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer,
     CartSerializer, CategorySerializer, CheckoutChoicesSerializer, DeliveryMethodSerializer,
     OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer, PublisherSerializer,
-    QuoteSerializer, ShipSerializer,
+    QuoteSerializer, ReviewSerializer, ShipSerializer, WishlistItemSerializer,
 )
 
 
@@ -128,7 +128,63 @@ class BookViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
     serializer_class = BookSerializer
     filterset_class = BookFilter
     search_fields = ("title", "authors__name", "isbn")
-    ordering_fields = ("title", "price", "stock", "year")
+    ordering_fields = ("title", "price", "stock", "year", "average_rating")
+
+
+class ReviewViewSet(viewsets.ModelViewSet):
+    """Reviews. Everyone reads the visible ones; a customer who received the book writes one review.
+
+    Hidden reviews are seen by the staff and their authors.
+    """
+
+    queryset = Review.objects.select_related("user")
+    serializer_class = ReviewSerializer
+    permission_classes = [IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
+    filterset_fields = ("book", "rating")
+    ordering_fields = ("created_at", "rating")
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        queryset, user = super().get_queryset(), self.request.user
+        return queryset if user.is_staff else queryset.filter(Q(is_visible=True) | Q(user_id=user.pk))
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+    def _set_visible(self, visible):
+        review = self.get_object()
+        review.is_visible = visible
+        review.save(update_fields=["is_visible"])
+        return Response(self.get_serializer(review).data)
+
+    @extend_schema(request=None, responses=ReviewSerializer)
+    @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])
+    def hide(self, request, pk=None):
+        """Hide a review and stop counting it in the rating (staff only)."""
+        return self._set_visible(False)
+
+    @extend_schema(request=None, responses=ReviewSerializer)
+    @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])
+    def show(self, request, pk=None):
+        """Show a hidden review again (staff only)."""
+        return self._set_visible(True)
+
+
+class WishlistViewSet(
+    mixins.ListModelMixin, mixins.CreateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet,
+):
+    """The current user's wishlist. Adding a book twice returns the same item."""
+
+    queryset = WishlistItem.objects.select_related("book").prefetch_related("book__authors")
+    serializer_class = WishlistItemSerializer
+    permission_classes = [IsAuthenticated]
+    filter_backends = []
+
+    def get_queryset(self):
+        return super().get_queryset().filter(user_id=self.request.user.pk)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 def _checkout(function, *args, **kwargs):

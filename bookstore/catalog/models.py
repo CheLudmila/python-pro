@@ -3,8 +3,9 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -67,7 +68,18 @@ class Publisher(models.Model):
 class BookQuerySet(models.QuerySet):
     def with_related(self):
         """Load everything a book card or an API payload shows."""
-        return self.select_related("category", "publisher").prefetch_related("authors")
+        return self.select_related("category", "publisher").prefetch_related("authors").with_rating()
+
+    def with_rating(self):
+        """Add ``average_rating`` (``None`` without reviews) and ``review_count``."""
+        # Subqueries, because joining reviews would multiply rows when books are filtered by authors.
+        reviews = Review.objects.filter(book=models.OuterRef("pk"), is_visible=True).order_by().values("book")
+        return self.annotate(
+            average_rating=models.Subquery(reviews.annotate(value=models.Avg("rating")).values("value")),
+            review_count=Coalesce(
+                models.Subquery(reviews.annotate(value=models.Count("pk")).values("value")), 0,
+            ),
+        )
 
 
 class Book(models.Model):
@@ -125,6 +137,58 @@ class Book(models.Model):
     def author_names(self):
         """Comma-separated authors; uses ``prefetch_related("authors")`` when it was called."""
         return ", ".join(author.name for author in self.authors.all()) if self.pk else ""
+
+
+class Review(models.Model):
+    """One review per user and book. The shop can hide a review; it then stops counting in the rating."""
+
+    book = models.ForeignKey(Book, verbose_name=_("Book"), related_name="reviews", on_delete=models.CASCADE)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name=_("Customer"), related_name="reviews", on_delete=models.CASCADE,
+    )
+    rating = models.PositiveSmallIntegerField(
+        _("Rating"), validators=[MinValueValidator(1), MaxValueValidator(5)],
+        choices=[(value, "★" * value) for value in range(5, 0, -1)],
+    )
+    text = models.TextField(_("Review"), max_length=2000, blank=True)
+    is_visible = models.BooleanField(_("Visible"), default=True)
+    created_at = models.DateTimeField(_("Created"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = _("Review")
+        verbose_name_plural = _("Reviews")
+        constraints = [
+            models.UniqueConstraint(fields=["book", "user"], name="review_one_per_user"),
+            models.CheckConstraint(condition=models.Q(rating__range=(1, 5)), name="review_rating_range"),
+        ]
+
+    def __str__(self):
+        return f"{self.book_id}: {self.rating}/5"
+
+    @property
+    def author_name(self):
+        return self.user.first_name or self.user.username
+
+    @staticmethod
+    def allowed(user, book):
+        """Only a customer who has received the book may review it."""
+        return Order.objects.filter(user=user, status=Order.Status.DELIVERED, items__book=book).exists()
+
+
+class WishlistItem(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="wishlist", on_delete=models.CASCADE)
+    book = models.ForeignKey(Book, related_name="wishlist_items", on_delete=models.CASCADE)
+    created_at = models.DateTimeField(_("Date"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = _("Wishlist item")
+        verbose_name_plural = _("Wishlist items")
+        constraints = [models.UniqueConstraint(fields=["user", "book"], name="wishlist_unique_book")]
+
+    def __str__(self):
+        return f"{self.user_id}: {self.book_id}"
 
 
 class DeliveryMethod(models.Model):

@@ -11,7 +11,7 @@ from django.views import View
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import CreateView, ListView, UpdateView
 
-from catalog.models import Order
+from catalog.models import Book, Order
 
 from .forms import AddressForm, ProfileForm, StyledPasswordChangeForm
 from .models import Address, User
@@ -104,3 +104,13 @@ class MyOrdersView(LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(statuses=Order.Status.choices, current_status=self.status, **kwargs)
+
+
+class WishlistView(LoginRequiredMixin, ListView):
+    template_name = "accounts/wishlist.html"
+    context_object_name = "books"
+    paginate_by = 12
+
+    def get_queryset(self):
+        books = Book.objects.with_related().filter(wishlist_items__user=self.request.user)
+        return books.order_by("-wishlist_items__created_at", "pk")

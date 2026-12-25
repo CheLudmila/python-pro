@@ -1,0 +1,10 @@
+{% extends "catalog/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Wishlist" %} · {% translate "Bookstore" %}{% endblock %}
+{% block content %}
+  <h1>{% translate "Wishlist" %}</h1>
+  {% include "accounts/_nav.html" %}
+  {% include "catalog/_book_cards.html" %}
+  {% include "catalog/_pagination.html" %}
+{% endblock %}

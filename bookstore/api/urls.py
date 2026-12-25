@@ -17,6 +17,8 @@ router.register("addresses", views.AddressViewSet, basename="address")
 router.register("delivery-methods", views.DeliveryMethodViewSet, basename="delivery-method")
 router.register("promo-codes", views.PromoCodeViewSet, basename="promo-code")
 router.register("orders", views.OrderViewSet, basename="order")
+router.register("reviews", views.ReviewViewSet, basename="review")
+router.register("wishlist", views.WishlistViewSet, basename="wishlist")
 router.register("cart/items", views.CartItemViewSet, basename="cart-item")
 router.register("cart", views.CartViewSet, basename="cart")
 

@@ -7,7 +7,7 @@ from accounts.models import EMAIL_TAKEN, Address, User
 from catalog.fields import normalize_isbn
 from catalog.models import (
     Author, Book, Cart, CartItem, Category, DeliveryMethod, Order, OrderItem, OrderStatusHistory, PromoCode,
-    Publisher,
+    Publisher, Review, WishlistItem,
 )
 
 
@@ -103,6 +103,8 @@ class BookSerializer(serializers.ModelSerializer):
     """Reads return nested objects, writes take ``category_id``, ``publisher_id`` and ``author_ids``."""
 
     author = serializers.CharField(source="author_names", read_only=True, help_text="All authors as text.")
+    average_rating = serializers.FloatField(read_only=True, default=None, allow_null=True)
+    review_count = serializers.IntegerField(read_only=True, default=0)
     authors = AuthorBriefSerializer(many=True, read_only=True)
     author_ids = serializers.PrimaryKeyRelatedField(
         queryset=Author.objects.all(), source="authors", many=True, allow_empty=False, write_only=True,
@@ -121,6 +123,7 @@ class BookSerializer(serializers.ModelSerializer):
         fields = (
             "id", "title", "author", "authors", "author_ids", "publisher", "publisher_id", "isbn", "year",
             "language", "pages", "cover", "price", "description", "stock", "category", "category_id",
+            "average_rating", "review_count",
         )
 
     def build_standard_field(self, field_name, model_field):
@@ -139,6 +142,40 @@ class BookBriefSerializer(serializers.ModelSerializer):
     class Meta:
         model = Book
         fields = ("id", "title", "author", "price", "stock")
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    book = serializers.PrimaryKeyRelatedField(queryset=Book.objects.all())
+    author = serializers.CharField(source="author_name", read_only=True)
+
+    class Meta:
+        model = Review
+        fields = ("id", "book", "author", "rating", "text", "is_visible", "created_at")
+        read_only_fields = ("is_visible",)
+
+    def validate_book(self, book):
+        if self.instance:
+            if book != self.instance.book:
+                raise serializers.ValidationError(_("A review cannot be moved to another book."))
+            return book
+        user = self.context["request"].user
+        if not Review.allowed(user, book):
+            raise serializers.ValidationError(_("You can review a book after you have received it."))
+        if Review.objects.filter(book=book, user=user).exists():
+            raise serializers.ValidationError(_("You have already reviewed this book."), code="unique")
+        return book
+
+
+class WishlistItemSerializer(serializers.ModelSerializer):
+    book = BookBriefSerializer(read_only=True)
+    book_id = serializers.PrimaryKeyRelatedField(queryset=Book.objects.all(), source="book", write_only=True)
+
+    class Meta:
+        model = WishlistItem
+        fields = ("id", "book", "book_id", "created_at")
+
+    def create(self, validated_data):
+        return WishlistItem.objects.get_or_create(**validated_data)[0]
 
 
 def _check_stock(book, quantity):

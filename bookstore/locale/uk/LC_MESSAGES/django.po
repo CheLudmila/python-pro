@@ -122,6 +122,65 @@ msgstr "Книгу не знайдено."
 msgid "Authentication required."
 msgstr "Потрібна автентифікація."
 
+msgid "Customer"
+msgstr "Покупець"
+
+msgid "Rating"
+msgstr "Оцінка"
+
+msgid "Review"
+msgstr "Відгук"
+
+msgid "Reviews"
+msgstr "Відгуки"
+
+msgid "Visible"
+msgstr "Показувати"
+
+msgid "Wishlist"
+msgstr "Обране"
+
+msgid "Wishlist item"
+msgstr "Обрана книга"
+
+msgid "Wishlist items"
+msgstr "Обрані книги"
+
+msgid "Add to wishlist"
+msgstr "Додати в обране"
+
+msgid "Remove from wishlist"
+msgstr "Прибрати з обраного"
+
+msgid "You can review a book after you have received it."
+msgstr "Відгук можна залишити після отримання книги."
+
+msgid "You have already reviewed this book."
+msgstr "Ви вже залишили відгук про цю книгу."
+
+msgid "A review cannot be moved to another book."
+msgstr "Відгук не можна перенести на іншу книгу."
+
+msgid "Thank you for your review."
+msgstr "Дякуємо за відгук."
+
+msgid ""
+"Choose a rating from 1 to 5; the text must not be longer than 2000 "
+"characters."
+msgstr "Оберіть оцінку від 1 до 5; текст має бути не довшим за 2000 символів."
+
+msgid "Your review has been deleted."
+msgstr "Відгук видалено."
+
+msgid "The shop has hidden your review."
+msgstr "Магазин приховав ваш відгук."
+
+msgid "Save review"
+msgstr "Зберегти відгук"
+
+msgid "There are no reviews yet."
+msgstr "Відгуків ще немає."
+
 msgid "Free from, UAH"
 msgstr "Безкоштовно від, грн"
 
@@ -691,6 +750,12 @@ msgstr "Видалити «%(title)s» з каталогу?"
 
 msgid "Sign up"
 msgstr "Зареєструватися"
+
+msgid "%(counter)s review"
+msgid_plural "%(counter)s reviews"
+msgstr[0] "%(counter)s відгук"
+msgstr[1] "%(counter)s відгуки"
+msgstr[2] "%(counter)s відгуків"
 
 msgid "%(counter)s book"
 msgid_plural "%(counter)s books"
