@@ -223,6 +223,10 @@ Middleware пише в консоль HTTP-метод, ім’я маршрут�
 Bootstrap CSS завантажується з CDN, а власний CSS —
 `catalog/static/catalog/store.css` — підключено через тег `static`.
 
+Кошик і «Обране» працюють без перезавантаження сторінки: `catalog/static/catalog/store.js` надсилає форми
+з атрибутом `data-live` у фоні й бере з відповіді сервера лише області `data-live-region`. Без JavaScript
+ті самі форми працюють як звичайні.
+
 Локальний запуск без Docker за замовчуванням використовує SQLite,
 `DEBUG=True` і локальний ключ Django.
 

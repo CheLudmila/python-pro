@@ -188,6 +188,18 @@ msgstr "Обрані книги"
 msgid "Add to wishlist"
 msgstr "Додати в обране"
 
+msgid "The book is in your wishlist."
+msgstr "Книга в обраному."
+
+msgid "The book has been removed from your wishlist."
+msgstr "Книгу прибрано з обраного."
+
+msgid "“%(title)s” is in your cart."
+msgstr "«%(title)s» у кошику."
+
+msgid "Something went wrong. Refresh the page and try again."
+msgstr "Щось пішло не так. Оновіть сторінку й спробуйте ще раз."
+
 msgid "Remove from wishlist"
 msgstr "Прибрати з обраного"
 

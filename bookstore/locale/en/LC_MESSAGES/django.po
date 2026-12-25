@@ -188,6 +188,18 @@ msgstr ""
 msgid "Add to wishlist"
 msgstr ""
 
+msgid "The book is in your wishlist."
+msgstr ""
+
+msgid "The book has been removed from your wishlist."
+msgstr ""
+
+msgid "“%(title)s” is in your cart."
+msgstr ""
+
+msgid "Something went wrong. Refresh the page and try again."
+msgstr ""
+
 msgid "Remove from wishlist"
 msgstr ""
 

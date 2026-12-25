@@ -53,8 +53,10 @@ def wishlist_toggle(request, pk):
     book = get_object_or_404(Book, pk=pk)
     if request.POST.get("add") == "1":
         WishlistItem.objects.get_or_create(user=request.user, book=book)
+        messages.success(request, _("The book is in your wishlist."))
     else:
         WishlistItem.objects.filter(user=request.user, book=book).delete()
+        messages.success(request, _("The book has been removed from your wishlist."))
     return redirect("catalog:book_detail", pk=pk)
 
 

@@ -21,7 +21,7 @@
     </dl>
     {% if book.description %}{{ book.description|linebreaks }}{% endif %}
     {% if book.stock %}
-      <form method="post" action="{% url 'catalog:cart_add' book.pk %}" class="d-flex align-items-center gap-2 mb-3">
+      <form method="post" action="{% url 'catalog:cart_add' book.pk %}" data-live="cart" class="d-flex align-items-center gap-2 mb-3">
         {% csrf_token %}
         <label for="quantity">{% translate "Quantity" %}</label>
         <input id="quantity" name="quantity" type="number" min="1" max="{{ book.stock }}" value="1" required class="form-control w-auto">
@@ -41,9 +41,9 @@
       <p><a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">{% translate "Log in to get an email when the book is in stock" %}</a></p>
     {% endif %}
     {% if user.is_authenticated %}
-      <form method="post" action="{% url 'catalog:wishlist_toggle' book.pk %}" class="mb-3">
+      <form method="post" action="{% url 'catalog:wishlist_toggle' book.pk %}" id="wishlist" data-live="wishlist" data-live-region tabindex="-1" class="mb-3">
         {% csrf_token %}
-        <button class="btn btn-outline-secondary btn-sm" name="add" value="{% if in_wishlist %}0{% else %}1{% endif %}" type="submit">{% if in_wishlist %}{% translate "Remove from wishlist" %}{% else %}{% translate "Add to wishlist" %}{% endif %}</button>
+        <button class="btn btn-outline-secondary btn-sm" id="wishlist-button" name="add" value="{% if in_wishlist %}0{% else %}1{% endif %}" type="submit">{% if in_wishlist %}{% translate "Remove from wishlist" %}{% else %}{% translate "Add to wishlist" %}{% endif %}</button>
       </form>
     {% endif %}
     {% if perms.catalog.change_book %}

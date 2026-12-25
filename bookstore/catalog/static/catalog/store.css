@@ -58,3 +58,17 @@ body {
 .book-facts dd {
   margin: 0;
 }
+
+/* Answers to actions that do not reload the page. */
+.live-messages {
+  bottom: 1rem;
+  max-width: calc(100vw - 2rem);
+  position: fixed;
+  right: 1rem;
+  width: 22rem;
+  z-index: 1080;
+}
+
+form[aria-busy="true"] button {
+  opacity: 0.65;
+}

@@ -112,6 +112,39 @@ def test_cart_marks_deleted_book_unavailable(client, book):
     assert "Книгу видалено з каталогу" in response.content.decode()
 
 
+def cart_badge(response):
+    region = re.search(r'id="cart-count" data-live-region>(.*?)</span></a>', response.content.decode(), re.S)[1]
+    return re.sub(r"<[^>]+>", "", region).strip()
+
+
+@pytest.mark.parametrize("signed_in", [False, True])
+def test_menu_shows_the_number_of_copies(client, user, book, signed_in):
+    if signed_in:
+        client.force_login(user)
+    other = BookFactory(stock=5)
+    assert cart_badge(client.get("/")) == ""
+    client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 2})
+    response = client.post(reverse("catalog:cart_add", args=[other.pk]), {"quantity": 1}, follow=True)
+    assert cart_badge(response) == cart_badge(client.get("/")) == "3"
+    assert f"«{other.title}» у кошику." in response.content.decode()
+    client.post(reverse("catalog:cart_clear"))
+    assert cart_badge(client.get("/")) == ""
+
+
+def test_pages_have_the_regions_store_js_replaces(auth_client, book):
+    """store.js reloads the page when the answer has no region named in ``data-live``."""
+    auth_client.post(reverse("catalog:cart_add", args=[book.pk]), {"quantity": 1})
+    cart = auth_client.get(reverse("catalog:cart")).content.decode()
+    detail = auth_client.post(
+        reverse("catalog:wishlist_toggle", args=[book.pk]), {"add": "1"}, follow=True,
+    ).content.decode()
+    assert "Книга в обраному." in detail
+    for html, region in ((cart, "cart"), (detail, "wishlist")):
+        assert re.search(rf'<\w+[^>]*id="{region}"[^>]*data-live-region', html)
+        assert 'id="messages"' in html and 'id="cart-count"' in html
+    assert set(re.findall(r'data-live="(\w+)"', cart + detail)) == {"cart", "wishlist"}
+
+
 # --- orders / payment (Stripe and e-mail mocked) -------------------------
 
 def test_checkout_requires_login(client):

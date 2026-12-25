@@ -6,6 +6,7 @@
 {% if user.is_authenticated %}
   <p><a href="{% url 'accounts:orders' %}">{% translate "My orders" %}</a></p>
 {% endif %}
+<div id="cart" data-live-region tabindex="-1">
 {% if items %}
   <ul class="list-group mb-3">
     {% for item in items %}
@@ -21,14 +22,14 @@
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
           {% if item.book.stock %}
-            <form method="post" action="{% url 'catalog:cart_update' item.book_id %}" class="d-flex align-items-center gap-2">
+            <form method="post" action="{% url 'catalog:cart_update' item.book_id %}" data-live="cart" data-autosubmit class="d-flex align-items-center gap-2">
               {% csrf_token %}
               <label for="quantity-{{ item.book_id }}">{% translate "Quantity" %}</label>
               <input id="quantity-{{ item.book_id }}" name="quantity" type="number" min="1" max="{{ item.book.stock }}" value="{{ item.quantity }}" required class="form-control form-control-sm w-auto">
-              <button type="submit" class="btn btn-outline-primary btn-sm">{% translate "Update" %}</button>
+              <noscript><button type="submit" class="btn btn-outline-primary btn-sm">{% translate "Update" %}</button></noscript>
             </form>
           {% endif %}
-          <form method="post" action="{% url 'catalog:cart_remove' item.book_id %}">
+          <form method="post" action="{% url 'catalog:cart_remove' item.book_id %}" data-live="cart">
             {% csrf_token %}
             <button type="submit" class="btn btn-outline-danger btn-sm">{% translate "Remove" %}</button>
           </form>
@@ -39,7 +40,7 @@
   <p><strong>{% blocktranslate %}Total {{ total }} UAH{% endblocktranslate %}</strong></p>
   {% if can_checkout %}
     {% if user.is_authenticated %}
-      <form method="post" action="{% url 'catalog:checkout' %}" class="card card-body d-block book-form mb-3">
+      <form method="post" action="{% url 'catalog:checkout' %}" id="checkout" class="card card-body d-block book-form mb-3">
         {% csrf_token %}
         {% include "catalog/_form_fields.html" %}
         {% if form.address %}
@@ -60,12 +61,13 @@
       <p><a href="{% url 'accounts:login' %}?next={% url 'catalog:cart' %}">{% translate "Log in to check out" %}</a></p>
     {% endif %}
   {% endif %}
-  <form method="post" action="{% url 'catalog:cart_clear' %}">
+  <form method="post" action="{% url 'catalog:cart_clear' %}" data-live="cart">
     {% csrf_token %}
     <button type="submit" class="btn btn-outline-secondary">{% translate "Clear cart" %}</button>
   </form>
 {% else %}
   <p>{% translate "Your cart is empty." %}</p>
 {% endif %}
+</div>
 <a class="d-inline-block mt-3" href="{% url 'catalog:book_list' %}">{% translate "Back to catalog" %}</a>
 {% endblock %}

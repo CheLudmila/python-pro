@@ -109,12 +109,14 @@ def cart_detail(request):
     ))
 
 
-def _change_quantity(request, book_id, change):
+def _change_quantity(request, book_id, change, done=None):
     book = get_object_or_404(Book, pk=book_id)
     form = QuantityForm(request.POST)
     if form.is_valid():
         try:
             change(get_cart(request), book, form.cleaned_data["quantity"])
+            if done:
+                messages.success(request, done % {"title": book.title})
         except ValueError as error:
             messages.error(request, str(error))
     else:
@@ -125,7 +127,8 @@ def _change_quantity(request, book_id, change):
 @require_POST
 def cart_add(request, book_id):
     """POST: add ``quantity`` copies of a book to the cart; flash an error if invalid or above stock."""
-    return _change_quantity(request, book_id, lambda cart, book, quantity: cart.add(book, quantity))
+    return _change_quantity(request, book_id, lambda cart, book, quantity: cart.add(book, quantity),
+                            _("“%(title)s” is in your cart."))
 
 
 @require_POST
