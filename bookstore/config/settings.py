@@ -190,7 +190,7 @@ SERVE_MEDIA = os.environ.get("DJANGO_SERVE_MEDIA", "1" if DEBUG else "0") == "1"
 
 MAILERS = {
     "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        "BACKEND": "catalog.mail_console.EmailBackend",
     },
 }
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "bookstore@localhost")
@@ -206,6 +206,9 @@ if os.environ.get("SMTP_HOST"):
             "timeout": 10,
         },
     }
+
+# Address of the shop for the links in e-mails sent outside a request.
+SITE_URL = os.environ.get("SITE_URL", "http://127.0.0.1:8000").rstrip("/")
 
 # Unpaid orders hold their books this long; see the cancel_expired_orders command.
 ORDER_RESERVATION_HOURS = int(os.environ.get("ORDER_RESERVATION_HOURS", "24"))

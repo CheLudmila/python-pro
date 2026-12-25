@@ -17,7 +17,9 @@ from accounts.models import Address, User
 from catalog.cart import UserCart
 from catalog.checkout import place_order, quote_cart
 from catalog.demo_payment import DemoCardForm, PaymentDeclined, pay_with_demo_card
-from catalog.models import Book, Cart, CartItem, DeliveryMethod, Order, PromoCode, ReturnRequest, Review, WishlistItem
+from catalog.models import (
+    Book, Cart, CartItem, DeliveryMethod, Order, PromoCode, ReturnRequest, Review, StockAlert, WishlistItem,
+)
 from catalog.orders import OrderError, cancel_order, change_status, return_stock
 from catalog.pricing import CheckoutError
 from catalog.queries import authors_with_book_count, category_statistics, publishers_with_book_count
@@ -32,7 +34,7 @@ from .serializers import (
     CartSerializer, CategorySerializer, CheckoutChoicesSerializer, DeliveryMethodSerializer,
     DemoPaymentSerializer, OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer,
     PublisherSerializer, QuoteSerializer, ReturnAnswerSerializer, ReturnCreateSerializer, ReturnSerializer,
-    ReviewSerializer, SalesReportSerializer, ShipSerializer, WishlistItemSerializer,
+    ReviewSerializer, SalesReportSerializer, ShipSerializer, StockAlertSerializer, WishlistItemSerializer,
 )
 
 
@@ -186,6 +188,23 @@ class WishlistViewSet(
 
     queryset = WishlistItem.objects.select_related("book").prefetch_related("book__authors")
     serializer_class = WishlistItemSerializer
+    permission_classes = [IsAuthenticated]
+    filter_backends = []
+
+    def get_queryset(self):
+        return super().get_queryset().filter(user_id=self.request.user.pk)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class StockAlertViewSet(
+    mixins.ListModelMixin, mixins.CreateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet,
+):
+    """Sold-out books the current user waits for. The subscription ends when the e-mail is sent."""
+
+    queryset = StockAlert.objects.select_related("book").prefetch_related("book__authors")
+    serializer_class = StockAlertSerializer
     permission_classes = [IsAuthenticated]
     filter_backends = []
 

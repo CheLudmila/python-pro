@@ -1,0 +1,12 @@
+{% load i18n %}{% autoescape off %}{% translate "Hello!" %}
+
+{{ text }}
+{% if items %}
+{% for title, quantity in items %}- {{ title }} × {{ quantity }}
+{% endfor %}{% endif %}{% for line in details %}
+{{ line }}{% endfor %}
+
+{{ link }}
+
+{% translate "Bookstore" %}
+{% endautoescape %}

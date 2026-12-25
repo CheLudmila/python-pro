@@ -211,6 +211,24 @@ class WishlistItem(models.Model):
         return f"{self.user_id}: {self.book_id}"
 
 
+class StockAlert(models.Model):
+    """A customer waits for a sold-out book; deleted when the e-mail is sent, see ``catalog.stock_alerts``."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="stock_alerts", on_delete=models.CASCADE)
+    book = models.ForeignKey(Book, related_name="stock_alerts", on_delete=models.CASCADE)
+    language = models.CharField(max_length=10, default="uk")
+    created_at = models.DateTimeField(_("Date"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = _("Stock alert")
+        verbose_name_plural = _("Stock alerts")
+        constraints = [models.UniqueConstraint(fields=["user", "book"], name="stock_alert_unique_book")]
+
+    def __str__(self):
+        return f"{self.user_id}: {self.book_id}"
+
+
 class DeliveryMethod(models.Model):
     name = models.CharField(_("Name"), max_length=100, unique=True)
     description = models.CharField(_("Description"), max_length=255, blank=True)
@@ -314,6 +332,8 @@ class Order(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     email = models.EmailField(_("Email"))
+    # E-mails about the order are sent in the language it was made in.
+    language = models.CharField(max_length=10, default="uk", editable=False)
     status = models.CharField(
         _("Status"), max_length=10, choices=Status, default=Status.NEW, db_index=True, editable=False,
     )

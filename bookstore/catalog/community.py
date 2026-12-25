@@ -1,4 +1,4 @@
-"""Reviews and the wishlist on the website."""
+"""Reviews, the wishlist and stock alerts on the website."""
 
 from django import forms
 from django.contrib import messages
@@ -9,7 +9,8 @@ from django.views.decorators.http import require_POST
 
 from accounts.forms import StyledFormMixin
 
-from .models import Book, Review, WishlistItem
+from .models import Book, Review, StockAlert, WishlistItem
+from .stock_alerts import AlertError, subscribe
 
 
 class ReviewForm(StyledFormMixin, forms.ModelForm):
@@ -54,4 +55,23 @@ def wishlist_toggle(request, pk):
         WishlistItem.objects.get_or_create(user=request.user, book=book)
     else:
         WishlistItem.objects.filter(user=request.user, book=book).delete()
+    return redirect("catalog:book_detail", pk=pk)
+
+
+@login_required
+@require_POST
+def stock_alert_toggle(request, pk):
+    """POST ``add=1`` subscribes to a sold-out book and ``add=0`` unsubscribes."""
+    book = get_object_or_404(Book, pk=pk)
+    if request.POST.get("add") == "1":
+        try:
+            subscribe(request.user, book)
+            messages.info(
+                request, _("We will write to %(email)s when the book is in stock.") % {"email": request.user.email},
+            )
+        except AlertError as error:
+            messages.error(request, str(error))
+    else:
+        StockAlert.objects.filter(user=request.user, book=book).delete()
+        messages.info(request, _("We will not write to you about this book."))
     return redirect("catalog:book_detail", pk=pk)
