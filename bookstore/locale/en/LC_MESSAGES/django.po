@@ -727,6 +727,38 @@ msgstr ""
 msgid "Dark theme"
 msgstr ""
 
+msgid "News"
+msgstr ""
+
+msgid "News item"
+msgstr ""
+
+msgid "Text"
+msgstr ""
+
+msgid "Text in English"
+msgstr ""
+
+msgid "Show from"
+msgstr ""
+
+msgid "Show until"
+msgstr ""
+
+msgid ""
+"After that the news stays only on the page of news. Empty: until it is "
+"closed."
+msgstr ""
+
+msgid "Closed by customers"
+msgstr ""
+
+msgid "Close the news"
+msgstr ""
+
+msgid "There is no news yet."
+msgstr ""
+
 msgid "Only a damaged or a wrong book can be returned."
 msgstr ""
 

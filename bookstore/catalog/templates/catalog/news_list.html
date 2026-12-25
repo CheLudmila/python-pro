@@ -1,0 +1,16 @@
+{% extends "catalog/base.html" %}
+{% load i18n localized %}
+{% block title %}{% translate "News" %} · {% translate "Bookstore" %}{% endblock %}
+{% block content %}
+<h1>{% translate "News" %}</h1>
+{% for news in news_list %}
+  <article class="card card-body mb-3" id="news-{{ news.pk }}">
+    <p class="small text-body-secondary mb-1">{{ news.starts_at|date:"d.m.Y" }}</p>
+    <h2 class="h5">{{ news|local:"title" }}</h2>
+    <div>{{ news|local:"text"|urlize|linebreaks }}</div>
+  </article>
+{% empty %}
+  <p>{% translate "There is no news yet." %}</p>
+{% endfor %}
+{% include "catalog/_pagination.html" %}
+{% endblock %}

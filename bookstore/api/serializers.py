@@ -9,7 +9,8 @@ from catalog.ebooks import PAID, check_ebook
 from catalog.fields import normalize_isbn
 from catalog.models import (
     EBOOK_INCOMPLETE, Author, Book, Cart, CartItem, Category, DeliveryMethod, LoyaltyTier, Order, OrderItem,
-    OrderStatusHistory, PromoCode, Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockAlert, WishlistItem,
+    News, OrderStatusHistory, PromoCode, Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockAlert,
+    WishlistItem,
 )
 
 from catalog.stock_alerts import AlertError, subscribe
@@ -350,6 +351,19 @@ class PromotionSerializer(DefaultsSerializer):
     class Meta:
         model = Promotion
         fields = ("id", "name", "name_en", "percent", "books", "categories", "starts_at", "ends_at", "is_active")
+
+    def validate(self, data):
+        return _check_period(self, data)
+
+
+class NewsSerializer(DefaultsSerializer):
+    closed = serializers.BooleanField(
+        read_only=True, default=False, help_text="Whether the current user has closed it; false for guests.",
+    )
+
+    class Meta:
+        model = News
+        fields = ("id", "title", "title_en", "text", "text_en", "starts_at", "ends_at", "is_active", "closed")
 
     def validate(self, data):
         return _check_period(self, data)

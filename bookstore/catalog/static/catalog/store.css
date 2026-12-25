@@ -439,6 +439,24 @@ form[aria-busy="true"] button {
   font-weight: 600;
 }
 
+/* News under the header. */
+.site-news {
+  align-items: flex-start;
+  background: var(--bs-primary-bg-subtle);
+  border-radius: 0.9rem;
+  color: var(--bs-primary-text-emphasis);
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+  padding: 0.75rem 1rem;
+}
+
+.site-news a {
+  color: inherit;
+}
+
 /* Drop-down menus: under their button where the browser can do it, otherwise in the corner of the header. */
 .site-menu {
   background: var(--site-surface);

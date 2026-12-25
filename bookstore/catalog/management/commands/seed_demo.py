@@ -20,7 +20,9 @@ from PIL import Image, ImageDraw
 from accounts.models import Address, User
 from catalog import demo_english as english
 from catalog.fields import isbn13_check_digit
-from catalog.models import Author, Book, Category, DeliveryMethod, LoyaltyTier, PromoCode, Promotion, Publisher, reduced
+from catalog.models import (
+    Author, Book, Category, DeliveryMethod, LoyaltyTier, News, PromoCode, Promotion, Publisher, reduced,
+)
 
 CATEGORIES = {
     "ukrainian-classics": "Українська класика",
@@ -180,6 +182,13 @@ PROMOTIONS = [
     ("Книга тижня", "Book of the week", 30, 7, None, 1),
 ]
 
+NEWS = {
+    "title": "У магазині з'явилися електронні книги",
+    "title_en": "The shop now has e-books",
+    "text": "Файл можна завантажити одразу після оплати. Шукайте їх за фільтром «Є електронна версія».",
+    "text_en": "You can download the file right after the payment. Use the filter “Available as an e-book”.",
+}
+
 # username: group; the customer also gets an address
 DEMO_USERS = {
     "demo_customer": None, "demo_editor": "Catalog editors", "demo_manager": "Order managers",
@@ -331,6 +340,8 @@ class Command(BaseCommand):
                 promotion.categories.add(categories[category])
             if created and number:
                 promotion.books.add(Book.objects.get(isbn=demo_isbn(number)))
+        if not News.objects.exists():
+            News.objects.create(**NEWS)
         self.fill_english()
         self.add_ebooks()
         self.stdout.write(self.style.SUCCESS(f"Demo books added: {created_count} of {len(BOOKS)}."))

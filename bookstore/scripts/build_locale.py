@@ -291,6 +291,17 @@ SINGULAR = {
     "Find": "Знайти",
     "Catalog": "Каталог",
     "Dark theme": "Темна тема",
+    "News": "Новини",
+    "News item": "Новина",
+    "Text": "Текст",
+    "Text in English": "Текст англійською",
+    "Show from": "Показувати з",
+    "Show until": "Показувати до",
+    "After that the news stays only on the page of news. Empty: until it is closed.":
+        "Після цього новина лишається тільки на сторінці новин. Порожньо: доки її не закриють.",
+    "Closed by customers": "Закрили покупці",
+    "Close the news": "Закрити новину",
+    "There is no news yet.": "Новин поки немає.",
     "Only a damaged or a wrong book can be returned.": "Повернути можна лише пошкоджену або не ту книгу.",
     "Books of good quality cannot be returned or exchanged. You can return a damaged or misprinted book and a book "
         "you did not order.":

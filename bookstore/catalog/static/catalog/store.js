@@ -109,6 +109,27 @@
     enqueue(form.action, { method: "POST", body }, form.dataset.live).then(() => { form.ariaBusy = null; });
   });
 
+  // Closed news disappear at once; the server only has to remember it.
+  document.addEventListener("submit", async (event) => {
+    const form = event.target;
+    if (!form.classList.contains("news-close")) return;
+    event.preventDefault();
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      const response = await fetch(form.action, { method: "POST", body: new FormData(form), redirect: "manual" });
+      if (response.type !== "opaqueredirect") throw new Error(`HTTP ${response.status}`);
+      const section = form.closest("#news");
+      form.closest("[data-news]").remove();
+      const next = section.querySelector(".news-close button");
+      if (next) next.focus();
+      else section.remove();
+    } catch {
+      button.disabled = false;
+      showMessage(toasts.dataset.error, true);
+    }
+  });
+
   document.addEventListener("change", (event) => {
     const form = event.target.form;
     if (form && ("autosubmit" in form.dataset || form.id === "filter-form")) form.requestSubmit();

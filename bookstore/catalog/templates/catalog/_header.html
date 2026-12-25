@@ -76,17 +76,17 @@
       {% for category in categories|slice:":8" %}
         <a href="{% url 'catalog:book_list' %}?category={{ category.slug|urlencode }}" {% if page == "catalog:book_list" and current == category.slug %}aria-current="page"{% endif %}>{{ category }}</a>
       {% endfor %}
-      {% if categories|length > 8 %}
-        <button type="button" id="categories-open" popovertarget="categories-menu">{% translate "More" %}{% include "catalog/_icon.html" with name="down" %}</button>
-        <div class="site-menu" id="categories-menu" popover>
+      <button type="button" id="categories-open" popovertarget="categories-menu">{% translate "More" %}{% include "catalog/_icon.html" with name="down" %}</button>
+      <div class="site-menu" id="categories-menu" popover>
           {% for category in categories|slice:"8:" %}
             <a href="{% url 'catalog:book_list' %}?category={{ category.slug|urlencode }}" {% if current == category.slug %}aria-current="page"{% endif %}>{{ category }}</a>
+            {% if forloop.last %}<hr>{% endif %}
           {% endfor %}
-        </div>
-      {% endif %}
+          <a href="{% url 'catalog:author_list' %}" {% if page == "catalog:author_list" %}aria-current="page"{% endif %}>{% translate "Authors" %}</a>
+          <a href="{% url 'catalog:publisher_list' %}" {% if page == "catalog:publisher_list" %}aria-current="page"{% endif %}>{% translate "Publishers" %}</a>
+          <a href="{% url 'catalog:news_list' %}" {% if page == "catalog:news_list" %}aria-current="page"{% endif %}>{% translate "News" %}</a>
+      </div>
       {% endwith %}
-      <a class="ms-lg-auto" href="{% url 'catalog:author_list' %}" {% if page == "catalog:author_list" %}aria-current="page"{% endif %}>{% translate "Authors" %}</a>
-      <a href="{% url 'catalog:publisher_list' %}" {% if page == "catalog:publisher_list" %}aria-current="page"{% endif %}>{% translate "Publishers" %}</a>
     </div>
   </nav>
 </header>
