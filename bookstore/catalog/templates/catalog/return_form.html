@@ -1,0 +1,14 @@
+{% extends "catalog/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Return books" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Return books" %}</h1>
+<p>{% blocktranslate with number=order.pk %}No. {{ number }}{% endblocktranslate %}</p>
+<p>{% blocktranslate with date=deadline|date:"d.m.Y" %}You can request a return until {{ date }}. The price of the books is refunded with your discount; the delivery is not refunded.{% endblocktranslate %}</p>
+<form method="post" class="card card-body d-block book-form mb-3">
+  {% csrf_token %}
+  {% include "catalog/_form_fields.html" %}
+  <button type="submit" class="btn btn-primary">{% translate "Send the request" %}</button>
+  <a class="btn btn-outline-secondary" href="{% url 'catalog:order_detail' order.pk %}">{% translate "Back to the order" %}</a>
+</form>
+{% endblock %}

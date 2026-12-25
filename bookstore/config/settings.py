@@ -210,6 +210,9 @@ if os.environ.get("SMTP_HOST"):
 # Unpaid orders hold their books this long; see the cancel_expired_orders command.
 ORDER_RESERVATION_HOURS = int(os.environ.get("ORDER_RESERVATION_HOURS", "24"))
 
+# Delivered orders can be returned this many days, the last one included.
+RETURN_DAYS = int(os.environ.get("RETURN_DAYS", "14"))
+
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
 # Lets buyers "pay" with demo cards while there are no Stripe keys. Never enable it in a real shop.
@@ -249,6 +252,10 @@ SIMPLE_JWT = {
 }
 
 SPECTACULAR_SETTINGS = {
+    "ENUM_NAME_OVERRIDES": {
+        "OrderStatusEnum": "catalog.models.Order.Status",
+        "ReturnStatusEnum": "catalog.models.ReturnRequest.Status",
+    },
     "TITLE": "Bookstore API",
     "DESCRIPTION": "REST API for books, categories, the cart and orders.",
     "VERSION": "1.0.0",

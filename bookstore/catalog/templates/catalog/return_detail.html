@@ -1,0 +1,28 @@
+{% extends "catalog/base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate with number=return.pk %}Return No. {{ number }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<h1>{% blocktranslate with number=return.pk %}Return No. {{ number }}{% endblocktranslate %}</h1>
+<p>{% translate "Order" %} {{ return.order_id }} · {{ return.order.user }} · {{ return.created_at|date:"d.m.Y H:i" }}</p>
+{% include "catalog/_return.html" %}
+{% if return.decided_at %}<p>{% translate "Decision" %}: {{ return.decided_at|date:"d.m.Y H:i" }}{% if return.decided_by %}, {{ return.decided_by }}{% endif %}</p>{% endif %}
+{% if return.received_at %}<p>{% translate "Books received" %}: {{ return.received_at|date:"d.m.Y H:i" }}{% if return.received_by %}, {{ return.received_by }}{% endif %}</p>{% endif %}
+{% if "approve" in actions %}
+  <form method="post" action="{% url 'catalog:return_approve' return.pk %}" class="card card-body d-block book-form mb-3">
+    {% csrf_token %}
+    <label class="mb-1" for="answer">{% translate "Answer to the buyer" %}</label>
+    <textarea id="answer" name="answer" rows="3" maxlength="1000" class="form-control"></textarea>
+    <div class="form-text mb-3">{% translate "Required if you reject the return." %}</div>
+    <button type="submit" class="btn btn-success">{% translate "Approve" %}</button>
+    <button type="submit" class="btn btn-outline-danger" formaction="{% url 'catalog:return_reject' return.pk %}">{% translate "Reject" %}</button>
+  </form>
+{% endif %}
+{% if "receive" in actions %}
+  <form method="post" action="{% url 'catalog:return_receive' return.pk %}" class="mb-3">
+    {% csrf_token %}
+    <p>{% if return.reason == "damaged" %}{% translate "Damaged books will not go back on sale." %}{% else %}{% translate "The books will go back on sale." %}{% endif %}</p>
+    <button type="submit" class="btn btn-success">{% translate "Books received" %}</button>
+  </form>
+{% endif %}
+<a href="{% url 'catalog:return_list' %}">{% translate "Returns" %}</a>
+{% endblock %}

@@ -402,13 +402,87 @@ class OrderStatusHistory(models.Model):
         return self.get_status_display()
 
 
+class ReturnRequest(models.Model):
+    """A buyer returns books of a delivered order. Change ``status`` only through ``catalog.returns``."""
+
+    class Status(models.TextChoices):
+        REQUESTED = "requested", _("Under consideration")
+        APPROVED = "approved", _("Approved, waiting for the books")
+        REJECTED = "rejected", _("Rejected")
+        CANCELLED = "cancelled", _("Cancelled by the buyer")
+        RECEIVED = "received", _("Books received")
+
+    class Reason(models.TextChoices):
+        DAMAGED = "damaged", _("Damaged or misprinted book")
+        WRONG = "wrong", _("Not the book I ordered")
+        CHANGED_MIND = "changed_mind", _("I changed my mind")
+        OTHER = "other", _("Other reason")
+
+    order = models.ForeignKey(Order, verbose_name=_("Order"), related_name="returns", on_delete=models.PROTECT)
+    status = models.CharField(
+        _("Status"), max_length=10, choices=Status, default=Status.REQUESTED, db_index=True, editable=False,
+    )
+    reason = models.CharField(_("Reason"), max_length=12, choices=Reason)
+    comment = models.TextField(_("Comment"), max_length=1000, blank=True)
+    # Counted once, when the request is created.
+    refund = models.DecimalField(_("To refund, UAH"), max_digits=10, decimal_places=2)
+    answer = models.TextField(_("Answer of the shop"), max_length=1000, blank=True)
+    created_at = models.DateTimeField(_("Created"), default=timezone.now)
+    decided_at = models.DateTimeField(_("Decision"), null=True, blank=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, related_name="+", on_delete=models.SET_NULL, null=True, blank=True,
+    )
+    received_at = models.DateTimeField(_("Books received"), null=True, blank=True)
+    received_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, related_name="+", on_delete=models.SET_NULL, null=True, blank=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = _("Return")
+        verbose_name_plural = _("Returns")
+        permissions = [
+            ("decide_returnrequest", "Can approve and reject returns"),
+            ("receive_returnrequest", "Can receive returned books"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["order"], condition=models.Q(status="requested"), name="one_open_return_per_order",
+            ),
+            models.CheckConstraint(condition=models.Q(refund__gte=0), name="return_refund_non_negative"),
+        ]
+
+    def __str__(self):
+        return str(self.pk)
+
+
+class ReturnItem(models.Model):
+    request = models.ForeignKey(ReturnRequest, related_name="items", on_delete=models.CASCADE)
+    order_item = models.ForeignKey(
+        OrderItem, verbose_name=_("Book"), related_name="returns", on_delete=models.PROTECT,
+    )
+    quantity = models.PositiveIntegerField(_("Quantity"))
+
+    class Meta:
+        verbose_name = _("Returned book")
+        verbose_name_plural = _("Returned books")
+        constraints = [
+            models.UniqueConstraint(fields=["request", "order_item"], name="return_item_once"),
+            models.CheckConstraint(condition=models.Q(quantity__gt=0), name="return_item_quantity_positive"),
+        ]
+
+    def __str__(self):
+        return f"{self.order_item.title} × {self.quantity}"
+
+
 class StockMovement(models.Model):
-    """Every change of the stock: by an order, by its cancellation or by an editor."""
+    """Every change of the stock: by an order, its cancellation or return, or by an editor."""
 
     class Reason(models.TextChoices):
         ORDER = "order", _("Order")
         CANCELLATION = "cancellation", _("Cancellation")
         MANUAL = "manual", _("Manual change")
+        RETURN = "return", _("Return")
 
     book = models.ForeignKey(
         Book, verbose_name=_("Book"), related_name="stock_movements", on_delete=models.CASCADE,

@@ -21,6 +21,10 @@
   <dt>{% translate "Discount" %}</dt><dd>−{{ report.discount }} {% translate "UAH" %}</dd>
   <dt>{% translate "Delivery" %}</dt><dd>{{ report.delivery }} {% translate "UAH" %}</dd>
   <dt>{% translate "Revenue, UAH" %}</dt><dd><strong>{{ report.revenue }}</strong></dd>
+  {% if report.refunds %}
+    <dt>{% translate "Refunds" %}</dt><dd>−{{ report.refunds }} {% translate "UAH" %}</dd>
+    <dt>{% translate "Revenue without refunds, UAH" %}</dt><dd><strong>{{ report.net_revenue }}</strong></dd>
+  {% endif %}
   <dt>{% translate "Average order, UAH" %}</dt><dd>{{ report.average_order }}</dd>
 </dl>
 {% if report.orders %}

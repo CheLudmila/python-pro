@@ -7,7 +7,7 @@ from accounts.models import EMAIL_TAKEN, Address, User
 from catalog.fields import normalize_isbn
 from catalog.models import (
     Author, Book, Cart, CartItem, Category, DeliveryMethod, Order, OrderItem, OrderStatusHistory, PromoCode,
-    Publisher, Review, WishlistItem,
+    Publisher, ReturnItem, ReturnRequest, Review, WishlistItem,
 )
 
 
@@ -349,6 +349,53 @@ class OrderSerializer(serializers.ModelSerializer):
         read_only_fields = [name for name in fields if name != "email"]
 
 
+class ReturnItemSerializer(serializers.ModelSerializer):
+    title = serializers.CharField(source="order_item.title", read_only=True)
+
+    class Meta:
+        model = ReturnItem
+        fields = ("order_item", "title", "quantity")
+
+
+class ReturnSerializer(serializers.ModelSerializer):
+    user = serializers.CharField(source="order.user.username", read_only=True)
+    items = ReturnItemSerializer(many=True)
+
+    class Meta:
+        model = ReturnRequest
+        fields = (
+            "id", "order", "user", "status", "reason", "comment", "items", "refund", "answer", "created_at",
+            "decided_at", "received_at",
+        )
+        read_only_fields = fields
+
+
+class ReturnItemCreateSerializer(serializers.Serializer):
+    order_item = serializers.IntegerField(help_text="``id`` from the ``items`` of the order")
+    quantity = serializers.IntegerField(min_value=1)
+
+
+class OwnOrderField(serializers.PrimaryKeyRelatedField):
+    def get_queryset(self):
+        return Order.objects.filter(user_id=self.context["request"].user.pk)
+
+
+class ReturnCreateSerializer(serializers.Serializer):
+    order = OwnOrderField(queryset=Order.objects.none(), pk_field=serializers.UUIDField())
+    items = ReturnItemCreateSerializer(many=True, allow_empty=False)
+    reason = serializers.ChoiceField(choices=ReturnRequest.Reason.choices)
+    comment = serializers.CharField(max_length=1000, required=False, allow_blank=True)
+
+    def validate_items(self, items):
+        if len({row["order_item"] for row in items}) < len(items):
+            raise serializers.ValidationError(_("The same book is listed twice."))
+        return items
+
+
+class ReturnAnswerSerializer(serializers.Serializer):
+    answer = serializers.CharField(max_length=1000, required=False, allow_blank=True)
+
+
 class MoneyField(serializers.DecimalField):
     def __init__(self, **kwargs):
         super().__init__(max_digits=20, decimal_places=2, **kwargs)
@@ -374,6 +421,8 @@ class SalesReportSerializer(serializers.Serializer):
     discount = MoneyField()
     delivery = MoneyField()
     revenue = MoneyField()
+    refunds = MoneyField()
+    net_revenue = MoneyField()
     average_order = MoneyField()
     days = SalesDaySerializer(many=True)
     top_books = SoldBookSerializer(many=True)

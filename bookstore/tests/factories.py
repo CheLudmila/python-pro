@@ -7,7 +7,7 @@ from factory.django import DjangoModelFactory
 
 from accounts.models import Address
 from catalog.models import (
-    Author, Book, Category, DeliveryMethod, Order, OrderItem, PromoCode, Publisher,
+    Author, Book, Category, DeliveryMethod, Order, OrderItem, OrderStatusHistory, PromoCode, Publisher,
 )
 
 TEST_PASSWORD = "S3cure-pass-for-tests"
@@ -126,3 +126,15 @@ class OrderItemFactory(DjangoModelFactory):
 class PaidOrderFactory(OrderFactory):
     status = Order.Status.PAID
     paid_at = factory.LazyFunction(timezone.now)
+
+
+class DeliveredOrderFactory(PaidOrderFactory):
+    """Pass ``delivered=<datetime>`` for an earlier delivery; add the books with ``OrderItemFactory``."""
+
+    status = Order.Status.DELIVERED
+
+    @factory.post_generation
+    def delivered(self, create, extracted, **kwargs):
+        OrderStatusHistory.objects.create(
+            order=self, status=Order.Status.DELIVERED, created_at=extracted or timezone.now(),
+        )

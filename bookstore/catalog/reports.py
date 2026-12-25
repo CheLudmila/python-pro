@@ -15,7 +15,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_GET
 
-from .models import Order, OrderItem
+from .models import Order, OrderItem, ReturnRequest
 
 MONEY = DecimalField(max_digits=20, decimal_places=2)
 ZERO = Decimal("0.00")
@@ -28,7 +28,8 @@ def _money(value):
 def sales_report(date_from, date_to):
     """Orders paid within the period, both days included.
 
-    Cancelled orders are left out: their money goes back to the customer.
+    Cancelled orders are left out: their money goes back to the customer. Refunds for returned books
+    belong to the day the books were received, even if the order was paid in another period.
     """
     orders = Order.objects.filter(
         paid_at__date__gte=date_from, paid_at__date__lte=date_to,
@@ -45,6 +46,9 @@ def sales_report(date_from, date_to):
         delivery_sum=Sum("delivery_price"), revenue_sum=Sum("revenue"),
     )
     revenue = _money(totals["revenue_sum"])
+    refunds = _money(ReturnRequest.objects.filter(
+        status=ReturnRequest.Status.RECEIVED, received_at__date__gte=date_from, received_at__date__lte=date_to,
+    ).aggregate(sum=Sum("refund"))["sum"])
     days = (
         priced.annotate(day=TruncDate("paid_at")).values("day")
         .annotate(orders=Count("pk"), day_revenue=Sum("revenue")).order_by("day")
@@ -62,6 +66,8 @@ def sales_report(date_from, date_to):
         "discount": _money(totals["discount_sum"]),
         "delivery": _money(totals["delivery_sum"]),
         "revenue": revenue,
+        "refunds": refunds,
+        "net_revenue": revenue - refunds,
         "average_order": _money(revenue / totals["count"]) if totals["count"] else ZERO,
         "days": [
             {"date": row["day"], "orders": row["orders"], "revenue": _money(row["day_revenue"])} for row in days
@@ -108,6 +114,8 @@ def _csv_response(report):
     writer.writerow([_("Date"), _("Orders"), _("Revenue, UAH")])
     writer.writerows([row["date"], row["orders"], row["revenue"]] for row in report["days"])
     writer.writerow([_("Total"), report["orders"], report["revenue"]])
+    writer.writerow([_("Refunds"), "", report["refunds"]])
+    writer.writerow([_("Revenue without refunds, UAH"), "", report["net_revenue"]])
     writer.writerow([])
     writer.writerow([_("Book"), _("Quantity"), _("Amount, UAH")])
     writer.writerows([_csv_text(row["title"]), row["quantity"], row["amount"]] for row in report["top_books"])

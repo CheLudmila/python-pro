@@ -29,6 +29,19 @@
     </form>
   </div>
 {% endif %}
+{% if can_return %}<p><a class="btn btn-outline-primary" href="{% url 'catalog:return_create' order.pk %}">{% translate "Return books" %}</a></p>{% endif %}
+{% for return in order.returns.all %}
+  <section class="card card-body book-form mb-3">
+    <h2 class="h5">{% blocktranslate with number=return.pk %}Return No. {{ number }}{% endblocktranslate %}</h2>
+    {% include "catalog/_return.html" %}
+    {% if return.status == "requested" %}
+      <form method="post" action="{% url 'catalog:return_cancel' return.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger btn-sm">{% translate "Cancel the return" %}</button>
+      </form>
+    {% endif %}
+  </section>
+{% endfor %}
 <h2 class="h5">{% translate "Status history" %}</h2>
 <ul>
   {% for entry in order.history.all %}

@@ -757,6 +757,154 @@ msgstr "№ %(number)s"
 msgid "Awaiting payment"
 msgstr "Очікує оплати"
 
+msgid "Under consideration"
+msgstr "Розглядається"
+
+msgid "Approved, waiting for the books"
+msgstr "Схвалено, чекаємо на книги"
+
+msgid "Rejected"
+msgstr "Відхилено"
+
+msgid "Cancelled by the buyer"
+msgstr "Скасовано покупцем"
+
+msgid "Books received"
+msgstr "Книги отримано"
+
+msgid "Damaged or misprinted book"
+msgstr "Книга пошкоджена або з браком"
+
+msgid "Not the book I ordered"
+msgstr "Не та книга, яку я замовляв(-ла)"
+
+msgid "I changed my mind"
+msgstr "Книга мені не підходить"
+
+msgid "Other reason"
+msgstr "Інша причина"
+
+msgid "Comment"
+msgstr "Коментар"
+
+msgid "To refund, UAH"
+msgstr "До повернення, грн"
+
+msgid "Answer of the shop"
+msgstr "Відповідь магазину"
+
+msgid "Decision"
+msgstr "Рішення"
+
+msgid "Return"
+msgstr "Повернення"
+
+msgid "Returns"
+msgstr "Повернення"
+
+msgid "Returned book"
+msgstr "Повернена книга"
+
+msgid "Returned books"
+msgstr "Повернені книги"
+
+msgid "Only a delivered order can be returned."
+msgstr "Повернути можна лише доставлене замовлення."
+
+msgid "The return period of %(days)s days is over."
+msgstr "Строк повернення (%(days)s днів) минув."
+
+msgid "The shop is already considering a return request for this order."
+msgstr "Магазин уже розглядає заявку на повернення за цим замовленням."
+
+msgid "All books of this order have already been returned."
+msgstr "Усі книги цього замовлення вже повернено."
+
+msgid "You cannot return more copies than you have."
+msgstr "Не можна повернути більше примірників, ніж у вас є."
+
+msgid "Choose at least one book to return."
+msgstr "Виберіть щонайменше одну книгу для повернення."
+
+msgid "Describe the reason in the comment."
+msgstr "Опишіть причину в коментарі."
+
+msgid "Explain to the buyer why the return is rejected."
+msgstr "Поясніть покупцеві, чому повернення відхилено."
+
+msgid "A return with the status “%(current)s” cannot become “%(new)s”."
+msgstr "Повернення зі статусом «%(current)s» не може стати «%(new)s»."
+
+msgid "You can return up to %(count)s."
+msgstr "Можна повернути до %(count)s."
+
+msgid "The return request has been sent."
+msgstr "Заявку на повернення надіслано."
+
+msgid "The return request has been cancelled."
+msgstr "Заявку на повернення скасовано."
+
+msgid "The return is now: %(status)s."
+msgstr "Статус повернення: %(status)s."
+
+msgid "Refund %(sum)s UAH in Stripe."
+msgstr "Поверніть %(sum)s грн у Stripe."
+
+msgid "Return books"
+msgstr "Повернути книги"
+
+msgid ""
+"You can request a return until %(date)s. The price of the books is refunded "
+"with your discount; the delivery is not refunded."
+msgstr ""
+"Подати заявку можна до %(date)s. Вартість книг повертається з урахуванням "
+"вашої знижки, вартість доставки не повертається."
+
+msgid "Send the request"
+msgstr "Надіслати заявку"
+
+msgid "There are no returns here yet."
+msgstr "Тут ще немає повернень."
+
+msgid "Number"
+msgstr "Номер"
+
+msgid "Buyer"
+msgstr "Покупець"
+
+msgid "Return No. %(number)s"
+msgstr "Повернення № %(number)s"
+
+msgid "Answer to the buyer"
+msgstr "Відповідь покупцеві"
+
+msgid "Required if you reject the return."
+msgstr "Обов'язкова, якщо ви відхиляєте повернення."
+
+msgid "Approve"
+msgstr "Схвалити"
+
+msgid "Reject"
+msgstr "Відхилити"
+
+msgid "Damaged books will not go back on sale."
+msgstr "Пошкоджені книги не повернуться в продаж."
+
+msgid "The books will go back on sale."
+msgstr "Книги повернуться в продаж."
+
+msgid "Cancel the return"
+msgstr "Скасувати повернення"
+
+msgid "Refunds"
+msgstr "Повернення коштів"
+
+msgid "Revenue without refunds, UAH"
+msgstr "Виторг без повернень, грн"
+
+msgid "The same book is listed twice."
+msgstr "Ту саму книгу вказано двічі."
+
 msgid "Pay with Stripe"
 msgstr "Оплатити через Stripe"
 
