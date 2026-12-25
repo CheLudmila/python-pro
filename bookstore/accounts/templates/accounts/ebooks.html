@@ -1,0 +1,25 @@
+{% extends "catalog/base.html" %}
+{% load i18n localized %}
+
+{% block title %}{% translate "My e-books" %} · {% translate "Bookstore" %}{% endblock %}
+{% block content %}
+  <h1>{% translate "My e-books" %}</h1>
+  {% include "accounts/_nav.html" %}
+  {% if items %}
+    <ul class="list-group mb-3" id="ebooks">
+      {% for item in items %}
+        <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            {% if item.book %}<a href="{% url 'catalog:book_detail' item.book.pk %}">{{ item|local:"title" }}</a>{% else %}{{ item|local:"title" }}{% endif %}
+            <div class="small text-body-secondary">{% translate "Bought" %} {{ item.order.paid_at|date:"d.m.Y" }} · <a href="{% url 'catalog:order_detail' item.order_id %}">{% translate "Order" %}</a></div>
+          </div>
+          <a class="btn btn-primary btn-sm" href="{% url 'catalog:ebook_download' item.order_id item.pk %}">{% translate "Download" %}</a>
+        </li>
+      {% endfor %}
+    </ul>
+    {% include "catalog/_pagination.html" %}
+  {% else %}
+    <p>{% translate "You have not bought any e-books yet." %}</p>
+    <p><a href="{% url 'catalog:book_list' %}?ebook=on">{% translate "Choose an e-book" %}</a></p>
+  {% endif %}
+{% endblock %}

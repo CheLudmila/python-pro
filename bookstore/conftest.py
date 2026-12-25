@@ -16,6 +16,7 @@ def _use_locmem_email(settings):
 @pytest.fixture(autouse=True)
 def _temporary_media(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path / "media"
+    settings.PRIVATE_ROOT = tmp_path / "private"
 
 
 @pytest.fixture(autouse=True)

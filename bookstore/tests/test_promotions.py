@@ -169,7 +169,7 @@ def test_only_paid_and_kept_books_count_and_old_orders_do_not_expire(user):
 def test_returned_books_stop_counting_when_the_shop_receives_them(user):
     order = DeliveredOrderFactory(user=user)
     item = OrderItemFactory(order=order, quantity=3, unit_price=D("100"))
-    request = create_return(order, ReturnRequest.Reason.CHANGED_MIND, {item.pk: 1})
+    request = create_return(order, ReturnRequest.Reason.WRONG, {item.pk: 1})
     assert spent_by(user) == D("300.00")
     for status in (ReturnRequest.Status.APPROVED, ReturnRequest.Status.RECEIVED):
         change_return(request, status)
@@ -281,10 +281,10 @@ def test_refund_returns_what_was_paid_for_this_very_book(user):
     sale = OrderItemFactory(order=order, unit_price=D("80"))
     regular = OrderItemFactory(order=order, unit_price=D("100"))
     OrderItem.objects.filter(pk=regular.pk).update(discount=D("10"))
-    first = create_return(order, ReturnRequest.Reason.CHANGED_MIND, {sale.pk: 1})
+    first = create_return(order, ReturnRequest.Reason.WRONG, {sale.pk: 1})
     assert first.refund == D("80.00")
     change_return(first, ReturnRequest.Status.APPROVED)
-    assert create_return(order, ReturnRequest.Reason.CHANGED_MIND, {regular.pk: 1}).refund == D("90.00")
+    assert create_return(order, ReturnRequest.Reason.WRONG, {regular.pk: 1}).refund == D("90.00")
 
 
 # API and staff

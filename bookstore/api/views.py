@@ -4,6 +4,7 @@ from django.db import transaction
 from django.db.models import Prefetch, ProtectedError, Q
 from django.utils.translation import gettext as _
 from drf_spectacular.helpers import forced_singular_serializer
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, mixins, status, views, viewsets
 from rest_framework.decorators import action
@@ -17,6 +18,7 @@ from accounts.models import Address, User
 from catalog.cart import UserCart
 from catalog.checkout import place_order, quote_cart
 from catalog.demo_payment import DemoCardForm, PaymentDeclined, pay_with_demo_card
+from catalog.ebooks import ebook_response
 from catalog.loyalty import loyalty_of
 from catalog.models import (
     Book, Cart, CartItem, DeliveryMethod, Order, PromoCode, Promotion, ReturnRequest, Review, StockAlert, WishlistItem,
@@ -131,7 +133,7 @@ class PublisherViewSet(viewsets.ModelViewSet):
 class BookViewSet(viewsets.ModelViewSet):
     """Book catalog with filters, search by title, author or ISBN, and ordering.
 
-    Send ``multipart/form-data`` to upload a cover.
+    Send ``multipart/form-data`` to upload a cover or an e-book. The file of an e-book is never returned here.
     """
 
     permission_classes = [PublicReadModelWrite]
@@ -436,6 +438,14 @@ class OrderViewSet(viewsets.ModelViewSet):
                 raise PaymentRequired(str(error)) from error
 
         return self._change(pay)
+
+    @extend_schema(responses={(200, "application/octet-stream"): OpenApiTypes.BINARY})
+    @action(
+        detail=True, url_path="ebooks/(?P<item_id>[0-9]+)", url_name="ebook", permission_classes=[IsAuthenticated],
+    )
+    def ebook(self, request, pk=None, item_id=None):
+        """Download an e-book of your own paid order; the address is in ``items.download``."""
+        return ebook_response(request.user, self.get_object().pk, item_id)
 
     @extend_schema(request=ShipSerializer, responses=OrderSerializer)
     @action(detail=True, methods=["post"], permission_classes=[needs("catalog.ship_order")])

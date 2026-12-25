@@ -6,7 +6,8 @@
 <p>{% blocktranslate with number=order.pk %}No. {{ number }}{% endblocktranslate %}</p>
 <ul>
   {% for item in order.items.all %}
-    <li>{{ item|local:"title" }} × {{ item.quantity }} · {{ item.total }} {% translate "UAH" %}</li>
+    <li>{{ item.full_title }} × {{ item.quantity }} · {{ item.total }} {% translate "UAH" %}
+      {% if item.electronic and can_download %}· <a href="{% url 'catalog:ebook_download' order.pk item.pk %}">{% translate "Download" %}</a>{% endif %}</li>
   {% endfor %}
 </ul>
 {% if order.discount %}<p>{% include "catalog/_discount.html" with promo=order.promo_code percent=order.loyalty_percent %}: −{{ order.discount }} {% translate "UAH" %}</p>{% endif %}
@@ -18,6 +19,7 @@
 <p><strong>{% blocktranslate with total=order.total %}Total {{ total }} UAH{% endblocktranslate %}</strong></p>
 <p>{% translate "Status" %}: <strong>{{ order.get_status_display }}</strong></p>
 {% if awaits_payment %}
+  {% if order.has_ebooks %}<p>{% translate "You can download the e-books after the payment. They cannot be returned." %}</p>{% endif %}
   <div class="d-flex flex-wrap gap-2 mb-3">
     <form method="post" action="{% url 'catalog:order_pay' order.pk %}">
       {% csrf_token %}

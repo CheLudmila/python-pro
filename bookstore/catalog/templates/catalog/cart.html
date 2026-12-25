@@ -14,15 +14,15 @@
         <div>
           {% if item.book %}
             <a href="{% url 'catalog:book_detail' item.book.pk %}">{{ item.book|local:"title" }}</a>
-            × {{ item.quantity }} · {{ item.total }} {% translate "UAH" %}
+            {% if item.electronic %}<span class="badge text-bg-info">{% translate "E-book" %}</span>{% else %}× {{ item.quantity }}{% endif %} · {{ item.total }} {% translate "UAH" %}
             {% if item.book.sale_percent %}<span class="badge text-bg-danger">−{{ item.book.sale_percent }}%</span>{% endif %}
           {% else %}
             {% translate "The book was removed from the catalog" %}
           {% endif %}
-          {% if not item.available %}<p class="text-danger mb-0">{% translate "Not available in this quantity" %}</p>{% endif %}
+          {% if not item.available %}<p class="text-danger mb-0">{% if item.electronic %}{% translate "This e-book is not for sale or you already have it" %}{% else %}{% translate "Not available in this quantity" %}{% endif %}</p>{% endif %}
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
-          {% if item.book.stock %}
+          {% if item.book.stock and not item.electronic %}
             <form method="post" action="{% url 'catalog:cart_update' item.book_id %}" data-live="cart" data-autosubmit class="d-flex align-items-center gap-2">
               {% csrf_token %}
               <label for="quantity-{{ item.book_id }}">{% translate "Quantity" %}</label>
@@ -32,6 +32,7 @@
           {% endif %}
           <form method="post" action="{% url 'catalog:cart_remove' item.book_id %}" data-live="cart">
             {% csrf_token %}
+            {% if item.electronic %}<input type="hidden" name="format" value="ebook">{% endif %}
             <button type="submit" class="btn btn-outline-danger btn-sm">{% translate "Remove" %}</button>
           </form>
         </div>

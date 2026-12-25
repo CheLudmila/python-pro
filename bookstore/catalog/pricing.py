@@ -62,7 +62,7 @@ def find_promo(code, user, goods, lock=False):
 
 
 def check_delivery(method, address):
-    """A shop without active delivery methods sells without choosing one."""
+    """A shop without active delivery methods sells without choosing one. Not called for e-books alone."""
     if method is None:
         if DeliveryMethod.objects.filter(is_active=True).exists():
             raise CheckoutError("delivery_method", _("Choose a delivery method."))
@@ -97,9 +97,11 @@ def _fixed_parts(rows, amount):
 
 
 def make_quote(rows, method=None, promo=None, loyalty_percent=0):
-    """Price ``(book, quantity)`` rows. A promo code that is not better than the loyalty discount is not used up.
+    """Price ``(book, quantity)`` rows; an ``Ebook`` stands for the electronic edition.
 
-    Free delivery depends on what the buyer really pays for the books, i.e. after the discount.
+    A promo code that is not better than the loyalty discount is not used up.
+
+    Free delivery depends on what the buyer really pays for the paper books, i.e. after the discount.
     """
     goods = sum((book.sale_price * quantity for book, quantity in rows), Decimal("0.00"))
     parts = _percent_parts(rows, loyalty_percent)
@@ -111,5 +113,9 @@ def make_quote(rows, method=None, promo=None, loyalty_percent=0):
         else:
             promo = None
     discount = sum(parts, Decimal("0.00"))
-    delivery = method.price_for(goods - discount) if method else Decimal("0.00")
+    paper = sum(
+        (book.sale_price * quantity - part for (book, quantity), part in zip(rows, parts, strict=True)
+         if not book.electronic), Decimal("0.00"),
+    )
+    delivery = method.price_for(paper) if method else Decimal("0.00")
     return Quote(goods, discount, delivery, promo, loyalty_percent if discount else 0, tuple(parts))

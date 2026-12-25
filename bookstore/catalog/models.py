@@ -1,11 +1,15 @@
+import os
 import uuid
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.files.storage import FileSystemStorage
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models, transaction
+from django.db.models.fields.files import FieldFile
 from django.db.models.functions import Coalesce, Round
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import number_format
 from django.utils.translation import gettext_lazy as _
@@ -14,6 +18,9 @@ from .fields import ISBNField
 from .localized import local
 
 MAX_COVER_SIZE = 2 * 1024 * 1024
+MAX_EBOOK_SIZE = 20 * 1024 * 1024
+EBOOK_FORMATS = ["epub", "fb2", "mobi", "pdf", "txt"]
+EBOOK_INCOMPLETE = _("Enter both the price and the file of the e-book or neither of them.")
 
 
 def reduced(amount, percent):
@@ -30,6 +37,30 @@ def validate_publication_year(year):
 def validate_cover_size(file):
     if file.size > MAX_COVER_SIZE:
         raise ValidationError(_("The cover must not be larger than 2 MB."), code="cover_too_large")
+
+
+def validate_ebook_size(file):
+    if file.size > MAX_EBOOK_SIZE:
+        raise ValidationError(_("The e-book must not be larger than 20 MB."), code="ebook_too_large")
+
+
+class PrivateStorage(FileSystemStorage):
+    """Files that are sold: nothing serves this folder, ``url()`` leads to a view for the staff."""
+
+    @property
+    def base_location(self):
+        return settings.PRIVATE_ROOT
+
+    @property
+    def location(self):
+        return os.path.abspath(self.base_location)
+
+    def url(self, name):
+        return reverse("catalog:ebook_file", args=[name])
+
+
+def private_storage():
+    return PrivateStorage()
 
 
 class Category(models.Model):
@@ -78,6 +109,9 @@ class Publisher(models.Model):
 
 
 class BookQuerySet(models.QuerySet):
+    def with_ebook(self):
+        return self.filter(ebook_price__isnull=False).exclude(ebook_file="")
+
     def with_related(self):
         """Load everything a book card or an API payload shows."""
         return self.select_related("category", "publisher").prefetch_related("authors").with_rating().with_sale()
@@ -107,7 +141,30 @@ class BookQuerySet(models.QuerySet):
         )
 
 
+class Ebook:
+    """The electronic edition of a book. A cart sells it like a ``Book``: with the same price attributes."""
+
+    electronic = True
+
+    def __init__(self, book):
+        self.book = book
+
+    @property
+    def price(self):
+        return self.book.ebook_price if self.book.has_ebook else Decimal("0.00")
+
+    @property
+    def sale_percent(self):
+        return self.book.sale_percent
+
+    @property
+    def sale_price(self):
+        return reduced(self.price, self.sale_percent) if self.sale_percent else self.price
+
+
 class Book(models.Model):
+    electronic = False  # see ``Ebook``
+
     class Language(models.TextChoices):
         UKRAINIAN = "uk", _("Ukrainian")
         ENGLISH = "en", _("English")
@@ -141,6 +198,15 @@ class Book(models.Model):
     description = models.TextField(_("Description"), blank=True)
     description_en = models.TextField(_("Description in English"), blank=True)
     stock = models.PositiveIntegerField(_("Stock"), default=0)
+    ebook_price = models.DecimalField(
+        _("E-book price, UAH"), max_digits=10, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0.00"))],
+        help_text=_("The e-book is sold when it has both a price and a file."),
+    )
+    ebook_file = models.FileField(
+        _("E-book file"), upload_to="ebooks/", storage=private_storage, blank=True,
+        validators=[FileExtensionValidator(EBOOK_FORMATS), validate_ebook_size],
+    )
     category = models.ForeignKey(
         Category, verbose_name=_("Category"), on_delete=models.PROTECT,
         related_name="books",
@@ -155,11 +221,20 @@ class Book(models.Model):
         constraints = [
             models.CheckConstraint(condition=models.Q(price__gte=0), name="book_price_nonnegative"),
             models.CheckConstraint(condition=models.Q(stock__gte=0), name="book_stock_nonnegative"),
+            models.CheckConstraint(
+                condition=models.Q(ebook_price=None) | models.Q(ebook_price__gte=0),
+                name="book_ebook_price_nonnegative",
+            ),
         ]
 
     def __str__(self):
         title, authors = local(self, "title"), self.local_author_names
         return f"{title} — {authors}" if authors else title
+
+    def clean(self):
+        super().clean()
+        if (self.ebook_price is None) != (not self.ebook_file):
+            raise ValidationError(EBOOK_INCOMPLETE, code="ebook_incomplete")
 
     # Set to ``True`` when an editor did not touch the stock: the value in the database is kept,
     # because orders may have changed it since the book was loaded.
@@ -198,6 +273,18 @@ class Book(models.Model):
     def sale_price(self):
         """What the book costs now; the same as ``price`` when it is not on sale."""
         return reduced(self.price, self.sale_percent) if self.sale_percent else self.price
+
+    @property
+    def has_ebook(self):
+        return self.ebook_price is not None and bool(self.ebook_file)
+
+    @property
+    def ebook_sale_price(self):
+        """What the e-book costs now or ``None`` without one."""
+        return Ebook(self).sale_price if self.has_ebook else None
+
+    def edition(self, electronic):
+        return Ebook(self) if electronic else self
 
     @property
     def author_names(self):
@@ -516,12 +603,25 @@ class Order(models.Model):
     def total(self):
         return self.goods_total - self.discount + self.delivery_price
 
+    @property
+    def has_ebooks(self):
+        return any(item.electronic for item in self.items.all())
+
+    @property
+    def only_ebooks(self):
+        """Nothing has to be delivered."""
+        items = self.items.all()
+        return bool(items) and all(item.electronic for item in items)
+
 
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, related_name="items", on_delete=models.CASCADE)
     book = models.ForeignKey(Book, on_delete=models.SET_NULL, null=True, blank=True)
     title = models.CharField(_("Book title"), max_length=255)
     title_en = models.CharField(_("Title in English"), max_length=255, blank=True)
+    electronic = models.BooleanField(_("E-book"), default=False)
+    # Copied from the book: the buyer keeps the file even if the book leaves the catalog.
+    file_name = models.CharField(max_length=255, blank=True, editable=False)
     quantity = models.PositiveIntegerField(_("Quantity"))
     # The price on the day of the order, already reduced if the book was on sale.
     unit_price = models.DecimalField(_("Unit price, UAH"), max_digits=10, decimal_places=2)
@@ -535,6 +635,19 @@ class OrderItem(models.Model):
             models.CheckConstraint(condition=models.Q(quantity__gt=0), name="order_item_quantity_positive"),
             models.CheckConstraint(condition=models.Q(unit_price__gte=0), name="order_item_price_nonnegative"),
         ]
+
+    @property
+    def full_title(self):
+        """The title in the visitor's language; e-books are marked."""
+        title = local(self, "title")
+        return f"{title} ({_('e-book')})" if self.electronic else title
+
+    @property
+    def ebook_file(self):
+        """The present file of the book, e.g. a corrected one, or the one that was sold."""
+        if self.book and self.book.ebook_file:
+            return self.book.ebook_file
+        return FieldFile(None, Book._meta.get_field("ebook_file"), self.file_name)
 
     @property
     def total(self):
@@ -573,8 +686,11 @@ class ReturnRequest(models.Model):
     class Reason(models.TextChoices):
         DAMAGED = "damaged", _("Damaged or misprinted book")
         WRONG = "wrong", _("Not the book I ordered")
+        # Books of good quality are not taken back in Ukraine; these two are only found in old requests.
         CHANGED_MIND = "changed_mind", _("I changed my mind")
         OTHER = "other", _("Other reason")
+
+    ACCEPTED_REASONS = [(reason.value, reason.label) for reason in (Reason.DAMAGED, Reason.WRONG)]
 
     order = models.ForeignKey(Order, verbose_name=_("Order"), related_name="returns", on_delete=models.PROTECT)
     status = models.CharField(
@@ -688,6 +804,7 @@ class Cart(models.Model):
 class CartItem(models.Model):
     cart = models.ForeignKey(Cart, related_name="items", on_delete=models.CASCADE)
     book = models.ForeignKey(Book, related_name="+", on_delete=models.CASCADE)
+    electronic = models.BooleanField(_("E-book"), default=False)
     quantity = models.PositiveIntegerField(_("Quantity"), default=1, validators=[MinValueValidator(1)])
 
     class Meta:
@@ -695,7 +812,10 @@ class CartItem(models.Model):
         verbose_name = _("Cart item")
         verbose_name_plural = _("Cart items")
         constraints = [
-            models.UniqueConstraint(fields=["cart", "book"], name="cart_item_unique_book"),
+            models.UniqueConstraint(fields=["cart", "book", "electronic"], name="cart_item_unique_edition"),
+            models.CheckConstraint(
+                condition=models.Q(electronic=False) | models.Q(quantity=1), name="cart_item_one_ebook",
+            ),
             models.CheckConstraint(condition=models.Q(quantity__gt=0), name="cart_item_quantity_positive"),
         ]
 
@@ -704,4 +824,4 @@ class CartItem(models.Model):
 
     @property
     def total(self):
-        return self.book.sale_price * self.quantity
+        return self.book.edition(self.electronic).sale_price * self.quantity

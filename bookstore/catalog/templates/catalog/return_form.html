@@ -5,6 +5,7 @@
 <h1>{% translate "Return books" %}</h1>
 <p>{% blocktranslate with number=order.pk %}No. {{ number }}{% endblocktranslate %}</p>
 <p>{% blocktranslate with date=deadline|date:"d.m.Y" %}You can request a return until {{ date }}. The price of the books is refunded with your discount; the delivery is not refunded.{% endblocktranslate %}</p>
+<p>{% translate "Books of good quality cannot be returned or exchanged. You can return a damaged or misprinted book and a book you did not order." %}</p>
 <form method="post" class="card card-body d-block book-form mb-3">
   {% csrf_token %}
   {% include "catalog/_form_fields.html" %}

@@ -11,6 +11,7 @@ from django.views import View
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
+from catalog.ebooks import library
 from catalog.loyalty import loyalty_of
 from catalog.models import Book, LoyaltyTier, Order
 
@@ -105,6 +106,17 @@ class MyOrdersView(LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(statuses=Order.Status.choices, current_status=self.status, **kwargs)
+
+
+class MyEbooksView(LoginRequiredMixin, ListView):
+    """Every paid e-book of the current user with a download link."""
+
+    template_name = "accounts/ebooks.html"
+    context_object_name = "items"
+    paginate_by = 20
+
+    def get_queryset(self):
+        return library(self.request.user)
 
 
 class DiscountView(LoginRequiredMixin, TemplateView):

@@ -98,7 +98,7 @@ class ReadOnlyInline(admin.TabularInline):
 
 class OrderItemInline(ReadOnlyInline):
     model = OrderItem
-    fields = ("book", "title", "quantity", "unit_price")
+    fields = ("book", "title", "electronic", "quantity", "unit_price")
 
 
 class OrderHistoryInline(ReadOnlyInline):

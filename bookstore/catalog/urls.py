@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import async_views, checkout, community, demo_payment, reports, return_views, views
+from . import async_views, checkout, community, demo_payment, ebooks, reports, return_views, views
 
 app_name = "catalog"
 
@@ -17,6 +17,7 @@ urlpatterns = [
     path("cart/orders/<uuid:order_id>/demo-payment/", demo_payment.demo_payment, name="demo_payment"),
     path("cart/orders/<uuid:order_id>/cancel/", checkout.order_cancel, name="order_cancel"),
     path("cart/orders/<uuid:order_id>/return/", return_views.return_create, name="return_create"),
+    path("cart/orders/<uuid:order_id>/ebooks/<int:item_id>/", ebooks.ebook_download, name="ebook_download"),
     path("returns/", return_views.ReturnListView.as_view(), name="return_list"),
     path("returns/<int:pk>/", return_views.return_detail, name="return_detail"),
     path("returns/<int:pk>/cancel/", return_views.return_cancel, name="return_cancel"),
@@ -36,6 +37,7 @@ urlpatterns = [
     path("publishers/<int:pk>/", views.PublisherDetailView.as_view(), name="publisher_detail"),
     path("books/add/", views.BookCreateView.as_view(), name="book_create"),
     path("books/<int:pk>/", views.BookDetailView.as_view(), name="book_detail"),
+    path("books/files/<path:name>", ebooks.ebook_file, name="ebook_file"),
     path("books/<int:pk>/review/", community.review_save, name="review_save"),
     path("books/<int:pk>/review/delete/", community.review_delete, name="review_delete"),
     path("books/<int:pk>/wishlist/", community.wishlist_toggle, name="wishlist_toggle"),

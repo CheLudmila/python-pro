@@ -192,6 +192,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # behind a web server set DJANGO_SERVE_MEDIA=0 and serve MEDIA_ROOT from there.
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Files of the e-books. They are sold, so no web server may serve this folder: buyers download them through a view.
+PRIVATE_ROOT = BASE_DIR / "private"
 SERVE_MEDIA = os.environ.get("DJANGO_SERVE_MEDIA", "1" if DEBUG else "0") == "1"
 
 

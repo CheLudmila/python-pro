@@ -291,6 +291,39 @@ SINGULAR = {
     "Find": "Знайти",
     "Catalog": "Каталог",
     "Dark theme": "Темна тема",
+    "Only a damaged or a wrong book can be returned.": "Повернути можна лише пошкоджену або не ту книгу.",
+    "Books of good quality cannot be returned or exchanged. You can return a damaged or misprinted book and a book "
+        "you did not order.":
+        "Книги належної якості не повертаються й не обмінюються. Можна повернути пошкоджену книгу, книгу з "
+        "друкарським браком або ту, якої ви не замовляли.",
+    "E-books cannot be returned.": "Електронні книги не повертаються.",
+    "E-book": "Електронна книга",
+    "e-book": "електронна",
+    "E-book price, UAH": "Ціна електронної книги, грн",
+    "E-book file": "Файл електронної книги",
+    "The e-book is sold when it has both a price and a file.":
+        "Електронна книга продається, якщо вказано і ціну, і файл.",
+    "Enter both the price and the file of the e-book or neither of them.":
+        "Вкажіть і ціну, і файл електронної книги або не вказуйте нічого.",
+    "The e-book must not be larger than 20 MB.": "Електронна книга має бути не більшою за 20 МБ.",
+    "This book has no electronic edition.": "Ця книга не має електронного видання.",
+    "You have already bought or ordered this e-book.": "Ви вже купили або замовили цю електронну книгу.",
+    "One copy of an e-book is enough.": "Досить одного примірника електронної книги.",
+    "You can download the e-books on the page of the order and in “My e-books”.":
+        "Завантажити електронні книги можна на сторінці замовлення та в розділі «Мої електронні книги».",
+    "Available as an e-book": "Є електронна версія",
+    "My e-books": "Мої електронні книги",
+    "Bought": "Куплено",
+    "Download": "Завантажити",
+    "You have not bought any e-books yet.": "Ви ще не купували електронних книг.",
+    "Choose an e-book": "Вибрати електронну книгу",
+    "You can download the e-books after the payment. They cannot be returned.":
+        "Електронні книги можна завантажити після оплати. Вони не повертаються.",
+    "This e-book is not for sale or you already have it":
+        "Ця електронна книга не продається або вже є у вас",
+    "Add the e-book to cart": "Додати електронну книгу в кошик",
+    "You can download the file right after the payment. E-books cannot be returned.":
+        "Файл можна завантажити одразу після оплати. Електронні книги не повертаються.",
     "Sale": "Акції",
     "Promotion": "Акція",
     "Promotions": "Акції",
@@ -375,7 +408,6 @@ SINGULAR = {
     "All books of this order have already been returned.": "Усі книги цього замовлення вже повернено.",
     "You cannot return more copies than you have.": "Не можна повернути більше примірників, ніж у вас є.",
     "Choose at least one book to return.": "Виберіть щонайменше одну книгу для повернення.",
-    "Describe the reason in the comment.": "Опишіть причину в коментарі.",
     "Explain to the buyer why the return is rejected.": "Поясніть покупцеві, чому повернення відхилено.",
     "A return with the status “%(current)s” cannot become “%(new)s”.":
         "Повернення зі статусом «%(current)s» не може стати «%(new)s».",
@@ -424,7 +456,8 @@ SINGULAR = {
     "Returned books received": "Повернені книги отримано",
     "We have received the books of return No. %(number)s.": "Ми отримали книги за поверненням № %(number)s.",
     "Tracking number: %(number)s": "Номер відправлення: %(number)s",
-    "You can return the books within %(days)s days.": "Повернути книги можна протягом %(days)s днів.",
+    "If a book is damaged or is not the one you ordered, you can return it within %(days)s days.":
+        "Якщо книга пошкоджена або це не та книга, яку ви замовляли, її можна повернути протягом %(days)s днів.",
     "Reason: %(reason)s": "Причина: %(reason)s",
     "The shop will refund %(sum)s UAH.": "Магазин поверне %(sum)s грн.",
     "Amount to refund: %(sum)s UAH": "Сума до повернення: %(sum)s грн",

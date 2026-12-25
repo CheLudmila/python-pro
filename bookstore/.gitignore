@@ -11,3 +11,4 @@ staticfiles/
 .coverage
 .pytest_cache/
 media/
+private/
