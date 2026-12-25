@@ -28,6 +28,27 @@ body {
   text-align: center;
 }
 
+/* In lists the cover is a thumbnail beside the text. */
+.book-card {
+  flex-direction: row;
+}
+
+.book-card .book-cover {
+  align-self: flex-start;
+  flex: 0 0 5.75rem;
+  width: 5.75rem;
+}
+
+.book-card .book-cover-empty {
+  font-size: 0.75rem;
+  padding: 0.25rem;
+}
+
+.book-card .card-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .book-facts {
   display: grid;
   gap: 0.25rem 1rem;
