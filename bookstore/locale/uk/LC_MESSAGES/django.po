@@ -712,17 +712,14 @@ msgstr "Немає в наявності"
 msgid "No books found."
 msgstr "Книг не знайдено."
 
-msgid "Catalog pages"
-msgstr "Сторінки каталогу"
+msgid "Pages"
+msgstr "Сторінки"
 
 msgid "Previous"
 msgstr "Назад"
 
 msgid "Next"
 msgstr "Далі"
-
-msgid "%(number)s of %(total)s"
-msgstr "%(number)s з %(total)s"
 
 msgid "The book was removed from the catalog"
 msgstr "Книгу видалено з каталогу"
