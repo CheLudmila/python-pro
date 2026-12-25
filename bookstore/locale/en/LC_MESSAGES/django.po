@@ -122,6 +122,87 @@ msgstr ""
 msgid "Authentication required."
 msgstr ""
 
+msgid "Status"
+msgstr ""
+
+msgid "Shipped"
+msgstr ""
+
+msgid "Delivered"
+msgstr ""
+
+msgid "Cancelled"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Changed by"
+msgstr ""
+
+msgid "Note"
+msgstr ""
+
+msgid "Status change"
+msgstr ""
+
+msgid "Status history"
+msgstr ""
+
+msgid "Cancellation"
+msgstr ""
+
+msgid "Change"
+msgstr ""
+
+msgid "Reason"
+msgstr ""
+
+msgid "Stock movement"
+msgstr ""
+
+msgid "Stock movements"
+msgstr ""
+
+msgid "Cancel order"
+msgstr ""
+
+msgid "The order has been cancelled."
+msgstr ""
+
+msgid "The payment period has expired"
+msgstr ""
+
+msgid "The order has just changed. Refresh the page and try again."
+msgstr ""
+
+msgid "An order with the status “%(current)s” cannot become “%(new)s”."
+msgstr ""
+
+msgid "Could not stop the payment in Stripe. Please try again later."
+msgstr ""
+
+msgid "The order is being paid, so it cannot be cancelled now."
+msgstr ""
+
+msgid "A paid order can only be cancelled by the shop. Please contact us."
+msgstr ""
+
+msgid "Orders updated: %(count)s."
+msgstr ""
+
+msgid "%(order)s: refund the money in Stripe."
+msgstr ""
+
+msgid "Mark as shipped"
+msgstr ""
+
+msgid "Mark as delivered"
+msgstr ""
+
+msgid "Cancel and return the books to the stock"
+msgstr ""
+
 msgid "Full name"
 msgstr ""
 
@@ -245,7 +326,7 @@ msgstr ""
 msgid "A publisher that has books cannot be deleted."
 msgstr ""
 
-msgid "A paid order cannot be changed."
+msgid "Only an order that awaits payment can be changed."
 msgstr ""
 
 msgid "An order with a started payment cannot be deleted."
