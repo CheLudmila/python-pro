@@ -16,9 +16,12 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from .cart import get_cart
-from .models import Book, Order, OrderItem
+from accounts.forms import StyledFormMixin
+
+from .cart import UserCart, get_cart
+from .models import Book, DeliveryMethod, Order, OrderItem
 from .orders import PAYMENT_EXPIRED, OrderError, cancel_order, change_status, register_order
+from .pricing import CheckoutError, check_delivery, find_promo, make_quote
 
 logger = logging.getLogger(__name__)
 
@@ -27,10 +30,27 @@ class QuantityForm(forms.Form):
     quantity = forms.IntegerField(min_value=1)
 
 
-class CheckoutForm(forms.Form):
+class CheckoutForm(StyledFormMixin, forms.Form):
     email = forms.EmailField(label=gettext_lazy("Email for confirmation"))
     # What the buyer saw: a repeated submit finds its order, a changed cart is not ordered blindly.
     order_id = forms.UUIDField(required=False, widget=forms.HiddenInput)
+    delivery_method = forms.ModelChoiceField(
+        DeliveryMethod.objects.filter(is_active=True), label=gettext_lazy("Delivery method"), required=False,
+    )
+    address = forms.ModelChoiceField(None, label=gettext_lazy("Address"), required=False)
+    promo_code = forms.CharField(label=gettext_lazy("Promo code"), max_length=30, required=False)
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if user is None or not self.fields["delivery_method"].queryset.exists():
+            del self.fields["delivery_method"], self.fields["address"]
+        else:
+            self.fields["address"].queryset = user.addresses.all()
+            self.fields["address"].initial = user.addresses.first()  # the default one goes first
+
+    def choices(self):
+        """Arguments shared by ``quote_cart`` and ``place_order``."""
+        return {name: self.cleaned_data.get(name) for name in ("delivery_method", "address", "promo_code")}
 
 
 def _to_minor_units(amount):
@@ -65,13 +85,14 @@ def _cancel_expired(order):
         logger.warning("Order %s was not cancelled after its Stripe session expired", order.pk)
 
 
-def _render_cart(request, form):
+def _render_cart(request, form, quote=None):
     items = list(get_cart(request))
     return render(request, "catalog/cart.html", {
         "items": items,
         "total": sum((item["total"] for item in items if item["book"]), Decimal("0.00")),
         "can_checkout": bool(items) and all(item["available"] for item in items),
         "form": form,
+        "quote": quote,
     })
 
 
@@ -81,7 +102,9 @@ def cart_detail(request):
     initial = {}
     if request.user.is_authenticated:
         initial = {"email": request.user.email, "order_id": get_cart(request).order_id}
-    return _render_cart(request, CheckoutForm(initial=initial))
+    return _render_cart(request, CheckoutForm(
+        initial=initial, user=request.user if request.user.is_authenticated else None,
+    ))
 
 
 @require_POST
@@ -137,46 +160,106 @@ def fill_order(order, rows):
     transaction.on_commit(lambda: _send_order_email(order), robust=True)
 
 
+def _goods_total(items):
+    return sum((item["total"] for item in items), Decimal("0.00"))
+
+
+def _available_items(cart, lock=False):
+    items = list(cart.items(lock=lock))
+    if not items or not all(item["available"] for item in items):
+        raise OrderError(_("Check book availability and quantities in your cart."))
+    return items
+
+
+def quote_cart(user, delivery_method=None, address=None, promo_code=""):
+    """What the user's cart would cost as an order; nothing is created."""
+    goods = _goods_total(_available_items(UserCart(user)))
+    check_delivery(delivery_method, address)
+    promo = find_promo(promo_code, user, goods) if promo_code else None
+    return make_quote(goods, delivery_method, promo)
+
+
+def place_order(user, email, delivery_method=None, address=None, promo_code="", seen_id=None):
+    """Turn the user's cart into an order; raise ``OrderError`` and change nothing if it is impossible.
+
+    ``seen_id`` is the ``order_id`` of the cart the buyer saw: a repeated submit returns the order
+    created by the first one, and a cart changed since then is refused.
+    """
+    with transaction.atomic():
+        cart = UserCart(user)
+        cart.lock()
+        if seen_id:
+            # Looked up under the lock: a parallel submit may have just created the order.
+            order = Order.objects.filter(pk=seen_id, user=user).first()
+            if order:
+                return order
+            if seen_id != cart.order_id:
+                raise OrderError(_("Your cart has changed. Check it and create the order again."))
+        items = _available_items(cart, lock=True)  # lock books so price/stock stay consistent
+        check_delivery(delivery_method, address)
+        goods = _goods_total(items)
+        promo = find_promo(promo_code, user, goods, lock=True) if promo_code else None
+        quote = make_quote(goods, delivery_method, promo)
+        to_address = address if delivery_method and delivery_method.needs_address else None
+        order = Order.objects.create(
+            pk=cart.order_id, user=user, email=email, delivery_method=delivery_method,
+            delivery_price=quote.delivery, discount=quote.discount, promo_code=promo,
+            recipient=to_address.recipient if to_address else "",
+            phone=to_address.phone if to_address else "",
+            delivery_address=str(to_address) if to_address else "",
+        )
+        fill_order(order, [(item["book"], item["quantity"]) for item in items])
+        cart.clear()
+        if quote.total == 0:  # Stripe does not accept a zero payment
+            change_status(order, Order.Status.PAID, user=user)
+    return order
+
+
 @login_required
 @require_POST
 def create_order(request):
-    """POST (login required): turn the cart into an ``Order`` with price/title snapshots.
-
-    Books are row-locked inside one transaction; the confirmation e-mail is sent on commit.
-    Re-submitting the same cart is idempotent (same order id).
-    """
-    cart = get_cart(request)
-    form = CheckoutForm(request.POST)
+    """POST: turn the cart into an order, or only show its cost if the ``preview`` button was pressed."""
+    form = CheckoutForm(request.POST, user=request.user)
     if not form.is_valid():
         return _render_cart(request, form)
-
     try:
-        with transaction.atomic():
-            cart.lock()
-            seen_id = form.cleaned_data["order_id"]
-            # Looked up under the lock: a parallel submit may have just created the order.
-            order = Order.objects.filter(pk=seen_id, user=request.user).first() if seen_id else None
-            if order is None:
-                if seen_id and seen_id != cart.order_id:
-                    raise OrderError(_("Your cart has changed. Check it and create the order again."))
-                items = list(cart.items(lock=True))  # lock books so price/stock stay consistent
-                if not items or not all(item["available"] for item in items):
-                    raise OrderError(_("Check book availability and quantities in your cart."))
-                order = Order.objects.create(
-                    pk=cart.order_id, user=request.user, email=form.cleaned_data["email"],
-                )
-                fill_order(order, [(item["book"], item["quantity"]) for item in items])
-                cart.clear()
+        if "preview" in request.POST:
+            return _render_cart(request, form, quote_cart(request.user, **form.choices()))
+        order = place_order(
+            request.user, form.cleaned_data["email"], seen_id=form.cleaned_data["order_id"], **form.choices(),
+        )
+    except CheckoutError as error:
+        form.add_error(error.field if error.field in form.fields else None, str(error))
+        return _render_cart(request, form)
     except OrderError as error:
         messages.error(request, str(error))
         return redirect("catalog:cart")
-
     return redirect("catalog:order_detail", order_id=order.pk)
+
+
+def _stripe_lines(order):
+    """Stripe has no negative lines, so a discounted order goes as one line with its final amount."""
+    if order.discount:
+        rows = [(_("Order No. %(order)s") % {"order": order.pk}, 1, order.total)]
+    else:
+        rows = [(item.title, item.quantity, item.unit_price) for item in order.items.all()]
+        if order.delivery_price:
+            rows.append((_("Delivery"), 1, order.delivery_price))
+    return [
+        {
+            "quantity": quantity,
+            "price_data": {
+                "currency": "uah", "unit_amount": _to_minor_units(price), "product_data": {"name": name},
+            },
+        }
+        for name, quantity, price in rows
+    ]
 
 
 def _get_order(request, order_id):
     """Return the current user's order or raise 404 (other users' orders are never exposed)."""
-    return get_object_or_404(Order.objects.prefetch_related("items", "history"), pk=order_id, user=request.user)
+    return get_object_or_404(Order.objects.select_related("delivery_method", "promo_code").prefetch_related("items", "history"),
+        pk=order_id, user=request.user)
 
 
 @login_required
@@ -232,17 +315,7 @@ def order_pay(request, order_id):
                 customer_email=order.email,
                 success_url=order_url,
                 cancel_url=order_url,
-                line_items=[
-                    {
-                        "quantity": item.quantity,
-                        "price_data": {
-                            "currency": "uah",
-                            "unit_amount": _to_minor_units(item.unit_price),
-                            "product_data": {"name": item.title},
-                        },
-                    }
-                    for item in order.items.all()
-                ],
+                line_items=_stripe_lines(order),
             )
             saved = Order.objects.filter(
                 pk=order.pk, stripe_session_id__isnull=True, status=Order.Status.NEW,

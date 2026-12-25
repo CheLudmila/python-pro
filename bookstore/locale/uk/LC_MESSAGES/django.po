@@ -122,6 +122,118 @@ msgstr "Книгу не знайдено."
 msgid "Authentication required."
 msgstr "Потрібна автентифікація."
 
+msgid "Free from, UAH"
+msgstr "Безкоштовно від, грн"
+
+msgid "Cost of the books from which delivery is free. Empty: never free."
+msgstr ""
+"Вартість книг, від якої доставка безкоштовна. Порожньо — завжди платна."
+
+msgid "Needs an address"
+msgstr "Потрібна адреса"
+
+msgid "Active"
+msgstr "Активний"
+
+msgid "Position"
+msgstr "Порядок"
+
+msgid "Delivery method"
+msgstr "Спосіб доставки"
+
+msgid "Delivery methods"
+msgstr "Способи доставки"
+
+msgid "Percent"
+msgstr "Відсоток"
+
+msgid "Fixed amount, UAH"
+msgstr "Фіксована сума, грн"
+
+msgid "Code"
+msgstr "Код"
+
+msgid "Discount type"
+msgstr "Тип знижки"
+
+msgid "Discount"
+msgstr "Знижка"
+
+msgid "Minimum order, UAH"
+msgstr "Мінімальне замовлення, грн"
+
+msgid "Valid from"
+msgstr "Діє з"
+
+msgid "Valid until"
+msgstr "Діє до"
+
+msgid "Maximum number of uses"
+msgstr "Найбільша кількість використань"
+
+msgid "Once per customer"
+msgstr "Один раз на покупця"
+
+msgid "Used"
+msgstr "Використано"
+
+msgid "Promo code"
+msgstr "Промокод"
+
+msgid "Promo codes"
+msgstr "Промокоди"
+
+msgid "A percentage must be between 0.01 and 100."
+msgstr "Відсоток має бути від 0,01 до 100."
+
+msgid "The end of the period must be later than its start."
+msgstr "Кінець періоду має бути пізніше за початок."
+
+msgid "This promo code already exists."
+msgstr "Такий промокод уже існує."
+
+msgid "Delivery, UAH"
+msgstr "Доставка, грн"
+
+msgid "Discount, UAH"
+msgstr "Знижка, грн"
+
+msgid "Tracking number"
+msgstr "Номер відправлення"
+
+msgid "Delivery"
+msgstr "Доставка"
+
+msgid "To pay"
+msgstr "До сплати"
+
+msgid "Calculate the cost"
+msgstr "Розрахувати вартість"
+
+msgid "Order No. %(order)s"
+msgstr "Замовлення № %(order)s"
+
+msgid "This promo code does not exist or is not valid now."
+msgstr "Такого промокоду немає або він зараз не діє."
+
+msgid "This promo code works for orders from %(sum)s UAH."
+msgstr "Промокод діє для замовлень від %(sum)s грн."
+
+msgid "This promo code has been used up."
+msgstr "Промокод уже вичерпано."
+
+msgid "You have already used this promo code."
+msgstr "Ви вже використали цей промокод."
+
+msgid "Choose a delivery method."
+msgstr "Оберіть спосіб доставки."
+
+msgid "Choose a delivery address."
+msgstr "Оберіть адресу доставки."
+
+msgid "It is used by orders. Make it inactive instead."
+msgstr "Це використано в замовленнях. Зробіть неактивним."
+
 msgid "An account with this email address already exists."
 msgstr "Обліковий запис із цією адресою вже існує."
 

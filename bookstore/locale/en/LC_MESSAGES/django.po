@@ -122,6 +122,117 @@ msgstr ""
 msgid "Authentication required."
 msgstr ""
 
+msgid "Free from, UAH"
+msgstr ""
+
+msgid "Cost of the books from which delivery is free. Empty: never free."
+msgstr ""
+
+msgid "Needs an address"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Position"
+msgstr ""
+
+msgid "Delivery method"
+msgstr ""
+
+msgid "Delivery methods"
+msgstr ""
+
+msgid "Percent"
+msgstr ""
+
+msgid "Fixed amount, UAH"
+msgstr ""
+
+msgid "Code"
+msgstr ""
+
+msgid "Discount type"
+msgstr ""
+
+msgid "Discount"
+msgstr ""
+
+msgid "Minimum order, UAH"
+msgstr ""
+
+msgid "Valid from"
+msgstr ""
+
+msgid "Valid until"
+msgstr ""
+
+msgid "Maximum number of uses"
+msgstr ""
+
+msgid "Once per customer"
+msgstr ""
+
+msgid "Used"
+msgstr ""
+
+msgid "Promo code"
+msgstr ""
+
+msgid "Promo codes"
+msgstr ""
+
+msgid "A percentage must be between 0.01 and 100."
+msgstr ""
+
+msgid "The end of the period must be later than its start."
+msgstr ""
+
+msgid "This promo code already exists."
+msgstr ""
+
+msgid "Delivery, UAH"
+msgstr ""
+
+msgid "Discount, UAH"
+msgstr ""
+
+msgid "Tracking number"
+msgstr ""
+
+msgid "Delivery"
+msgstr ""
+
+msgid "To pay"
+msgstr ""
+
+msgid "Calculate the cost"
+msgstr ""
+
+msgid "Order No. %(order)s"
+msgstr ""
+
+msgid "This promo code does not exist or is not valid now."
+msgstr ""
+
+msgid "This promo code works for orders from %(sum)s UAH."
+msgstr ""
+
+msgid "This promo code has been used up."
+msgstr ""
+
+msgid "You have already used this promo code."
+msgstr ""
+
+msgid "Choose a delivery method."
+msgstr ""
+
+msgid "Choose a delivery address."
+msgstr ""
+
+msgid "It is used by orders. Make it inactive instead."
+msgstr ""
+
 msgid "An account with this email address already exists."
 msgstr ""
 

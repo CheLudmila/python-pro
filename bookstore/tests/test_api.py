@@ -376,7 +376,8 @@ def test_docs_and_schema_are_public(anon):
     assert {BOOKS, CATEGORIES, CART, CART_ITEMS, ORDERS, TOKEN} <= set(schema["paths"])
     tags = {tag for path in schema["paths"].values() for operation in path.values() for tag in operation["tags"]}
     assert tags == {
-        "addresses", "authors", "books", "categories", "publishers", "cart", "orders", "profile", "token",
+        "addresses", "authors", "books", "categories", "publishers", "cart", "delivery-methods", "orders",
+        "profile", "promo-codes", "token",
     }
 
 

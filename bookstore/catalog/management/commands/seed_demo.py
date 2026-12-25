@@ -14,7 +14,7 @@ from django.db import transaction
 from PIL import Image, ImageDraw
 
 from catalog.fields import isbn13_check_digit
-from catalog.models import Author, Book, Category, Publisher
+from catalog.models import Author, Book, Category, DeliveryMethod, PromoCode, Publisher
 
 CATEGORIES = {
     "ukrainian-classics": "Українська класика",
@@ -101,6 +101,15 @@ BOOKS = [
      "Класична книга англійською мовою про 23 патерни проєктування."),
 ]
 
+# name, description, price, free from, needs an address
+DELIVERY = [
+    ("Самовивіз", "З магазину, у робочий час", "0", None, False),
+    ("Поштове відділення", "2–4 дні", "80", "1000", True),
+    ("Кур'єр", "Наступного дня", "150", "2000", True),
+]
+
+PROMO_CODES = [("WELCOME10", "percent", "10", "0"), ("MINUS100", "fixed", "100", "800")]
+
 PALETTES = [
     ("#264653", "#2a9d8f", "#e9c46a", "#f4a261"),
     ("#1d3557", "#457b9d", "#a8dadc", "#e63946"),
@@ -165,4 +174,13 @@ class Command(BaseCommand):
                 book.authors.add(author or Author.objects.create(name=name, bio=AUTHORS.get(name, "")))
             if has_cover:
                 book.cover.save(f"demo-{number:02}.png", draw_cover(number))
+        for position, (name, description, price, free_from, needs_address) in enumerate(DELIVERY):
+            DeliveryMethod.objects.get_or_create(name=name, defaults={
+                "description": description, "price": Decimal(price), "position": position,
+                "free_from": free_from and Decimal(free_from), "needs_address": needs_address,
+            })
+        for code, kind, value, min_total in PROMO_CODES:
+            PromoCode.objects.get_or_create(code=code, defaults={
+                "kind": kind, "value": Decimal(value), "min_total": Decimal(min_total),
+            })
         self.stdout.write(self.style.SUCCESS(f"Demo books added: {created_count} of {len(BOOKS)}."))

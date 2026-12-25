@@ -1,10 +1,14 @@
+from django.db import models
 from django.utils.translation import gettext as _
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from accounts.models import EMAIL_TAKEN, Address, User
 from catalog.fields import normalize_isbn
-from catalog.models import Author, Book, Cart, CartItem, Category, Order, OrderItem, OrderStatusHistory, Publisher
+from catalog.models import (
+    Author, Book, Cart, CartItem, Category, DeliveryMethod, Order, OrderItem, OrderStatusHistory, PromoCode,
+    Publisher,
+)
 
 
 class ProfileSerializer(serializers.ModelSerializer):
@@ -206,16 +210,97 @@ class OrderStatusHistorySerializer(serializers.ModelSerializer):
         return _(entry.note) if entry.note else ""
 
 
+class FormBooleanField(serializers.BooleanField):
+    """A flag missing from form data keeps the model default; DRF would read it as an unticked checkbox."""
+
+    default_empty_html = serializers.empty
+
+
+class DefaultsSerializer(serializers.ModelSerializer):
+    serializer_field_mapping = {
+        **serializers.ModelSerializer.serializer_field_mapping, models.BooleanField: FormBooleanField,
+    }
+
+
+class DeliveryMethodSerializer(DefaultsSerializer):
+    class Meta:
+        model = DeliveryMethod
+        fields = ("id", "name", "description", "price", "free_from", "needs_address", "is_active", "position")
+
+
+class PromoCodeSerializer(DefaultsSerializer):
+    class Meta:
+        model = PromoCode
+        fields = (
+            "id", "code", "kind", "value", "min_total", "starts_at", "ends_at", "max_uses", "once_per_user",
+            "is_active",
+        )
+
+    def validate_code(self, code):
+        code = PromoCode.normalize(code)
+        if PromoCode.objects.filter(code=code).exclude(pk=getattr(self.instance, "pk", None)).exists():
+            raise serializers.ValidationError(_("This promo code already exists."), code="unique")
+        return code
+
+    def validate(self, data):
+        def value(name):
+            return data.get(name, getattr(self.instance, name, None))
+
+        if (value("kind") or PromoCode.Kind.PERCENT) == PromoCode.Kind.PERCENT and value("value") > 100:
+            raise serializers.ValidationError({"value": [_("A percentage must be between 0.01 and 100.")]})
+        if value("starts_at") and value("ends_at") and value("ends_at") <= value("starts_at"):
+            raise serializers.ValidationError(
+                {"ends_at": [_("The end of the period must be later than its start.")]},
+            )
+        return data
+
+
+class OwnAddressField(serializers.PrimaryKeyRelatedField):
+    def get_queryset(self):
+        return Address.objects.filter(user_id=self.context["request"].user.pk)
+
+
+class CheckoutChoicesSerializer(serializers.Serializer):
+    delivery_method = serializers.PrimaryKeyRelatedField(
+        queryset=DeliveryMethod.objects.filter(is_active=True), required=False, allow_null=True,
+    )
+    address = OwnAddressField(queryset=Address.objects.none(), required=False, allow_null=True)
+    promo_code = serializers.CharField(max_length=30, required=False, allow_blank=True)
+
+
+class OrderCreateSerializer(CheckoutChoicesSerializer):
+    """The items come from the cart. The profile email is used if ``email`` is not sent."""
+
+    email = serializers.EmailField(required=False)
+
+
+class QuoteSerializer(serializers.Serializer):
+    goods = serializers.DecimalField(max_digits=20, decimal_places=2)
+    discount = serializers.DecimalField(max_digits=20, decimal_places=2)
+    delivery = serializers.DecimalField(max_digits=20, decimal_places=2)
+    total = serializers.DecimalField(max_digits=20, decimal_places=2)
+
+
+class ShipSerializer(serializers.Serializer):
+    tracking_number = serializers.CharField(max_length=50, required=False, allow_blank=True)
+
+
 class OrderSerializer(serializers.ModelSerializer):
-    """Items are copied from the cart, so ``email`` is the only field a client can write."""
+    """After an order is created, ``email`` is the only field its owner can change."""
 
     user = serializers.CharField(source="user.username", read_only=True)
     items = OrderItemSerializer(many=True, read_only=True)
     history = OrderStatusHistorySerializer(many=True, read_only=True)
+    delivery_method = serializers.CharField(source="delivery_method.name", read_only=True, default=None)
+    promo_code = serializers.CharField(source="promo_code.code", read_only=True, default=None)
+    goods_total = serializers.DecimalField(max_digits=20, decimal_places=2, read_only=True)
     total = serializers.DecimalField(max_digits=20, decimal_places=2, read_only=True)
 
     class Meta:
         model = Order
-        fields = ("id", "user", "email", "status", "created_at", "paid_at", "items", "total", "history")
-        read_only_fields = ("status", "paid_at")
-        extra_kwargs = {"email": {"required": False}}
+        fields = (
+            "id", "user", "email", "status", "created_at", "paid_at", "items", "goods_total", "promo_code",
+            "discount", "delivery_method", "delivery_price", "recipient", "phone", "delivery_address",
+            "tracking_number", "total", "history",
+        )
+        read_only_fields = [name for name in fields if name != "email"]

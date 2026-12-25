@@ -1,10 +1,12 @@
 from django.contrib import admin, messages
+from django.db.models import Count, Q
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from .forms import BookAdminForm
 from .models import (
-    Author, Book, Category, Order, OrderItem, OrderStatusHistory, Publisher, StockMovement,
+    Author, Book, Category, DeliveryMethod, Order, OrderItem, OrderStatusHistory, PromoCode, Publisher,
+    StockMovement,
 )
 from .orders import OrderError, cancel_order, change_status
 from .queries import authors_with_book_count, category_statistics, publishers_with_book_count
@@ -108,7 +110,10 @@ class OrderAdmin(admin.ModelAdmin):
     list_display = ("id", "email", "status", "created_at", "paid_at", "total")
     list_filter = ("status", "created_at", "paid_at")
     search_fields = ("id", "email", "stripe_session_id")
-    readonly_fields = ("id", "user", "email", "status", "created_at", "paid_at", "stripe_session_id", "total")
+    readonly_fields = (
+        "id", "user", "email", "status", "created_at", "paid_at", "stripe_session_id", "delivery_method",
+        "delivery_price", "recipient", "phone", "delivery_address", "promo_code", "discount", "total",
+    )
     inlines = (OrderItemInline, OrderHistoryInline)
     actions = ("mark_shipped", "mark_delivered", "cancel_orders")
 
@@ -153,6 +158,28 @@ class OrderAdmin(admin.ModelAdmin):
                 )
 
         self._apply(request, queryset, cancel)
+
+
+@admin.register(DeliveryMethod)
+class DeliveryMethodAdmin(admin.ModelAdmin):
+    list_display = ("name", "price", "free_from", "needs_address", "is_active", "position")
+    list_editable = ("price", "is_active", "position")
+
+
+@admin.register(PromoCode)
+class PromoCodeAdmin(admin.ModelAdmin):
+    list_display = ("code", "kind", "value", "min_total", "ends_at", "used", "max_uses", "is_active")
+    list_filter = ("is_active", "kind")
+    search_fields = ("code",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(
+            used=Count("orders", filter=~Q(orders__status=Order.Status.CANCELLED)),
+        )
+
+    @admin.display(description=_("Used"), ordering="used")
+    def used(self, promo):
+        return promo.used
 
 
 @admin.register(StockMovement)

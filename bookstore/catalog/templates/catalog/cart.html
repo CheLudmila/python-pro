@@ -29,10 +29,22 @@
   <p><strong>{% blocktranslate %}Total {{ total }} UAH{% endblocktranslate %}</strong></p>
   {% if can_checkout %}
     {% if user.is_authenticated %}
-      <form method="post" action="{% url 'catalog:checkout' %}" class="mb-3">
+      <form method="post" action="{% url 'catalog:checkout' %}" class="card card-body d-block book-form mb-3">
         {% csrf_token %}
         {% include "catalog/_form_fields.html" %}
+        {% if form.address %}
+          <p><a href="{% url 'accounts:address_create' %}?next={% url 'catalog:cart' %}">{% translate "Add address" %}</a></p>
+        {% endif %}
+        {% if quote %}
+          <dl class="book-facts" id="quote">
+            <dt>{% translate "Books" %}</dt><dd>{{ quote.goods }} {% translate "UAH" %}</dd>
+            {% if quote.discount %}<dt>{% translate "Discount" %}</dt><dd>−{{ quote.discount }} {% translate "UAH" %}</dd>{% endif %}
+            <dt>{% translate "Delivery" %}</dt><dd>{{ quote.delivery }} {% translate "UAH" %}</dd>
+            <dt>{% translate "To pay" %}</dt><dd><strong>{{ quote.total }} {% translate "UAH" %}</strong></dd>
+          </dl>
+        {% endif %}
         <button type="submit" class="btn btn-primary">{% translate "Create order" %}</button>
+        <button type="submit" name="preview" value="1" class="btn btn-outline-primary">{% translate "Calculate the cost" %}</button>
       </form>
     {% else %}
       <p><a href="{% url 'accounts:login' %}?next={% url 'catalog:cart' %}">{% translate "Log in to check out" %}</a></p>
