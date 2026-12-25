@@ -1,0 +1,20 @@
+{% extends "catalog/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Demo payment" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Demo payment" %}</h1>
+<div class="alert alert-warning book-form">{% translate "This is a learning shop: no money is taken. Never enter a real card here." %}</div>
+<p>{% blocktranslate with number=order.pk %}No. {{ number }}{% endblocktranslate %}</p>
+<p><strong>{% blocktranslate with total=order.total %}Total {{ total }} UAH{% endblocktranslate %}</strong></p>
+<form method="post" class="card card-body d-block book-form mb-3">
+  {% csrf_token %}
+  {% include "catalog/_form_fields.html" %}
+  <button type="submit" class="btn btn-primary">{% translate "Pay" %}</button>
+  <a class="btn btn-outline-secondary" href="{% url 'catalog:order_detail' order.pk %}">{% translate "Back to the order" %}</a>
+</form>
+<h2 class="h5">{% translate "Demo cards" %}</h2>
+<p>{% translate "Any future date and any 3 digits of the CVC will do." %}</p>
+<ul>
+  {% for number, result in cards %}<li><code>{{ number }}</code> — {{ result }}</li>{% endfor %}
+</ul>
+{% endblock %}

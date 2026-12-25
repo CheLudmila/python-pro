@@ -16,20 +16,21 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from accounts.models import Address, User
 from catalog.cart import UserCart
 from catalog.checkout import place_order, quote_cart
+from catalog.demo_payment import DemoCardForm, PaymentDeclined, pay_with_demo_card
 from catalog.models import Book, Cart, CartItem, DeliveryMethod, Order, PromoCode, Review, WishlistItem
 from catalog.orders import OrderError, cancel_order, change_status, return_stock
 from catalog.pricing import CheckoutError
 from catalog.queries import authors_with_book_count, category_statistics, publishers_with_book_count
 from catalog.reports import PeriodForm, sales_report
 
-from .exceptions import Conflict
+from .exceptions import Conflict, PaymentRequired
 from .filters import BookFilter, OrderFilter
 from .permissions import IsOwnerOrReadOnly, ModelPermissions, PublicReadModelWrite, needs
 from .serializers import (
     AddressSerializer, AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer,
     CartSerializer, CategorySerializer, CheckoutChoicesSerializer, DeliveryMethodSerializer,
-    OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer, PublisherSerializer,
-    QuoteSerializer, ReviewSerializer, SalesReportSerializer, ShipSerializer,
+    DemoPaymentSerializer, OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer,
+    PublisherSerializer, QuoteSerializer, ReviewSerializer, SalesReportSerializer, ShipSerializer,
     WishlistItemSerializer,
 )
 
@@ -367,6 +368,26 @@ class OrderViewSet(viewsets.ModelViewSet):
             cancel_order(order, request.user, allow_paid=may_cancel_any)
 
         return self._change(cancel)
+
+    @extend_schema(request=DemoPaymentSerializer, responses=OrderSerializer)
+    @action(detail=True, methods=["post"], url_path="demo-payment", permission_classes=[IsAuthenticated])
+    def demo_payment(self, request, pk=None):
+        """Pay for your own order with a demo card: 402 if it is declined, 409 if the order cannot be paid."""
+        data = DemoPaymentSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        form = DemoCardForm(data.validated_data)
+        if not form.is_valid():
+            raise ValidationError(form.errors)
+
+        def pay(order):
+            if order.user_id != request.user.pk:
+                raise PermissionDenied
+            try:
+                pay_with_demo_card(order, request.user, form.cleaned_data["card_number"])
+            except PaymentDeclined as error:
+                raise PaymentRequired(str(error)) from error
+
+        return self._change(pay)
 
     @extend_schema(request=ShipSerializer, responses=OrderSerializer)
     @action(detail=True, methods=["post"], permission_classes=[needs("catalog.ship_order")])

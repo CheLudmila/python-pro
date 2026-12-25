@@ -310,8 +310,8 @@ def test_admin_actions(client, user, book):
     assert "Оновлено замовлень: 1." in page and str(unpaid.pk) in page
     run("mark_delivered", order)
     assert order.status == Status.DELIVERED
-    paid = PaidOrderFactory()
-    assert "поверніть гроші у Stripe" in run("cancel_orders", paid)
+    assert "поверніть гроші у Stripe" in run("cancel_orders", PaidOrderFactory(stripe_session_id="cs_1"))
+    assert "Stripe" not in run("cancel_orders", PaidOrderFactory())  # paid by a demo card
     for path in (reverse("admin:catalog_order_change", args=[order.pk]), "/admin/catalog/stockmovement/"):
         assert client.get(path).status_code == 200
 

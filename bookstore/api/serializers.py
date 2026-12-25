@@ -318,6 +318,12 @@ class QuoteSerializer(serializers.Serializer):
     total = serializers.DecimalField(max_digits=20, decimal_places=2)
 
 
+class DemoPaymentSerializer(serializers.Serializer):
+    card_number = serializers.CharField(max_length=25, help_text="4242424242424242 is accepted")
+    expiry = serializers.CharField(max_length=5, help_text="MM/YY")
+    cvc = serializers.CharField(max_length=3)
+
+
 class ShipSerializer(serializers.Serializer):
     tracking_number = serializers.CharField(max_length=50, required=False, allow_blank=True)
 

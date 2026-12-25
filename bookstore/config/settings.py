@@ -212,6 +212,8 @@ ORDER_RESERVATION_HOURS = int(os.environ.get("ORDER_RESERVATION_HOURS", "24"))
 
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+# Lets buyers "pay" with demo cards while there are no Stripe keys. Never enable it in a real shop.
+DEMO_PAYMENT = os.environ.get("DJANGO_DEMO_PAYMENT", "1" if DEBUG else "0") == "1"
 
 
 # REST API

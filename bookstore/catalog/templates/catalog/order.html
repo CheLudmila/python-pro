@@ -21,7 +21,7 @@
   <div class="d-flex flex-wrap gap-2 mb-3">
     <form method="post" action="{% url 'catalog:order_pay' order.pk %}">
       {% csrf_token %}
-      <button type="submit" class="btn btn-primary">{% translate "Pay with Stripe" %}</button>
+      <button type="submit" class="btn btn-primary">{% if demo_payment %}{% translate "Pay with a demo card" %}{% else %}{% translate "Pay with Stripe" %}{% endif %}</button>
     </form>
     <form method="post" action="{% url 'catalog:order_cancel' order.pk %}">
       {% csrf_token %}
