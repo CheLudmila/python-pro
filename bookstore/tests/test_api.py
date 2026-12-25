@@ -15,7 +15,7 @@ from catalog.models import Book, Cart, CartItem, Category, Order
 from config.middleware import show_toolbar
 
 from .factories import (
-    BookFactory, CategoryFactory, OrderFactory, OrderItemFactory, PaidOrderFactory, StaffFactory,
+    AuthorFactory, BookFactory, CategoryFactory, OrderFactory, OrderItemFactory, PaidOrderFactory, StaffFactory,
     UserFactory,
 )
 
@@ -59,7 +59,7 @@ def admin_api(db):
 
 @pytest.fixture
 def book_data(category):
-    return {"title": "New", "author": "Someone", "price": "10.00", "stock": 3, "category_id": category.pk}
+    return {"title": "New", "author_ids": [AuthorFactory().pk], "price": "10.00", "stock": 3, "category_id": category.pk}
 
 
 # JWT
@@ -375,7 +375,7 @@ def test_docs_and_schema_are_public(anon):
     schema = anon.get("/api/schema/", {"format": "json"}).json()
     assert {BOOKS, CATEGORIES, CART, CART_ITEMS, ORDERS, TOKEN} <= set(schema["paths"])
     tags = {tag for path in schema["paths"].values() for operation in path.values() for tag in operation["tags"]}
-    assert tags == {"books", "categories", "cart", "orders", "token"}
+    assert tags == {"authors", "books", "categories", "publishers", "cart", "orders", "token"}
 
 
 def test_debug_toolbar_is_hidden_on_api_pages(rf, settings):

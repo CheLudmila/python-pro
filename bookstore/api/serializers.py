@@ -2,7 +2,8 @@ from django.utils.translation import gettext as _
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from catalog.models import Book, Cart, CartItem, Category, Order, OrderItem
+from catalog.fields import normalize_isbn
+from catalog.models import Author, Book, Cart, CartItem, Category, Order, OrderItem, Publisher
 
 
 class CategoryBriefSerializer(serializers.ModelSerializer):
@@ -13,22 +14,68 @@ class CategoryBriefSerializer(serializers.ModelSerializer):
         fields = ("id", "name", "slug")
 
 
-class CategorySerializer(serializers.ModelSerializer):
+class BookCountSerializer(serializers.ModelSerializer):
     book_count = serializers.SerializerMethodField()
 
+    @extend_schema_field(int)
+    def get_book_count(self, obj):
+        # The annotation is missing only right after creation, when there are no books yet.
+        return getattr(obj, "book_count", 0)
+
+
+class CategorySerializer(BookCountSerializer):
     class Meta:
         model = Category
         fields = ("id", "name", "slug", "book_count")
 
-    @extend_schema_field(int)
-    def get_book_count(self, category):
-        # The annotation is missing only right after creation, when there are no books yet.
-        return getattr(category, "book_count", 0)
+
+class AuthorSerializer(BookCountSerializer):
+    class Meta:
+        model = Author
+        fields = ("id", "name", "bio", "book_count")
+
+
+class PublisherSerializer(BookCountSerializer):
+    class Meta:
+        model = Publisher
+        fields = ("id", "name", "description", "website", "book_count")
+
+
+class AuthorBriefSerializer(serializers.ModelSerializer):
+    """Author as it is nested into a book."""
+
+    class Meta:
+        model = Author
+        fields = ("id", "name")
+
+
+class PublisherBriefSerializer(serializers.ModelSerializer):
+    """Publisher as it is nested into a book."""
+
+    class Meta:
+        model = Publisher
+        fields = ("id", "name")
+
+
+class ISBNSerializerField(serializers.CharField):
+    """Normalizes before the validators run, so uniqueness is checked on the stored form."""
+
+    def to_internal_value(self, data):
+        return normalize_isbn(super().to_internal_value(data))
 
 
 class BookSerializer(serializers.ModelSerializer):
-    """Reads return the nested category, writes take ``category_id``."""
+    """Reads return nested objects, writes take ``category_id``, ``publisher_id`` and ``author_ids``."""
 
+    author = serializers.CharField(source="author_names", read_only=True, help_text="All authors as text.")
+    authors = AuthorBriefSerializer(many=True, read_only=True)
+    author_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Author.objects.all(), source="authors", many=True, allow_empty=False, write_only=True,
+    )
+    publisher = PublisherBriefSerializer(read_only=True)
+    publisher_id = serializers.PrimaryKeyRelatedField(
+        queryset=Publisher.objects.all(), source="publisher", write_only=True, required=False, allow_null=True,
+    )
     category = CategoryBriefSerializer(read_only=True)
     category_id = serializers.PrimaryKeyRelatedField(
         queryset=Category.objects.all(), source="category", write_only=True,
@@ -36,11 +83,23 @@ class BookSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Book
-        fields = ("id", "title", "author", "price", "description", "stock", "category", "category_id")
+        fields = (
+            "id", "title", "author", "authors", "author_ids", "publisher", "publisher_id", "isbn", "year",
+            "language", "pages", "cover", "price", "description", "stock", "category", "category_id",
+        )
+
+    def build_standard_field(self, field_name, model_field):
+        field_class, kwargs = super().build_standard_field(field_name, model_field)
+        return (ISBNSerializerField if field_name == "isbn" else field_class), kwargs
+
+    def validate_isbn(self, value):
+        return value or None  # an empty string would break uniqueness
 
 
 class BookBriefSerializer(serializers.ModelSerializer):
     """Book as it is nested into a cart item."""
+
+    author = serializers.CharField(source="author_names", read_only=True)
 
     class Meta:
         model = Book

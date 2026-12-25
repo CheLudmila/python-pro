@@ -50,7 +50,7 @@ def test_registration_form_label_is_translated(lang, label):
 
 def test_book_form_valid_and_saves():
     category = CategoryFactory()
-    form = BookForm({"title": "T", "author": "A", "category": category.pk,
+    form = BookForm({"title": "T", "new_authors": "A", "category": category.pk,
                      "price": "10.00", "stock": 3, "description": ""})
     assert form.is_valid(), form.errors
     assert form.save().category == category
@@ -59,7 +59,7 @@ def test_book_form_valid_and_saves():
 @pytest.mark.parametrize("field, value", [("price", "-1"), ("stock", "-5"), ("title", "")])
 def test_book_form_rejects_invalid_values(field, value):
     category = CategoryFactory()
-    data = {"title": "T", "author": "A", "category": category.pk, "price": "10", "stock": 1}
+    data = {"title": "T", "new_authors": "A", "category": category.pk, "price": "10", "stock": 1}
     data[field] = value
     form = BookForm(data)
     assert not form.is_valid()

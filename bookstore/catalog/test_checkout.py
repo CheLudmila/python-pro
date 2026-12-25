@@ -18,7 +18,7 @@ from .models import Book, Category
 class CheckoutTests(TestCase):
     def setUp(self):
         self.book = Book.objects.create(
-            title="Django", author="Author", price="42.50", stock=3,
+            title="Django", price="42.50", stock=3,
             category=Category.objects.create(name="Web", slug="web"),
         )
         self.user = get_user_model().objects.create_user(

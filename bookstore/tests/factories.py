@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from factory.django import DjangoModelFactory
 
-from catalog.models import Book, Category, Order, OrderItem
+from catalog.models import Author, Book, Category, Order, OrderItem, Publisher
 
 TEST_PASSWORD = "S3cure-pass-for-tests"
 
@@ -31,7 +31,23 @@ class CategoryFactory(DjangoModelFactory):
     slug = factory.Sequence(lambda n: f"category-{n}")
 
 
+class AuthorFactory(DjangoModelFactory):
+    class Meta:
+        model = Author
+
+    name = factory.Sequence(lambda n: f"Author {n}")
+
+
+class PublisherFactory(DjangoModelFactory):
+    class Meta:
+        model = Publisher
+
+    name = factory.Sequence(lambda n: f"Publisher {n}")
+
+
 class BookFactory(DjangoModelFactory):
+    """``author="Name"`` is a shortcut for a book with one author; ``author=None`` leaves it without any."""
+
     class Meta:
         model = Book
 
@@ -41,6 +57,17 @@ class BookFactory(DjangoModelFactory):
     stock = 5
     description = factory.Faker("sentence")
     category = factory.SubFactory(CategoryFactory)
+
+    @classmethod
+    def _build(cls, model_class, *args, author=None, **kwargs):
+        return super()._build(model_class, *args, **kwargs)
+
+    @classmethod
+    def _create(cls, model_class, *args, author=None, **kwargs):
+        book = super()._create(model_class, *args, **kwargs)
+        if author:
+            book.authors.add(Author.objects.filter(name=author).first() or Author.objects.create(name=author))
+        return book
 
 
 class OrderFactory(DjangoModelFactory):

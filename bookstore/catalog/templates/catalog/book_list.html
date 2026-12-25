@@ -5,9 +5,9 @@
 <h1 class="mb-4">{% translate "Book catalog" %}</h1>
 <p class="text-body-secondary">{% blocktranslate count counter=paginator.count %}{{ counter }} book found{% plural %}{{ counter }} books found{% endblocktranslate %}</p>
 <form method="get" class="card card-body mb-4">
-  <div class="row g-3 align-items-end">
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 align-items-end">
     {% for field in filter_form %}
-      <div class="col-md">
+      <div class="col">
         {% if field.name == "in_stock" %}
           <div class="form-check mb-2">{{ field }} {{ field.label_tag }}</div>
         {% else %}
@@ -17,41 +17,12 @@
         {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
       </div>
     {% endfor %}
-    <div class="col-md-auto">
+    <div class="col">
       <button class="btn btn-primary" type="submit">{% translate "Apply" %}</button>
       <a class="btn btn-outline-secondary" href="{% url 'catalog:book_list' %}">{% translate "Reset" %}</a>
     </div>
   </div>
 </form>
-<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
-  {% for book in books %}
-    <div class="col">
-      <article class="card h-100">
-        <div class="card-body">
-          <p class="text-body-secondary small mb-2">{{ book.category }}</p>
-          <h2 class="h5"><a class="stretched-link" href="{% url 'catalog:book_detail' book.pk %}">{{ book.title }}</a></h2>
-          <p class="mb-2">{{ book.author }}</p>
-          <p class="mb-0"><strong>{{ book.price }} {% translate "UAH" %}</strong> ·
-            {% if book.stock %}{% translate "In stock" %}{% else %}{% translate "Out of stock" %}{% endif %}
-          </p>
-        </div>
-      </article>
-    </div>
-  {% empty %}
-    <p class="col">{% translate "No books found." %}</p>
-  {% endfor %}
-</div>
-{% if is_paginated %}
-<nav class="mt-4" aria-label="{% translate 'Catalog pages' %}">
-  <ul class="pagination flex-wrap align-items-center">
-    {% if page_obj.has_previous %}
-      <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">{% translate "Previous" %}</a></li>
-    {% endif %}
-    <li class="page-item active"><span class="page-link" aria-current="page">{% blocktranslate with number=page_obj.number total=paginator.num_pages %}{{ number }} of {{ total }}{% endblocktranslate %}</span></li>
-    {% if page_obj.has_next %}
-      <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.next_page_number %}">{% translate "Next" %}</a></li>
-    {% endif %}
-  </ul>
-</nav>
-{% endif %}
+{% include "catalog/_book_cards.html" %}
+{% include "catalog/_pagination.html" %}
 {% endblock %}

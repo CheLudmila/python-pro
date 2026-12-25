@@ -55,12 +55,12 @@ def test_book_create_requires_login_and_permission(client, user, category):
 def test_editor_can_create_update_and_delete_book(client, editor, category):
     client.force_login(editor)
     response = client.post(reverse("catalog:book_create"), {
-        "title": "New", "author": "Me", "category": category.pk, "price": "9.99", "stock": 1,
+        "title": "New", "new_authors": "Me", "category": category.pk, "price": "9.99", "stock": 1,
     })
     book = Book.objects.get(title="New")
     assert response.status_code == 302 and response.url == reverse("catalog:book_detail", args=[book.pk])
     client.post(reverse("catalog:book_update", args=[book.pk]), {
-        "title": "Renamed", "author": "Me", "category": category.pk, "price": "9.99", "stock": 1,
+        "title": "Renamed", "new_authors": "Me", "category": category.pk, "price": "9.99", "stock": 1,
     })
     book.refresh_from_db()
     assert book.title == "Renamed"

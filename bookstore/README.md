@@ -20,6 +20,9 @@ docker compose up --build --wait
 
 ### Одноразове перенесення з SQLite
 
+Спершу оновіть схему самого SQLite-файлу (`manage.py migrate` без `POSTGRES_HOST`), бо імпорт
+читає його поточними моделями. Файли обкладинок з теки `media/` імпорт не переносить.
+
 Виконайте імпорт у нову базу PostgreSQL до початку роботи з каталогом.
 Джерело `bookstore.sqlite3` монтується в режимі читання. Перед імпортом
 зупиніть процеси, які записують у цей SQLite-файл.
@@ -52,6 +55,16 @@ http://127.0.0.1:8000/admin/ з обліковими даними, які зад
 `createsuperuser`. Створіть категорію в адмінці, потім поверніться
 до каталогу й натисніть «Додати книгу».
 
+## Демонстраційні дані
+
+```powershell
+.\.venv\Scripts\python.exe manage.py seed_demo
+```
+
+У Docker: `docker compose exec web python manage.py seed_demo`. Команда додає 25 книг, авторів,
+видавництва, категорії й намальовані обкладинки. Повторний запуск не змінює наявні записи.
+Назви та автори справжні; видавництва, ціни, залишки, роки видань та ISBN вигадані.
+
 ## Облікові записи та права
 
 - `/accounts/register/` створює обліковий запис без прав редагування.
@@ -59,7 +72,7 @@ http://127.0.0.1:8000/admin/ з обліковими даними, які зад
 - Кнопка «Вийти» надсилає POST на `/accounts/logout/`.
 
 Міграція створює групу `Catalog editors` з правами `catalog.add_book`,
-`catalog.change_book` і `catalog.delete_book`. Увійдіть у `/admin/` як
+`catalog.change_book`, `catalog.delete_book` та такими самими правами на авторів і видавництва. Увійдіть у `/admin/` як
 суперкористувач, відкрийте обліковий запис у розділі Accounts і додайте
 його до групи. Там само можна призначати окремі дозволи. Читання каталогу
 доступне всім.
@@ -89,8 +102,11 @@ Middleware пише в консоль HTTP-метод, ім’я маршрут�
 | `/books/add/` | CreateView | `catalog:book_create` |
 | `/books/<pk>/edit/` | UpdateView | `catalog:book_update` |
 | `/books/<pk>/delete/` | DeleteView | `catalog:book_delete` |
+| `/authors/`, `/authors/<pk>/` | ListView | `catalog:author_list`, `catalog:author_detail` |
+| `/publishers/`, `/publishers/<pk>/` | ListView | `catalog:publisher_list`, `catalog:publisher_detail` |
 
-Пошук за назвою або автором, категорію й наявність можна поєднувати.
+Пошук за назвою або автором, категорію, автора, видавництво, мову, межі ціни
+й наявність можна поєднувати; список сортується за назвою, ціною, роком або новизною.
 У списку відображаються 12 книг на сторінку; посилання пагінації
 зберігають параметри фільтра. Змінювати каталог можуть користувачі
 з відповідними правами Django. Видалення потребує підтвердження через POST.
@@ -105,7 +121,19 @@ Bootstrap CSS завантажується з CDN, а власний CSS —
 ## Моделі
 
 - `Category`: `name`, унікальний `slug` для URL.
-- `Book`: `title`, `author`, `price`, необов'язковий `description`, `stock`, `category`.
+- `Author`: `name`, `bio`.
+- `Publisher`: унікальна `name`, `description`, `website`.
+- `Book`: `title`, `authors`, `publisher`, `isbn`, `year`, `language`, `pages`, `cover`, `price`,
+  `description`, `stock`, `category`.
+
+Книга може мати кількох авторів (`ManyToManyField`) і одне видавництво. Видавництво з книгами
+видалити не можна (`PROTECT`); автора з книгами не дають видалити API та адмінка.
+ISBN можна вводити з дефісами або у форматі ISBN-10: у базі він зберігається як 13 цифр.
+Обкладинка — зображення до 2 МБ у теці `media/covers/`; без неї сайт показує назву на тлі.
+
+Міграції `0005`–`0007` переносять авторів зі старого текстового поля: одне значення стає
+одним автором, бо «Прізвище, Ім'я» не відрізнити від двох імен. Книги з кількома
+авторами після перенесення розділіть в адмінці.
 
 Кожна книга належить одній категорії через `ForeignKey`. Зворотний зв'язок:
 `category.books.all()`. Категорію з книгами видалити не можна (`PROTECT`).
@@ -193,8 +221,8 @@ list(category_statistics().values(
 
 `available_count` — кількість найменувань у наявності, `total_stock` — сума
 примірників. Порожня категорія має нульові лічильники та `average_price=None`.
-SQLite має обмеження пошуку без урахування регістру для кирилиці;
-для майбутнього каталогу варто налаштувати відповідний пошук у PostgreSQL.
+Вбудований у SQLite `LIKE` не враховує регістр лише для латиниці, тому `catalog/apps.py`
+замінює його: пошук «кобзар» знаходить «Кобзар».
 
 ## Міграції та перевірки
 
@@ -286,6 +314,10 @@ SQLite має обмеження пошуку без урахування рег
 | | POST, PUT, PATCH, DELETE | адміністратор (`is_staff`) |
 | `/api/v1/categories/`, `categories/<id>/` | GET | усі |
 | | POST, PUT, PATCH, DELETE | адміністратор (`is_staff`) |
+| `/api/v1/authors/`, `authors/<id>/` | GET | усі |
+| | POST, PUT, PATCH, DELETE | адміністратор (`is_staff`) |
+| `/api/v1/publishers/`, `publishers/<id>/` | GET | усі |
+| | POST, PUT, PATCH, DELETE | адміністратор (`is_staff`) |
 | `/api/v1/cart/` | GET | власник |
 | `/api/v1/cart/clear/` | DELETE | власник |
 | `/api/v1/cart/items/`, `cart/items/<id>/` | GET, POST, PATCH, DELETE | власник |
@@ -301,8 +333,12 @@ SQLite має обмеження пошуку без урахування рег
   необов'язкове: за замовчуванням береться email користувача. Оплачене замовлення не можна
   змінити, а замовлення з розпочатою оплатою — видалити (409).
 - **Пагінація.** 20 записів на сторінку, `?page=2`.
-- **Фільтри книг.** `category` (slug), `author`, `price_min`, `price_max`, `in_stock`, `search`,
-  `ordering` (`title`, `author`, `price`, `stock`; `-price` — за спаданням).
+- **Автори книги.** Для запису передайте `author_ids` (список) і, за потреби, `publisher_id`.
+  У відповіді `authors` — список, `author` — ті самі імена одним рядком. Обкладинку (`cover`)
+  надсилайте як `multipart/form-data`.
+- **Фільтри книг.** `category` (slug), `author` (частина імені), `author_id`, `publisher` (id), `language`,
+  `year_min`, `year_max`, `price_min`, `price_max`, `in_stock`, `search`,
+  `ordering` (`title`, `price`, `stock`, `year`; `-price` — за спаданням).
 - **Фільтри замовлень.** `paid`, `created_after`, `created_before`, `search`, `ordering`.
 - **Throttling.** 100 запитів на годину для анонімів, 1000 — для користувачів, 10 спроб входу
   на хвилину. Змінюється через `API_THROTTLE_ANON`, `API_THROTTLE_USER`, `API_THROTTLE_LOGIN`.

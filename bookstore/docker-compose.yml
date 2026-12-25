@@ -2,10 +2,13 @@ services:
   web:
     build: .
     env_file: .env
+    environment:
+      DJANGO_SERVE_MEDIA: ${DJANGO_SERVE_MEDIA:-1}
     ports:
       - "127.0.0.1:${WEB_PORT:-8000}:8000"
     volumes:
       - static_data:/app/staticfiles
+      - media_data:/app/media
     depends_on:
       db:
         condition: service_healthy
@@ -43,3 +46,4 @@ services:
 volumes:
   postgres_data:
   static_data:
+  media_data:

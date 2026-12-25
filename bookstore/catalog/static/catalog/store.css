@@ -5,3 +5,34 @@ body {
 .book-form {
   max-width: 42rem;
 }
+
+.book-cover {
+  aspect-ratio: 2 / 3;
+  border-radius: var(--bs-card-inner-border-radius, 0.375rem);
+  display: block;
+  object-fit: cover;
+  width: 100%;
+}
+
+.book-cover-empty {
+  align-items: center;
+  background: linear-gradient(160deg, #33415c, #5c677d);
+  color: #fff;
+  display: flex;
+  font-family: Georgia, serif;
+  font-size: 1.25rem;
+  justify-content: center;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+  text-align: center;
+}
+
+.book-facts {
+  display: grid;
+  gap: 0.25rem 1rem;
+  grid-template-columns: max-content 1fr;
+}
+
+.book-facts dd {
+  margin: 0;
+}

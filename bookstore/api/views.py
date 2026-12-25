@@ -13,14 +13,14 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from catalog.checkout import fill_order
 from catalog.models import Book, Cart, CartItem, Order
-from catalog.queries import category_statistics
+from catalog.queries import authors_with_book_count, category_statistics, publishers_with_book_count
 
 from .exceptions import Conflict
 from .filters import BookFilter, OrderFilter
 from .permissions import IsOwnerOrReadOnly
 from .serializers import (
-    BookSerializer, CartItemSerializer, CartItemUpdateSerializer, CartSerializer, CategorySerializer,
-    OrderSerializer,
+    AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer, CartSerializer,
+    CategorySerializer, OrderSerializer, PublisherSerializer,
 )
 
 
@@ -55,14 +55,47 @@ class CategoryViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
             raise Conflict(_("A category that contains books cannot be deleted.")) from error
 
 
-class BookViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
-    """Book catalog with filters, search by title or author, and ordering."""
+class AuthorViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
+    """Authors. An author who still has books cannot be deleted (409)."""
 
-    queryset = Book.objects.select_related("category")
+    queryset = authors_with_book_count()
+    serializer_class = AuthorSerializer
+    search_fields = ("name",)
+    ordering_fields = ("name", "book_count")
+
+    def perform_destroy(self, instance):
+        # The database would allow it and leave the books without this author.
+        if instance.books.exists():
+            raise Conflict(_("An author who has books cannot be deleted."))
+        instance.delete()
+
+
+class PublisherViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
+    """Publishers. A publisher that still has books cannot be deleted (409)."""
+
+    queryset = publishers_with_book_count()
+    serializer_class = PublisherSerializer
+    search_fields = ("name",)
+    ordering_fields = ("name", "book_count")
+
+    def perform_destroy(self, instance):
+        try:
+            instance.delete()
+        except ProtectedError as error:
+            raise Conflict(_("A publisher that has books cannot be deleted.")) from error
+
+
+class BookViewSet(PublicReadAdminWriteMixin, viewsets.ModelViewSet):
+    """Book catalog with filters, search by title, author or ISBN, and ordering.
+
+    Send ``multipart/form-data`` to upload a cover.
+    """
+
+    queryset = Book.objects.with_related()
     serializer_class = BookSerializer
     filterset_class = BookFilter
-    search_fields = ("title", "author")
-    ordering_fields = ("title", "author", "price", "stock")
+    search_fields = ("title", "authors__name", "isbn")
+    ordering_fields = ("title", "price", "stock", "year")
 
 
 class CartViewSet(viewsets.GenericViewSet):
@@ -76,7 +109,7 @@ class CartViewSet(viewsets.GenericViewSet):
     @extend_schema(responses=forced_singular_serializer(CartSerializer))
     def list(self, request):
         """Return the cart with its items and total."""
-        cart, _created = Cart.objects.prefetch_related("items__book").get_or_create(user=request.user)
+        cart, _created = Cart.objects.prefetch_related("items__book__authors").get_or_create(user=request.user)
         return Response(self.get_serializer(cart).data)
 
     @extend_schema(request=None, responses={204: None})
@@ -90,7 +123,7 @@ class CartViewSet(viewsets.GenericViewSet):
 class CartItemViewSet(viewsets.ModelViewSet):
     """Items of the current user's cart. PATCH changes the quantity only."""
 
-    queryset = CartItem.objects.select_related("book")
+    queryset = CartItem.objects.select_related("book").prefetch_related("book__authors")
     permission_classes = [IsAuthenticated]
     filter_backends = []
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]

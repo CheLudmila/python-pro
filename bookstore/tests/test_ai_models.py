@@ -55,7 +55,7 @@ def test_category_ordering_ties_are_broken_by_pk():
 
 def test_book_defaults():
     # Generated with AI, reviewed and modified
-    book = Book.objects.create(title="T", author="A", price="1.00", category=CategoryFactory())
+    book = Book.objects.create(title="T", price="1.00", category=CategoryFactory())
     assert book.stock == 0
     assert book.description == ""
 
@@ -87,7 +87,7 @@ def test_book_default_ordering_is_by_title():
     assert [b.title for b in Book.objects.all()] == ["Apple", "Banana"]
 
 
-@pytest.mark.parametrize("field, limit", [("title", 255), ("author", 255)])
+@pytest.mark.parametrize("field, limit", [("title", 255)])
 def test_book_text_fields_enforce_max_length(field, limit):
     # Generated with AI, reviewed and modified
     with pytest.raises(ValidationError) as exc:

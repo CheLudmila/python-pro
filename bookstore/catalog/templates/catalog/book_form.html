@@ -3,13 +3,14 @@
 {% block title %}{% if object %}{% translate "Edit book" %}{% else %}{% translate "New book" %}{% endif %}{% endblock %}
 {% block content %}
 <h1 class="mb-4">{% if object %}{% translate "Edit book" %}{% else %}{% translate "New book" %}{% endif %}</h1>
-<form class="card card-body book-form" method="post">
+<form class="card card-body book-form" method="post" enctype="multipart/form-data">
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="text-danger">{{ error }}</p>{% endfor %}
   {% for field in form %}
     <div class="mb-3">
       <div class="mb-1">{{ field.label_tag }}</div>
       {{ field }}
+      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
       {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
     </div>
   {% endfor %}

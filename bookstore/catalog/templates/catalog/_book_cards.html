@@ -1,0 +1,20 @@
+{% load i18n %}
+<div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
+  {% for book in books %}
+    <div class="col">
+      <article class="card h-100">
+        {% include "catalog/_cover.html" %}
+        <div class="card-body">
+          <p class="text-body-secondary small mb-2">{{ book.category }}</p>
+          <h2 class="h5"><a class="stretched-link" href="{% url 'catalog:book_detail' book.pk %}">{{ book.title }}</a></h2>
+          <p class="mb-2">{{ book.author_names }}</p>
+          <p class="mb-0"><strong>{{ book.price }} {% translate "UAH" %}</strong> ·
+            {% if book.stock %}{% translate "In stock" %}{% else %}{% translate "Out of stock" %}{% endif %}
+          </p>
+        </div>
+      </article>
+    </div>
+  {% empty %}
+    <p class="col">{% translate "No books found." %}</p>
+  {% endfor %}
+</div>
