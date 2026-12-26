@@ -1,11 +1,9 @@
 """Start and finish auctions on time: ``python manage.py run_auctions``."""
 
-import time
-
 from django.core.management.base import BaseCommand
-from django.db import DatabaseError, close_old_connections
 
 from auctions.rules import tick
+from auctions.worker import INTERVAL, watch
 
 
 class Command(BaseCommand):
@@ -13,22 +11,17 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--once", action="store_true", help="Check the lots once and exit.")
-        parser.add_argument("--interval", type=float, default=5, help="Seconds between the checks (5).")
+        parser.add_argument("--interval", type=float, default=INTERVAL, help="Seconds between the checks.")
+
+    def report(self, moved):
+        self.stdout.write(f"Lots moved: {moved}.")
 
     def handle(self, *args, **options):
         if options["once"]:
-            self.stdout.write(f"Lots moved: {tick()}.")
+            self.report(tick())
             return
         self.stdout.write("Watching the auctions. Press Ctrl+C to stop.")
         try:
-            while True:
-                close_old_connections()
-                try:
-                    moved = tick()
-                    if moved:
-                        self.stdout.write(f"Lots moved: {moved}.")
-                except DatabaseError as error:  # the database is restarting: try again later
-                    self.stderr.write(str(error))
-                time.sleep(options["interval"])
+            watch(options["interval"], self.report)
         except KeyboardInterrupt:
             self.stdout.write("Stopped.")

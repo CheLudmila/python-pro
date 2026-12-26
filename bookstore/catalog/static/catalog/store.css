@@ -573,10 +573,102 @@ form[aria-busy="true"] button {
   flex: 0 0 5.5rem;
 }
 
-.lot-state [data-countdown] {
+.lot-photo {
+  max-width: 14rem;
+}
+
+@media (max-width: 767px) {
+  .lot-photo {
+    max-width: 7rem; /* so that the bid is seen at once */
+  }
+}
+
+[data-countdown] {
   font-variant-numeric: tabular-nums;
 }
 
+.lot-how {
+  display: grid;
+  gap: 1rem 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.lot-steps {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(3, 1fr);
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.lot-steps li {
+  border-top: 4px solid var(--bs-border-color);
+  color: var(--bs-secondary-color);
+  padding-top: 0.4rem;
+}
+
+.lot-steps strong,
+.lot-steps span {
+  display: block;
+}
+
+.lot-steps span {
+  font-size: 0.875rem;
+}
+
+.lot-steps .lot-step-done {
+  border-color: var(--bs-success-border-subtle);
+}
+
+.lot-steps .lot-step-now {
+  border-color: var(--bs-success);
+  color: inherit;
+}
+
+.lot-panel {
+  background: var(--site-field);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+}
+
+.lot-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.5rem;
+  margin-bottom: 1rem;
+}
+
+.lot-numbers > div > span,
+.lot-numbers small {
+  color: var(--bs-secondary-color);
+  display: block;
+}
+
+.lot-numbers > div > strong {
+  font-size: 1.5rem;
+}
+
+.lot-length {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: 7rem 10rem;
+}
+
+#id_step_kind label {
+  display: block;
+  padding: 0.25rem 0;
+}
+
 #bid-form {
-  max-width: 24rem;
+  max-width: 26rem;
+}
+
+@media (min-width: 992px) {
+  .lot-summary {
+    position: sticky;
+    top: 9.5rem; /* below the header */
+  }
 }

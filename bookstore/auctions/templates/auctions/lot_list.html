@@ -3,30 +3,42 @@
 {% block title %}{% translate "Auctions" %} · {% translate "Bookstore" %}{% endblock %}
 {% block content %}
 <h1 class="mb-3">{% translate "Auctions of rare books" %}</h1>
-<ul class="nav nav-tabs mb-4">
-  <li class="nav-item"><a class="nav-link {% if not past %}active{% endif %}" href="{% url 'auctions:lot_list' %}">{% translate "Running" %}</a></li>
-  <li class="nav-item"><a class="nav-link {% if past %}active{% endif %}" href="?state=past">{% translate "Finished" %}</a></li>
-</ul>
-<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+{% include "auctions/_tabs.html" %}
+{% if not past %}
+  <section class="card card-body mb-4" id="how-it-works">
+    <h2 class="h5">{% translate "How it works" %}</h2>
+    <ol class="lot-how">
+      <li><strong>{% translate "Make an entry" %}</strong><br>{% translate "Choose a lot and enter your first bid. Without it you cannot take part in the bidding." %}</li>
+      <li><strong>{% translate "Raise the price" %}</strong><br>{% translate "When the bidding starts, you will get an email. Beat the bids of the others until the time is over." %}</li>
+      <li><strong>{% translate "Buy the book" %}</strong><br>{% translate "The highest bid wins. The winner chooses the delivery and pays for the order." %}</li>
+    </ol>
+  </section>
+{% endif %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
   {% for lot in lots %}
     <div class="col">
       <article class="card h-100">
         <div class="card-body d-flex gap-3">
           <div class="lot-cover">{% include "catalog/_cover.html" with book=lot.book %}</div>
-          <div>
+          <div class="d-flex flex-column flex-grow-1">
             <h2 class="h5"><a class="stretched-link" href="{{ lot.get_absolute_url }}">{{ lot.book|local:"title" }}</a></h2>
             <p class="text-body-secondary mb-2">{{ lot.book.local_author_names }}</p>
-            <p class="mb-2"><span class="badge text-wrap text-start {% if lot.status == 'trading' %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ lot.stage }}</span></p>
-            <p class="mb-1">{% if lot.shows_bids and lot.top_amount %}{% translate "Current price" %}: <strong>{{ lot.top_amount }} {% translate "UAH" %}</strong>{% else %}{% translate "Minimum bid" %}: <strong>{{ lot.min_bid }} {% translate "UAH" %}</strong>{% endif %}</p>
-            {% if not past %}
-              <p class="small text-body-secondary mb-0">{% if lot.status == "trading" %}{% translate "Bidding ends" %}: {{ lot.ends_at|date:"d.m.Y H:i" }}{% else %}{% translate "Bidding starts" %}: {{ lot.starts_at|date:"d.m.Y H:i" }}{% endif %}</p>
-            {% endif %}
+            <p class="mb-2"><span class="badge text-wrap text-start {% if lot.status == 'trading' %}text-bg-success{% elif lot.takes_entries %}text-bg-primary{% else %}text-bg-secondary{% endif %}">{{ lot.stage }}</span></p>
+            <p class="mb-1">{% if lot.shows_bids and lot.top_amount %}{% if past %}{% translate "Highest bid" %}{% else %}{% translate "Current price" %}{% endif %}: <strong>{{ lot.top_amount }} {% translate "UAH" %}</strong>{% else %}{% translate "Minimum bid" %}: <strong>{{ lot.min_bid }} {% translate "UAH" %}</strong>{% endif %}</p>
+            {% if lot.takes_entries %}<p class="small text-body-secondary">{% translate "Entries end in" %} <span data-countdown="{{ lot.entries_until|date:'c' }}">{{ lot.entries_until|timeuntil }}</span></p>
+            {% elif lot.takes_raises %}<p class="small text-body-secondary">{% translate "Bidding ends in" %} <span data-countdown="{{ lot.ends_at|date:'c' }}">{{ lot.ends_at|timeuntil }}</span></p>
+            {% elif lot.status == "open" %}<p class="small text-body-secondary">{% translate "Bidding starts" %}: {{ lot.starts_at|date:"d.m.Y H:i" }}</p>{% endif %}
+            {# The whole card is a link; this only shows what can be done there. #}
+            {% if lot.takes_entries or lot.takes_raises %}<span class="btn btn-success btn-sm align-self-start mt-auto" aria-hidden="true">{% if lot.takes_entries %}{% translate "Make an entry" %}{% else %}{% translate "Go to the bidding" %}{% endif %}</span>{% endif %}
           </div>
         </div>
       </article>
     </div>
   {% empty %}
-    <p class="col">{% if past %}{% translate "There are no finished auctions yet." %}{% else %}{% translate "There are no auctions now." %}{% endif %}</p>
+    <div class="col-12">
+      <p>{% if past %}{% translate "There are no finished auctions yet." %}{% else %}{% translate "There are no auctions now." %}{% endif %}</p>
+      {% if perms.auctions.add_lot and not past %}<a class="btn btn-primary" href="{% url 'auctions:lot_create' %}">{% translate "New auction" %}</a>{% endif %}
+    </div>
   {% endfor %}
 </div>
 {% include "catalog/_pagination.html" %}

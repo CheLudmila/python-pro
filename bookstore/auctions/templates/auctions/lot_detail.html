@@ -3,21 +3,21 @@
 {% block title %}{{ lot.book|local:"title" }} · {% translate "Auctions" %}{% endblock %}
 {% block content %}
 <a href="{% url 'auctions:lot_list' %}">{% translate "All auctions" %}</a>
-{% if lot.status == "draft" %}<div class="alert alert-warning mt-3">{% translate "Customers do not see this lot yet." %}</div>{% endif %}
+{% if perms.auctions.view_lot %} · <a href="{% url 'auctions:lot_plan' %}">{% translate "Plan auctions" %}</a>{% endif %}
+{% if lot.status == "draft" %}
+  <div class="alert alert-warning mt-3">{% translate "Customers do not see this lot yet." %}
+    {% if perms.auctions.change_lot %}<a class="alert-link" href="{% url 'auctions:lot_update' lot.pk %}">{% translate "Edit and publish" %}</a>{% endif %}</div>
+{% endif %}
 <article class="card mt-3">
   <div class="card-body row g-4">
-    <div class="col-md-4 col-lg-3">{% include "catalog/_cover.html" with book=lot.book %}</div>
+    <div class="col-md-4 col-lg-3">
+      <div class="lot-photo">{% include "catalog/_cover.html" with book=lot.book %}</div>
+    </div>
     <div class="col-md-8 col-lg-9">
-      <h1>{{ lot.book|local:"title" }}</h1>
+      <h1 class="mb-1">{{ lot.book|local:"title" }}</h1>
       <p>{{ lot.book.local_author_names }} · <a href="{% url 'catalog:book_detail' lot.book_id %}">{% translate "About the book" %}</a></p>
-      {% if lot.text %}{{ lot|local:"text"|linebreaks }}{% endif %}
-      <dl class="book-facts">
-        <dt>{% translate "Minimum bid" %}</dt><dd>{{ lot.min_bid }} {% translate "UAH" %}</dd>
-        <dt>{% translate "Bid step" %}</dt><dd>{{ lot.step }} {% translate "UAH" %}{% if lot.step_kind == "percent" %} ({{ lot.step_value.normalize|floatformat:"-2" }}%){% endif %}</dd>
-        <dt>{% translate "Entries" %}</dt><dd>{{ lot.entries_from|date:"d.m.Y H:i:s" }} – {{ lot.entries_until|date:"d.m.Y H:i:s" }}</dd>
-        <dt>{% translate "Bidding" %}</dt><dd>{{ lot.starts_at|date:"d.m.Y H:i:s" }} – {{ lot.ends_at|date:"d.m.Y H:i:s" }}</dd>
-      </dl>
       {% include "auctions/_live.html" %}
+      {% if lot.text %}<h2 class="h5 mt-4">{% translate "Description of the copy" %}</h2>{{ lot|local:"text"|linebreaks }}{% endif %}
     </div>
   </div>
 </article>

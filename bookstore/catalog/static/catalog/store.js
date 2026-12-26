@@ -31,6 +31,7 @@
     const typed = new Map(checkoutFields(current).map((field) => [field.name, field.value]));
     const focused = current.contains(document.activeElement) ? document.activeElement : null;
     current.replaceWith(fresh);
+    showCountdowns();
     for (const field of checkoutFields(fresh)) {
       if (typed.has(field.name)) field.value = typed.get(field.name);
     }
@@ -153,7 +154,6 @@
           // A bid sent meanwhile has already brought a newer state.
           if (fresh && waiting === 0 && region.isConnected && fresh.dataset.version !== region.dataset.version) {
             replaceRegion(region, document.adoptNode(fresh));
-            showCountdowns();
           }
         }
       } catch { /* no connection now */ }
@@ -170,8 +170,8 @@
     }
   }
 
-  if (document.querySelector("[data-live-poll]")) {
-    setTimeout(poll, 3000);
+  if (document.querySelector("[data-live-poll]")) setTimeout(poll, 3000);
+  if (document.querySelector("[data-countdown], [data-live-poll]")) {
     showCountdowns();
     setInterval(showCountdowns, 1000);
   }

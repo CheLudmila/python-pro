@@ -1,0 +1,45 @@
+{% extends "catalog/base.html" %}
+{% load i18n l10n localized %}
+{% block title %}{% translate "Plan auctions" %} · {% translate "Bookstore" %}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="mb-0">{% translate "Plan auctions" %}</h1>
+  {% if perms.auctions.add_lot %}<a class="btn btn-primary" href="{% url 'auctions:lot_create' %}">{% translate "New auction" %}</a>{% endif %}
+</div>
+{% include "auctions/_tabs.html" %}
+{% if lots %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>{% translate "Book" %}</th><th>{% translate "Status" %}</th><th>{% translate "Bidding" %}</th><th>{% translate "Highest bid, UAH" %}</th><th>{% translate "Participants" %}</th><th></th></tr></thead>
+      <tbody>
+        {% for lot in lots %}
+          <tr>
+            <td><a href="{{ lot.get_absolute_url }}">{{ lot.book|local:"title" }}</a></td>
+            <td>{{ lot.stage }}</td>
+            <td>{{ lot.starts_at|date:"d.m.Y H:i" }} –<br>{{ lot.ends_at|date:"d.m.Y H:i" }}</td>
+            <td>{{ lot.top_amount|default_if_none:"—" }}</td>
+            <td>{{ lot.participant_count }}</td>
+            <td>
+              <div class="d-flex flex-wrap gap-2">
+                {% if perms.auctions.change_lot %}
+                  {% if lot.status == "draft" %}
+                    <form method="post" action="{% url 'auctions:lot_publish' lot.pk %}">{% csrf_token %}<button class="btn btn-success btn-sm" type="submit">{% translate "Publish" %}</button></form>
+                  {% endif %}
+                  <a class="btn btn-outline-secondary btn-sm" href="{% url 'auctions:lot_update' lot.pk %}">{% translate "Edit" %}</a>
+                {% endif %}
+                {% if perms.auctions.add_lot %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'auctions:lot_create' %}?copy={{ lot.pk|unlocalize }}">{% translate "Repeat" %}</a>{% endif %}
+                {% if perms.auctions.change_lot and lot.is_live %}
+                  <form method="post" action="{% url 'auctions:lot_cancel' lot.pk %}" onsubmit="return confirm(this.dataset.question)" data-question="{% translate 'Cancel this auction? The participants will get an email.' %}">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" type="submit">{% translate "Cancel auction" %}</button></form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "catalog/_pagination.html" %}
+{% else %}
+  <p>{% translate "There are no auctions yet." %}</p>
+{% endif %}
+{% endblock %}

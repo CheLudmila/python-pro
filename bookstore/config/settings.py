@@ -65,10 +65,10 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "auctions.apps.AuctionsConfig",  # before staticfiles: it has its own runserver
     "django.contrib.staticfiles",
     "catalog.apps.CatalogConfig",
     "accounts",
-    "auctions.apps.AuctionsConfig",
     "rest_framework",
     "django_filters",
     "drf_spectacular",

@@ -1,0 +1,7 @@
+<div class="mb-3">
+  {% if field.use_fieldset %}<fieldset><legend class="form-label fs-6 mb-1">{{ field.label }}</legend>{% else %}<label class="form-label mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>{% endif %}
+  {{ field }}
+  {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+  {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+  {% if field.use_fieldset %}</fieldset>{% endif %}
+</div>

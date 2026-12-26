@@ -11,7 +11,7 @@ import stripe
 from django.contrib.auth.models import Group
 from django.core import mail
 from django.core.exceptions import ValidationError
-from django.core.management import call_command
+from django.core.management import call_command, get_commands, load_command_class
 from django.db import connection
 from django.test import Client
 from django.urls import reverse
@@ -369,7 +369,7 @@ def test_one_broken_lot_does_not_stop_the_others(lot):
 def test_command(lot, capsys):
     call_command("run_auctions", once=True)
     assert "Lots moved: 0." in capsys.readouterr().out
-    with patch("auctions.management.commands.run_auctions.time.sleep", side_effect=KeyboardInterrupt):
+    with patch("auctions.worker.time.sleep", side_effect=KeyboardInterrupt):
         call_command("run_auctions")
     assert "Stopped." in capsys.readouterr().out
 
@@ -458,6 +458,129 @@ def test_book_page_leads_to_the_auction_and_the_book_cannot_be_deleted(client, l
     client.force_login(editor)
     response = client.post(reverse("catalog:book_delete", args=[lot.book_id]), follow=True)
     assert "видалити не можна" in response.content.decode()
+
+
+# Planning on the website
+
+def plan_data(book, **changes):
+    return {
+        "book": book.pk, "min_bid": "1000", "step_kind": "percent", "step_value": "5",
+        "entries_length_0": "2", "entries_length_1": "1", "bidding_length_0": "3", "bidding_length_1": "60",
+        "pause_0": "0", "pause_1": "1", "entries_from": "",
+        **changes,
+    }
+
+
+def test_plan_and_publish(client, manager):
+    client.force_login(manager)
+    book, add, plan = BookFactory(stock=1), reverse("auctions:lot_create"), reverse("auctions:lot_plan")
+    assert "Аукціонів ще немає" in client.get(plan).content.decode()
+    assert client.get(add, {"book": book.pk}).context["form"]["book"].value() == str(book.pk)
+    assert client.get(add, {"book": "x", "copy": "x"}).status_code == 200
+    for name in ("entries_length_0", "bidding_length_0"):
+        for value in ("", "0", "-1", "x"):
+            errors = client.post(add, plan_data(book, **{name: value})).context["form"].errors
+            assert list(errors) == [name[:-2]]
+    far = client.post(add, plan_data(book, entries_from="9999-12-31T23:59", bidding_length_1="1440"))
+    assert "entries_from" in far.context["form"].errors
+    assert not Lot.objects.exists()
+    client.post(add, plan_data(book))
+    draft = Lot.objects.get()
+    assert (draft.status, stock(draft)) == (Status.DRAFT, 1)
+    edit = reverse("auctions:lot_update", args=[draft.pk])
+    html = client.get(edit).content.decode()
+    assert 'name="bidding_length_0" value="3"' in html and '<option value="60" selected>' in html
+    response = client.post(edit, plan_data(book, min_bid="1500", pause_0="", publish="1"))
+    lot = fresh(draft)
+    assert (response.url, lot.status, lot.min_bid, stock(lot)) == (lot.get_absolute_url(), Status.OPEN, 1500, 0)
+    assert abs(lot.entries_from - timezone.now()) < timedelta(minutes=1)
+    assert lot.starts_at == lot.entries_until == lot.entries_from + timedelta(minutes=2)
+    assert lot.ends_at - lot.starts_at == timedelta(hours=3)
+    assert set(client.get(edit).context["form"].fields) == {"text", "text_en"}
+    client.post(edit, {"text": "Підпис автора", "min_bid": "1"})
+    assert (fresh(lot).text, fresh(lot).min_bid) == ("Підпис автора", 1500)
+    client.post(reverse("auctions:lot_cancel", args=[lot.pk]))
+    assert (fresh(lot).status, stock(lot)) == (Status.CANCELLED, 1)
+    copy = client.get(add, {"copy": lot.pk}).context["form"].initial
+    assert (copy["book"], copy["bidding_length"]) == (book, timedelta(hours=3)) and "entries_from" not in copy
+    assert "Скасовано" in client.get(plan).content.decode()
+
+
+def test_plan_for_later(client, manager):
+    client.force_login(manager)
+    begin = timezone.localtime().replace(second=0, microsecond=0) + timedelta(days=2)
+    data = plan_data(BookFactory(), entries_from=begin.strftime("%Y-%m-%dT%H:%M"), pause_0="1", pause_1="1440")
+    client.post(reverse("auctions:lot_create"), data)
+    lot = Lot.objects.get()
+    assert (lot.entries_from, lot.starts_at - lot.entries_until) == (begin, timedelta(days=1))
+    form = client.get(reverse("auctions:lot_update", args=[lot.pk])).context["form"]
+    assert begin.strftime("%Y-%m-%dT%H:%M") in str(form["entries_from"])
+    client.post(reverse("auctions:lot_publish", args=[lot.pk]))
+    assert (fresh(lot).status, fresh(lot).entries_from) == (Status.OPEN, begin)
+    assert "Ставки ще не приймаються" in client.get(lot.get_absolute_url()).content.decode()
+
+
+def test_a_late_beginning(client, manager):
+    client.force_login(manager)
+    data = plan_data(BookFactory(), entries_from="2020-01-01T10:00")
+    response = client.post(reverse("auctions:lot_create"), data | {"publish": "1"}, follow=True)
+    assert "Час подання початкових ставок уже минув" in response.content.decode()
+    lot = Lot.objects.get()
+    assert lot.status == Status.DRAFT
+    # A draft from the list begins now and keeps its lengths.
+    client.post(reverse("auctions:lot_publish", args=[lot.pk]))
+    lot = fresh(lot)
+    assert lot.status == Status.OPEN and abs(lot.entries_from - timezone.now()) < timedelta(minutes=1)
+    assert (lot.entries_until - lot.entries_from, lot.ends_at - lot.starts_at) == (
+        timedelta(minutes=2), timedelta(hours=3),
+    )
+
+
+def test_a_draft_that_cannot_be_published_opens_for_editing(client, manager):
+    client.force_login(manager)
+    book = BookFactory(stock=1)
+    client.post(reverse("auctions:lot_create"), plan_data(book))
+    lot = Lot.objects.get()
+    type(book).objects.update(stock=0)
+    response = client.post(reverse("auctions:lot_publish", args=[lot.pk]))
+    assert response.url == reverse("auctions:lot_update", args=[lot.pk])
+    assert fresh(lot).status == Status.DRAFT
+
+
+def test_ready_bids(lot, ann, bob, client):
+    client.force_login(ann)
+    page = client.get(lot.get_absolute_url())
+    assert page.context["quick_amounts"] == [1000, 1050, 1200]
+    assert [state for _title, _dates, state in page.context["steps"]] == ["now", "next", "next"]
+    assert 'name="amount" value="1050"' in page.content.decode().replace(".00", "")
+    client.post(reverse("auctions:lot_bid", args=[lot.pk]), {"amount": "1050"})
+    place_bid(lot, bob, Decimal("1100"))
+    move(lot, Status.TRADING)
+    page = client.get(lot.get_absolute_url())
+    assert page.context["quick_amounts"] == [1150, 1200, 1350]
+    assert [state for _title, _dates, state in page.context["steps"]] == ["done", "now", "next"]
+    assert "Мої ставки" in client.get(reverse("auctions:my_bids")).content.decode()
+
+
+def test_planning_is_only_for_the_staff(auth_client, client, lot):
+    edit = reverse("auctions:lot_update", args=[lot.pk])
+    pages = [reverse("auctions:lot_plan"), reverse("auctions:lot_create"), edit]
+    for page in pages:
+        assert auth_client.get(page).status_code == 403
+        assert client.get(page).status_code == 302
+    for name in ("lot_publish", "lot_cancel"):
+        assert auth_client.post(reverse(f"auctions:{name}", args=[lot.pk])).status_code == 403
+    assert reverse("auctions:lot_plan") not in auth_client.get(reverse("auctions:lot_list")).content.decode()
+
+
+def test_development_server_keeps_the_time():
+    command = load_command_class(get_commands()["runserver"], "runserver")
+    with (
+        patch("auctions.management.commands.runserver.watch") as watch,
+        patch("django.contrib.staticfiles.management.commands.runserver.Command.inner_run") as serve,
+    ):
+        command.inner_run()
+    assert watch.called and serve.called
 
 
 # Admin and demo data
