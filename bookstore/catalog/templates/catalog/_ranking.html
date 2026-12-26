@@ -1,0 +1,17 @@
+{% load i18n %}
+{# Names with bars; both numbers are in the table, the bar shows the chosen one. #}
+<table class="ranking">
+  <thead><tr><th>{{ first }}</th><th class="text-end">{% translate "Copies" %}</th><th class="text-end">{% translate "UAH" %}</th></tr></thead>
+  <tbody>
+    {% for row in rows %}
+      <tr>
+        <td>
+          {% if row.link %}<a href="{{ row.link }}">{{ row.name }}</a>{% elif row.pk %}<a href="{% url 'catalog:book_detail' row.pk %}">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}
+          <div class="ranking-bar" style="width: {{ row.width }}%"></div>
+        </td>
+        <td class="text-end">{{ row.copies|floatformat:"0g" }}</td>
+        <td class="text-end">{{ row.money|floatformat:"0g" }}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>

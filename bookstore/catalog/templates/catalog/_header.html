@@ -58,6 +58,7 @@
           {% if perms.catalog.add_book %}<a href="{% url 'catalog:book_create' %}">{% translate "Add book" %}</a>{% endif %}
           {% if perms.auctions.view_lot %}<a href="{% url 'auctions:lot_plan' %}">{% translate "Plan auctions" %}</a>{% endif %}
           {% if perms.catalog.view_returnrequest %}<a href="{% url 'catalog:return_list' %}">{% translate "Returns" %}</a>{% endif %}
+          {% if perms.catalog.view_sales_report %}<a href="{% url 'catalog:dashboard' %}">{% translate "Dashboard" %}</a>{% endif %}
           {% if perms.catalog.view_sales_report %}<a href="{% url 'catalog:sales_report' %}">{% translate "Sales report" %}</a>{% endif %}
           {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% translate "Admin" %}</a>{% endif %}
         {% endif %}

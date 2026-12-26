@@ -2126,6 +2126,145 @@ msgid ""
 msgstr ""
 "Магазин скасував аукціон за книгу «%(title)s». Ваші ставки більше не діють."
 
+msgid "Dashboard"
+msgstr "Дашборд"
+
+msgid "Sales report and CSV"
+msgstr "Звіт про продажі та CSV"
+
+msgid "Format"
+msgstr "Формат"
+
+msgid "Paper and electronic"
+msgstr "Паперові та електронні"
+
+msgid "Paper books"
+msgstr "Паперові книги"
+
+msgid "E-books"
+msgstr "Електронні книги"
+
+msgid "Copies"
+msgstr "Примірники"
+
+msgid "pcs."
+msgstr "шт."
+
+msgid "Period"
+msgstr "Період"
+
+msgid "Show in"
+msgstr "Показувати в"
+
+msgid "Choose a period of up to 10 years."
+msgstr "Виберіть період до 10 років."
+
+msgid "Sales by day"
+msgstr "Продажі за днями"
+
+msgid "Sales by week"
+msgstr "Продажі за тижнями"
+
+msgid "Sales by month"
+msgstr "Продажі за місяцями"
+
+msgid "Sales by year"
+msgstr "Продажі за роками"
+
+msgid "Not specified"
+msgstr "Не вказано"
+
+msgid "First purchase"
+msgstr "Купили вперше"
+
+msgid "Bought before"
+msgstr "Купували раніше"
+
+msgid "Copies sold"
+msgstr "Продано примірників"
+
+msgid "Revenue for books, UAH"
+msgstr "Виторг за книги, грн"
+
+msgid "Average order without delivery, UAH"
+msgstr "Середній чек без доставки, грн"
+
+msgid "Copies returned"
+msgstr "Повернено примірників"
+
+msgid "7 days"
+msgstr "7 днів"
+
+msgid "30 days"
+msgstr "30 днів"
+
+msgid "90 days"
+msgstr "90 днів"
+
+msgid "This month"
+msgstr "Цей місяць"
+
+msgid "This year"
+msgstr "Цей рік"
+
+msgid "nothing to compare with"
+msgstr "немає з чим порівняти"
+
+msgid "no change"
+msgstr "без змін"
+
+msgid ""
+"Paid orders without cancelled ones. The change is against %(start)s – "
+"%(end)s."
+msgstr ""
+"Оплачені замовлення без скасованих. Зміну показано проти %(start)s – "
+"%(end)s."
+
+msgid "Show as a table"
+msgstr "Показати таблицею"
+
+msgid "Popular authors"
+msgstr "Популярні автори"
+
+msgid "A book with several authors is counted for each of them."
+msgstr "Книгу кількох авторів враховано кожному з них."
+
+msgid "Day of the week"
+msgstr "День тижня"
+
+msgid "An average day of the week"
+msgstr "Середні продажі за днями тижня"
+
+msgid "Buyers"
+msgstr "Покупці"
+
+msgid "Time to order more"
+msgstr "Час дозамовити"
+
+msgid "At the present pace these books will run out within 30 days."
+msgstr "За нинішнього темпу ці книги закінчаться протягом 30 днів."
+
+msgid "Days left"
+msgstr "Вистачить, днів"
+
+msgid "More such books: %(count)s"
+msgstr "Ще таких книг: %(count)s"
+
+msgid "There are enough books."
+msgstr "Книг достатньо."
+
+msgid "Not sold in this period"
+msgstr "Не продавалися за цей період"
+
+msgid "Titles in stock: %(count)s, worth %(sum)s UAH."
+msgstr "Назв у наявності: %(count)s, на суму %(sum)s грн."
+
+msgid "Worth, UAH"
+msgstr "На суму, грн"
+
+msgid "Every book in stock has been sold at least once."
+msgstr "Кожну книгу в наявності продали хоча б раз."
+
 msgid "%(counter)s review"
 msgid_plural "%(counter)s reviews"
 msgstr[0] "%(counter)s відгук"

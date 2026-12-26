@@ -2070,6 +2070,143 @@ msgid ""
 "valid."
 msgstr ""
 
+msgid "Dashboard"
+msgstr ""
+
+msgid "Sales report and CSV"
+msgstr ""
+
+msgid "Format"
+msgstr ""
+
+msgid "Paper and electronic"
+msgstr ""
+
+msgid "Paper books"
+msgstr ""
+
+msgid "E-books"
+msgstr ""
+
+msgid "Copies"
+msgstr ""
+
+msgid "pcs."
+msgstr ""
+
+msgid "Period"
+msgstr ""
+
+msgid "Show in"
+msgstr ""
+
+msgid "Choose a period of up to 10 years."
+msgstr ""
+
+msgid "Sales by day"
+msgstr ""
+
+msgid "Sales by week"
+msgstr ""
+
+msgid "Sales by month"
+msgstr ""
+
+msgid "Sales by year"
+msgstr ""
+
+msgid "Not specified"
+msgstr ""
+
+msgid "First purchase"
+msgstr ""
+
+msgid "Bought before"
+msgstr ""
+
+msgid "Copies sold"
+msgstr ""
+
+msgid "Revenue for books, UAH"
+msgstr ""
+
+msgid "Average order without delivery, UAH"
+msgstr ""
+
+msgid "Copies returned"
+msgstr ""
+
+msgid "7 days"
+msgstr ""
+
+msgid "30 days"
+msgstr ""
+
+msgid "90 days"
+msgstr ""
+
+msgid "This month"
+msgstr ""
+
+msgid "This year"
+msgstr ""
+
+msgid "nothing to compare with"
+msgstr ""
+
+msgid "no change"
+msgstr ""
+
+msgid ""
+"Paid orders without cancelled ones. The change is against %(start)s – "
+"%(end)s."
+msgstr ""
+
+msgid "Show as a table"
+msgstr ""
+
+msgid "Popular authors"
+msgstr ""
+
+msgid "A book with several authors is counted for each of them."
+msgstr ""
+
+msgid "Day of the week"
+msgstr ""
+
+msgid "An average day of the week"
+msgstr ""
+
+msgid "Buyers"
+msgstr ""
+
+msgid "Time to order more"
+msgstr ""
+
+msgid "At the present pace these books will run out within 30 days."
+msgstr ""
+
+msgid "Days left"
+msgstr ""
+
+msgid "More such books: %(count)s"
+msgstr ""
+
+msgid "There are enough books."
+msgstr ""
+
+msgid "Not sold in this period"
+msgstr ""
+
+msgid "Titles in stock: %(count)s, worth %(sum)s UAH."
+msgstr ""
+
+msgid "Worth, UAH"
+msgstr ""
+
+msgid "Every book in stock has been sold at least once."
+msgstr ""
+
 msgid "%(counter)s review"
 msgid_plural "%(counter)s reviews"
 msgstr[0] ""

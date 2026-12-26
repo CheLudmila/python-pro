@@ -1,0 +1,120 @@
+{% extends "catalog/base.html" %}
+{% load i18n localized %}
+{% block title %}{% translate "Dashboard" %}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+  <h1 class="mb-0">{% translate "Dashboard" %}</h1>
+  {% if data %}<a href="{% url 'catalog:sales_report' %}?date_from={{ period.date_from|date:'Y-m-d' }}&amp;date_to={{ period.date_to|date:'Y-m-d' }}">{% translate "Sales report and CSV" %}</a>{% endif %}
+</div>
+
+<form method="get" class="dash-card mb-4" id="dashboard-filters">
+  {% for error in form.non_field_errors %}<p class="text-danger">{{ error }}</p>{% endfor %}
+  {% if data %}
+  <div class="d-flex flex-wrap justify-content-between gap-3 mb-3">
+    <nav class="dash-pills" aria-label="{% translate 'Period' %}">{% for item in presets %}<a href="{{ item.link }}" {% if item.current %}aria-current="true"{% endif %}>{{ item.name }}</a>{% endfor %}</nav>
+    <nav class="dash-pills" aria-label="{% translate 'Show in' %}">{% for item in measures %}<a href="{{ item.link }}" {% if item.current %}aria-current="true"{% endif %}>{{ item.name }}</a>{% endfor %}</nav>
+  </div>
+  {% endif %}
+  {{ form.measure }}
+  <div class="dash-fields">
+    {% for field in form.visible_fields %}
+      <div>{{ field.label_tag }} {{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+    {% endfor %}
+    <div class="d-flex gap-2 text-nowrap">
+      <button class="btn btn-primary" type="submit">{% translate "Apply" %}</button>
+      <a class="btn btn-outline-secondary" href="{% url 'catalog:dashboard' %}">{% translate "Reset all" %}</a>
+    </div>
+  </div>
+</form>
+
+{% if data %}
+<div class="dash-tiles">
+  {% for tile in data.tiles %}
+    <div class="dash-card">
+      <div class="dash-name">{{ tile.name }}</div>
+      <div class="dash-value">{{ tile.value|floatformat:"0g" }}</div>
+      {% if tile.change is None %}<div class="dash-name">{% translate "nothing to compare with" %}</div>
+      {% elif tile.change > 0 %}<div class="dash-up">▲ +{{ tile.change }}%</div>
+      {% elif tile.change < 0 %}<div class="dash-down">▼ {{ tile.change }}%</div>
+      {% else %}<div class="dash-name">{% translate "no change" %}</div>{% endif %}
+    </div>
+  {% endfor %}
+  <div class="dash-card">
+    <div class="dash-name">{% translate "Copies returned" %}</div>
+    <div class="dash-value">{{ data.returned|floatformat:"0g" }}</div>
+  </div>
+</div>
+<p class="text-body-secondary small mt-2 mb-4">{% blocktranslate trimmed with start=data.previous_from|date:"d.m.Y" end=data.previous_to|date:"d.m.Y" %}Paid orders without cancelled ones. The change is against {{ start }} – {{ end }}.{% endblocktranslate %}</p>
+
+{% if data.totals.orders %}
+{% if measure == "money" %}{% translate "UAH" as unit %}{% else %}{% translate "pcs." as unit %}{% endif %}
+{% translate "Period" as period_title %}{% translate "Day of the week" as weekday_title %}
+{% translate "Category" as category_title %}{% translate "Book" as book_title %}{% translate "Author" as author_title %}
+<div class="dash-grid">
+  <section class="dash-card dash-wide">
+    <h2>{{ data.timeline.title }}, {{ unit }}</h2>
+    {% include "catalog/_columns.html" with chart=data.timeline title=data.timeline.title first=period_title %}
+  </section>
+  <div class="dash-stack">
+  {% if data.categories %}
+  <section class="dash-card">
+    <h2>{% translate "Categories" %}</h2>
+    {% include "catalog/_ranking.html" with rows=data.categories first=category_title %}
+  </section>
+  {% endif %}
+  {% if data.formats %}
+  <section class="dash-card">
+    <h2>{% translate "Paper and electronic" %}</h2>
+    {% include "catalog/_split.html" with split=data.formats %}
+  </section>
+  {% endif %}
+  <section class="dash-card">
+    <h2>{% translate "Buyers" %}</h2>
+    {% include "catalog/_split.html" with split=data.buyers unit="" %}
+  </section>
+  </div>
+  <section class="dash-card">
+    <h2>{% translate "Best-selling books" %}</h2>
+    {% include "catalog/_ranking.html" with rows=data.books first=book_title %}
+  </section>
+  {% if data.authors %}
+  <section class="dash-card">
+    <h2>{% translate "Popular authors" %}</h2>
+    {% include "catalog/_ranking.html" with rows=data.authors first=author_title %}
+    <p class="dash-name mt-2 mb-0">{% translate "A book with several authors is counted for each of them." %}</p>
+  </section>
+  {% endif %}
+  <section class="dash-card">
+    <h2>{% translate "An average day of the week" %}, {{ unit }}</h2>
+    {% include "catalog/_columns.html" with chart=data.weekdays title=weekday_title first=weekday_title %}
+  </section>
+</div>
+{% else %}<p>{% translate "There were no sales in this period." %}</p>{% endif %}
+
+{% if data.stock %}
+<div class="dash-grid mt-4">
+  <section class="dash-card">
+    <h2>{% translate "Time to order more" %}</h2>
+    <p class="dash-name">{% translate "At the present pace these books will run out within 30 days." %}</p>
+    {% if data.stock.ending %}
+    <table class="ranking">
+      <thead><tr><th>{% translate "Book" %}</th><th class="text-end">{% translate "Sold" %}</th><th class="text-end">{% translate "In stock" %}</th><th class="text-end">{% translate "Days left" %}</th></tr></thead>
+      <tbody>{% for row in data.stock.ending %}<tr><td><a href="{% url 'catalog:book_detail' row.book.pk %}">{{ row.book|local:"title" }}</a></td><td class="text-end">{{ row.sold }}</td><td class="text-end">{{ row.book.stock }}</td><td class="text-end">{{ row.days }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% if data.stock.ending_more %}<p class="dash-name mt-2 mb-0">{% blocktranslate trimmed with count=data.stock.ending_more %}More such books: {{ count }}{% endblocktranslate %}</p>{% endif %}
+    {% else %}<p class="mb-0">{% translate "There are enough books." %}</p>{% endif %}
+  </section>
+  <section class="dash-card">
+    <h2>{% translate "Not sold in this period" %}</h2>
+    {% if data.stock.idle %}
+    <p class="dash-name">{% blocktranslate trimmed with count=data.stock.idle_total.count sum=data.stock.idle_total.money|floatformat:"0g" %}Titles in stock: {{ count }}, worth {{ sum }} UAH.{% endblocktranslate %}</p>
+    <table class="ranking">
+      <thead><tr><th>{% translate "Book" %}</th><th class="text-end">{% translate "In stock" %}</th><th class="text-end">{% translate "Worth, UAH" %}</th></tr></thead>
+      <tbody>{% for book in data.stock.idle %}<tr><td><a href="{% url 'catalog:book_detail' book.pk %}">{{ book|local:"title" }}</a></td><td class="text-end">{{ book.stock }}</td><td class="text-end">{{ book.frozen|floatformat:"0g" }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="mb-0">{% translate "Every book in stock has been sold at least once." %}</p>{% endif %}
+  </section>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
