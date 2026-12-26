@@ -23,6 +23,7 @@
       {% if book.isbn %}<dt>ISBN</dt><dd>{{ book.isbn }}</dd>{% endif %}
     </dl>
     {% if book.description %}{{ book|local:"description"|linebreaks }}{% endif %}
+    {% if lot %}<p class="alert alert-info"><a class="alert-link" href="{{ lot.get_absolute_url }}">{% translate "A copy of this book is on auction" %}</a> · {{ lot.stage }}</p>{% endif %}
     {% if book.stock %}
       <form method="post" action="{% url 'catalog:cart_add' book.pk %}" data-live="cart" class="d-flex align-items-center gap-2 mb-3">
         {% csrf_token %}

@@ -18,6 +18,8 @@ from django.utils import timezone
 from PIL import Image, ImageDraw
 
 from accounts.models import Address, User
+from auctions.models import Lot
+from auctions.rules import publish
 from catalog import demo_english as english
 from catalog.fields import isbn13_check_digit
 from catalog.models import (
@@ -197,6 +199,20 @@ OFFER = {
     "text_en": "Every month we choose five books worth reading.\nThe discount is already included in the price.",
 }
 
+# number of the book, time for entries, time for the bidding, terms
+LOTS = [
+    (1, timedelta(minutes=10), timedelta(minutes=10), {
+        "min_bid": Decimal("1000"), "step_kind": Lot.StepKind.PERCENT, "step_value": Decimal("5"),
+        "text": "Вигаданий рідкісний примірник із підписом автора. Торги почнуться за 10 хвилин після створення даних.",
+        "text_en": "An invented rare copy signed by the author. The bidding starts in 10 minutes after the setup.",
+    }),
+    (3, timedelta(days=7), timedelta(days=1), {
+        "min_bid": Decimal("2500"), "step_kind": Lot.StepKind.FIXED, "step_value": Decimal("200"),
+        "text": "Вигадане перше видання в оригінальній оправі. Стан добрий, є сліди часу на обкладинці.",
+        "text_en": "An invented first edition in its original binding. Good condition, the cover shows its age.",
+    }),
+]
+
 # username: group; the customer also gets an address
 DEMO_USERS = {
     "demo_customer": None, "demo_editor": "Catalog editors", "demo_manager": "Order managers",
@@ -317,6 +333,19 @@ class Command(BaseCommand):
         offer = Offer(slug="books-of-the-month", promotion=promotion, **OFFER)
         offer.image.save("demo-offer.png", draw_cover(3, 1600, 700))
 
+    def add_lots(self):
+        """Two auctions: one takes entries for ten minutes, the other for a week."""
+        if Lot.objects.exists():
+            return
+        now = timezone.now()
+        for number, entries, bidding, terms in LOTS:
+            book = Book.objects.filter(isbn=demo_isbn(number), stock__gt=0).first()
+            if book:
+                publish(Lot.objects.create(
+                    book=book, entries_from=now, entries_until=now + entries, starts_at=now + entries,
+                    ends_at=now + entries + bidding, **terms,
+                ))
+
     @transaction.atomic
     def handle(self, *args, **options):
         if options["users_password"]:
@@ -371,5 +400,6 @@ class Command(BaseCommand):
         self.fill_english()
         self.add_ebooks()
         self.add_offer()
+        self.add_lots()
         self.add_birthday()
         self.stdout.write(self.style.SUCCESS(f"Demo books added: {created_count} of {len(BOOKS)}."))

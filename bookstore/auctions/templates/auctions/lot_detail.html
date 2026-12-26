@@ -1,0 +1,24 @@
+{% extends "catalog/base.html" %}
+{% load i18n localized %}
+{% block title %}{{ lot.book|local:"title" }} · {% translate "Auctions" %}{% endblock %}
+{% block content %}
+<a href="{% url 'auctions:lot_list' %}">{% translate "All auctions" %}</a>
+{% if lot.status == "draft" %}<div class="alert alert-warning mt-3">{% translate "Customers do not see this lot yet." %}</div>{% endif %}
+<article class="card mt-3">
+  <div class="card-body row g-4">
+    <div class="col-md-4 col-lg-3">{% include "catalog/_cover.html" with book=lot.book %}</div>
+    <div class="col-md-8 col-lg-9">
+      <h1>{{ lot.book|local:"title" }}</h1>
+      <p>{{ lot.book.local_author_names }} · <a href="{% url 'catalog:book_detail' lot.book_id %}">{% translate "About the book" %}</a></p>
+      {% if lot.text %}{{ lot|local:"text"|linebreaks }}{% endif %}
+      <dl class="book-facts">
+        <dt>{% translate "Minimum bid" %}</dt><dd>{{ lot.min_bid }} {% translate "UAH" %}</dd>
+        <dt>{% translate "Bid step" %}</dt><dd>{{ lot.step }} {% translate "UAH" %}{% if lot.step_kind == "percent" %} ({{ lot.step_value.normalize|floatformat:"-2" }}%){% endif %}</dd>
+        <dt>{% translate "Entries" %}</dt><dd>{{ lot.entries_from|date:"d.m.Y H:i:s" }} – {{ lot.entries_until|date:"d.m.Y H:i:s" }}</dd>
+        <dt>{% translate "Bidding" %}</dt><dd>{{ lot.starts_at|date:"d.m.Y H:i:s" }} – {{ lot.ends_at|date:"d.m.Y H:i:s" }}</dd>
+      </dl>
+      {% include "auctions/_live.html" %}
+    </div>
+  </div>
+</article>
+{% endblock %}

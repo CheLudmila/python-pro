@@ -567,3 +567,16 @@ form[aria-busy="true"] button {
     bottom: 5rem;
   }
 }
+
+/* Auctions */
+.lot-cover {
+  flex: 0 0 5.5rem;
+}
+
+.lot-state [data-countdown] {
+  font-variant-numeric: tabular-nums;
+}
+
+#bid-form {
+  max-width: 24rem;
+}

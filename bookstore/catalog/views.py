@@ -1,7 +1,10 @@
+from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.paginator import Paginator
-from django.shortcuts import get_object_or_404
+from django.db.models import ProtectedError
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
+from django.utils.translation import gettext as _
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from .community import ReviewForm
@@ -46,7 +49,8 @@ class BookDetailView(DetailView):
         """Add a page of reviews and, for a customer who may review the book, the review form."""
         reviews = Review.objects.filter(book=self.object, is_visible=True).select_related("user")
         page = Paginator(reviews, 10).get_page(self.request.GET.get("page"))
-        context = {"page_obj": page, "paginator": page.paginator, "is_paginated": page.has_other_pages()}
+        lot = self.object.lots.running().order_by("ends_at").first()
+        context = {"lot": lot, "page_obj": page, "paginator": page.paginator, "is_paginated": page.has_other_pages()}
         user = self.request.user
         if user.is_authenticated:
             own = Review.objects.filter(book=self.object, user=user).first()
@@ -142,3 +146,10 @@ class BookDeleteView(BookWriteMixin, DeleteView):
 
     permission_required = "catalog.delete_book"
     success_url = reverse_lazy("catalog:book_list")
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except ProtectedError:
+            messages.error(self.request, _("A book that has been put up for auction cannot be deleted."))
+            return redirect("catalog:book_detail", self.object.pk)

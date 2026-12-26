@@ -48,7 +48,7 @@ RETURN_EMAILS = {
 }
 
 
-def _send(email, subject, text, url, items=(), details=()):
+def send(email, subject, text, url, items=(), details=()):
     """Send one e-mail in the active language."""
     body = render_to_string("emails/message.txt", {
         "text": text, "items": items, "details": details, "link": f"{settings.SITE_URL}{url}",
@@ -79,7 +79,7 @@ def _send_order_email(order_id, status):
     order = Order.objects.prefetch_related("items").get(pk=order_id)
     with translation.override(order.language):
         subject, text = ORDER_EMAILS[status]
-        _send(
+        send(
             order.email, subject, text % {"order": order.pk, "total": f"{order.total:.2f}"},
             reverse("catalog:order_detail", args=[order.pk]),
             [(item.full_title, item.quantity) for item in order.items.all()], list(_order_details(order, status)),
@@ -95,7 +95,7 @@ def _send_return_email(return_id, status):
             details.append(_("Amount to refund: %(sum)s UAH") % {"sum": f"{request.refund:.2f}"})
         if status in (ReturnRequest.Status.APPROVED, ReturnRequest.Status.REJECTED) and request.answer:
             details.append(_("Answer of the shop: %(answer)s") % {"answer": request.answer})
-        _send(
+        send(
             request.order.email, subject, text % {"number": request.pk},
             reverse("catalog:order_detail", args=[request.order_id]),
             [(local(row.order_item, "title"), row.quantity) for row in request.items.all()], details,
@@ -118,7 +118,7 @@ def _send_birthday_email(bonus_id):
     # The account has no language of its own; the last order knows which one the customer used.
     language = bonus.user.order_set.values_list("language", flat=True).first() or settings.LANGUAGE_CODE
     with translation.override(language):
-        _send(
+        send(
             bonus.user.email, _("A birthday gift from the bookstore"),
             _("We give you %(sum)s UAH for your birthday. You can pay with them for a part of an order until %(date)s.")
             % {"sum": f"{bonus.amount:.2f}", "date": date_format(timezone.localtime(bonus.expires_at), "d.m.Y")},
@@ -133,7 +133,7 @@ def birthday_bonus_given(bonus):
 
 def send_back_in_stock(alert):
     with translation.override(alert.language):
-        _send(
+        send(
             alert.user.email, _("Back in stock: %(title)s") % {"title": local(alert.book, "title")},
             _("“%(title)s” is in stock again. Price: %(price)s UAH.")
             % {"title": local(alert.book, "title"), "price": f"{alert.book.sale_price:.2f}"},

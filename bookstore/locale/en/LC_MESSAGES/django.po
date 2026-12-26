@@ -1488,6 +1488,366 @@ msgstr ""
 msgid "Sign up"
 msgstr ""
 
+msgid "Auction"
+msgstr ""
+
+msgid "Auctions"
+msgstr ""
+
+msgid "Auctions of rare books"
+msgstr ""
+
+msgid "All auctions"
+msgstr ""
+
+msgid "My auctions"
+msgstr ""
+
+msgid "Lot"
+msgstr ""
+
+msgid "Lots"
+msgstr ""
+
+msgid "Draft"
+msgstr ""
+
+msgid "Entries"
+msgstr ""
+
+msgid "Bidding"
+msgstr ""
+
+msgid "Awaiting the winner's payment"
+msgstr ""
+
+msgid "Sold"
+msgstr ""
+
+msgid "Not sold"
+msgstr ""
+
+msgid "Percent of the minimum bid"
+msgstr ""
+
+msgid "Description of the copy"
+msgstr ""
+
+msgid "Description of the copy in English"
+msgstr ""
+
+msgid "The edition, the condition, what makes this copy rare."
+msgstr ""
+
+msgid "Minimum bid, UAH"
+msgstr ""
+
+msgid "Minimum bid"
+msgstr ""
+
+msgid "Bid step type"
+msgstr ""
+
+msgid "Bid step"
+msgstr ""
+
+msgid "Step, UAH"
+msgstr ""
+
+msgid "In percent or in UAH, depending on the type."
+msgstr ""
+
+msgid "Entries from"
+msgstr ""
+
+msgid "Entries until"
+msgstr ""
+
+msgid "Bidding starts"
+msgstr ""
+
+msgid "Bidding ends"
+msgstr ""
+
+msgid "Offered to"
+msgstr ""
+
+msgid "Pay until"
+msgstr ""
+
+msgid "The entries must end later than they begin."
+msgstr ""
+
+msgid "The auction cannot start before the entries end."
+msgstr ""
+
+msgid "The auction must end later than it starts."
+msgstr ""
+
+msgid "Entries have not started yet"
+msgstr ""
+
+msgid "Waiting for the bidding"
+msgstr ""
+
+msgid "Participant"
+msgstr ""
+
+msgid "Participants"
+msgstr ""
+
+msgid "Participant %(number)s"
+msgstr ""
+
+msgid "Did not buy"
+msgstr ""
+
+msgid "Bid"
+msgstr ""
+
+msgid "Bids"
+msgstr ""
+
+msgid "Entry"
+msgstr ""
+
+msgid "Best bid, UAH"
+msgstr ""
+
+msgid "Highest bid, UAH"
+msgstr ""
+
+msgid "Publish"
+msgstr ""
+
+msgid "Cancel the auction and return the book to the stock"
+msgstr ""
+
+msgid "Lots updated: %(count)s."
+msgstr ""
+
+msgid "There are no copies of this book in stock."
+msgstr ""
+
+msgid "Only a draft can be published."
+msgstr ""
+
+msgid "The time for entries is already over. Change the dates of the lot."
+msgstr ""
+
+msgid "The winner has already made an order. Cancel the order first."
+msgstr ""
+
+msgid "This lot cannot be cancelled."
+msgstr ""
+
+msgid "Entries are not accepted now."
+msgstr ""
+
+msgid "The bid must be at least %(sum)s UAH."
+msgstr ""
+
+msgid "The bidding is over."
+msgstr ""
+
+msgid "Only those who have made an entry can bid."
+msgstr ""
+
+msgid "Your bid is already the highest."
+msgstr ""
+
+msgid "This book is not offered to you now."
+msgstr ""
+
+msgid "You have already made an order. Cancel the order instead."
+msgstr ""
+
+msgid "Your bid, UAH"
+msgstr ""
+
+msgid "Enter the amount of your bid in UAH."
+msgstr ""
+
+msgid "Your entry is accepted. We will write to you when the bidding starts."
+msgstr ""
+
+msgid "Your bid is accepted. It is the highest now."
+msgstr ""
+
+msgid "You have given the book up."
+msgstr ""
+
+msgid "Running"
+msgstr ""
+
+msgid "Finished"
+msgstr ""
+
+msgid "Current price"
+msgstr ""
+
+msgid "There are no finished auctions yet."
+msgstr ""
+
+msgid "There are no auctions now."
+msgstr ""
+
+msgid "Customers do not see this lot yet."
+msgstr ""
+
+msgid "About the book"
+msgstr ""
+
+msgid "Highest bid"
+msgstr ""
+
+msgid "Highest bidder"
+msgstr ""
+
+msgid "Leader"
+msgstr ""
+
+msgid "Entries end in"
+msgstr ""
+
+msgid "Bidding starts in"
+msgstr ""
+
+msgid "Bidding ends in"
+msgstr ""
+
+msgid "You are participant %(number)s. Your best bid: %(amount)s UAH."
+msgstr ""
+
+msgid "You are leading."
+msgstr ""
+
+msgid "Your bid has been beaten."
+msgstr ""
+
+msgid "You have won the auction!"
+msgstr ""
+
+msgid "The winner has not bought the book, so it is offered to you."
+msgstr ""
+
+msgid "The price is %(amount)s UAH without the delivery. Pay until %(date)s."
+msgstr ""
+
+msgid "Go to the order"
+msgstr ""
+
+msgid "Give the book up"
+msgstr ""
+
+msgid "Raise the price"
+msgstr ""
+
+msgid "Change the entry"
+msgstr ""
+
+msgid "Make an entry"
+msgstr ""
+
+msgid "At least %(amount)s UAH."
+msgstr ""
+
+msgid "Others will see your entry only when the bidding starts."
+msgstr ""
+
+msgid "Log in to take part"
+msgstr ""
+
+msgid "d."
+msgstr ""
+
+msgid "Your best bid"
+msgstr ""
+
+msgid "The book is offered to you"
+msgstr ""
+
+msgid "You have bought the book"
+msgstr ""
+
+msgid "You have not taken part in auctions yet."
+msgstr ""
+
+msgid "A copy of this book is on auction"
+msgstr ""
+
+msgid "A book that has been put up for auction cannot be deleted."
+msgstr ""
+
+msgid "An order of an auction cannot be deleted. Cancel it instead."
+msgstr ""
+
+msgid "Only the description of a published lot can be changed."
+msgstr ""
+
+msgid "Only a draft can be deleted. Cancel the lot instead."
+msgstr ""
+
+msgid "The bidding has started: %(title)s"
+msgstr ""
+
+msgid ""
+"The bidding for “%(title)s” has started. You can raise the price until "
+"%(date)s."
+msgstr ""
+
+msgid "Starting price: %(sum)s UAH"
+msgstr ""
+
+msgid "Bid step: %(sum)s UAH"
+msgstr ""
+
+msgid ""
+"Choose the delivery and pay until %(date)s. After that you lose the right to"
+" buy the book."
+msgstr ""
+
+msgid "You have won the auction: %(title)s"
+msgstr ""
+
+msgid "Your bid for “%(title)s” is the highest: %(sum)s UAH."
+msgstr ""
+
+msgid "You can buy the book: %(title)s"
+msgstr ""
+
+msgid ""
+"The winner has not bought “%(title)s”. You can buy it at the price of your "
+"bid: %(sum)s UAH."
+msgstr ""
+
+msgid "The auction is over: %(title)s"
+msgstr ""
+
+msgid ""
+"The auction for “%(title)s” is over. The winner is participant %(number)s "
+"with a bid of %(sum)s UAH."
+msgstr ""
+
+msgid "Thank you for taking part!"
+msgstr ""
+
+msgid "The time to buy has expired: %(title)s"
+msgstr ""
+
+msgid ""
+"You have not bought “%(title)s” in time, so it is no longer reserved for "
+"you."
+msgstr ""
+
+msgid "The auction is cancelled: %(title)s"
+msgstr ""
+
+msgid ""
+"The shop has cancelled the auction for “%(title)s”. Your bids are no longer "
+"valid."
+msgstr ""
+
 msgid "%(counter)s review"
 msgid_plural "%(counter)s reviews"
 msgstr[0] ""

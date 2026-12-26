@@ -1,0 +1,65 @@
+{% load i18n %}{# The parts of the page that change by themselves; see startPolling in store.js. #}
+<div id="lot-live" data-live-region data-version="{{ version }}" {% if lot.is_live %}data-live-poll="3000" data-live-url="{{ lot.get_absolute_url }}"{% endif %} tabindex="-1">
+  <section class="lot-state mb-3">
+    <p class="mb-1"><span class="badge {% if lot.status == 'trading' %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ lot.stage }}</span>
+      <span class="text-body-secondary">{% translate "Participants" %}: {{ lot.participant_count }}</span></p>
+    {% if lot.shows_bids and lot.top_bid %}
+      <p class="h3 mb-1">{% if lot.status == "trading" %}{% translate "Current price" %}{% else %}{% translate "Highest bid" %}{% endif %}: <span id="lot-price">{{ lot.top_bid.amount }}</span> {% translate "UAH" %}</p>
+      <p class="mb-1">{% if lot.status == "trading" %}{% translate "Leader" %}{% else %}{% translate "Highest bidder" %}{% endif %}: {{ lot.top_bid.participant }}</p>
+    {% endif %}
+    {% if lot.takes_entries %}<p class="mb-0">{% translate "Entries end in" %}: <strong data-countdown="{{ lot.entries_until|date:'c' }}">{{ lot.entries_until|timeuntil }}</strong></p>
+    {% elif lot.status == "open" %}<p class="mb-0">{% translate "Bidding starts in" %}: <strong data-countdown="{{ lot.starts_at|date:'c' }}">{{ lot.starts_at|timeuntil }}</strong></p>
+    {% elif lot.takes_raises %}<p class="mb-0">{% translate "Bidding ends in" %}: <strong data-countdown="{{ lot.ends_at|date:'c' }}">{{ lot.ends_at|timeuntil }}</strong></p>{% endif %}
+  </section>
+
+  {% if me %}
+    <p class="mb-2">{% blocktranslate with number=me.number amount=me.best_amount %}You are participant {{ number }}. Your best bid: {{ amount }} UAH.{% endblocktranslate %}
+      {% if lot.takes_raises %}{% if leading %}<strong class="text-success">{% translate "You are leading." %}</strong>{% else %}<strong class="text-danger">{% translate "Your bid has been beaten." %}</strong>{% endif %}{% endif %}</p>
+  {% endif %}
+
+  {% if can_buy %}
+    <section class="alert alert-success" id="lot-buy">
+      {% if leading %}<h2 class="h5">{% translate "You have won the auction!" %}</h2>{% else %}<h2 class="h5">{% translate "The winner has not bought the book, so it is offered to you." %}</h2>{% endif %}
+      <p>{% blocktranslate with amount=me.best_amount date=lot.pay_until|date:"d.m.Y H:i" %}The price is {{ amount }} UAH without the delivery. Pay until {{ date }}.{% endblocktranslate %}</p>
+      {% if me.order_id %}
+        <a class="btn btn-primary" href="{% url 'catalog:order_detail' me.order_id %}">{% translate "Go to the order" %}</a>
+      {% else %}
+        <form method="post" action="{% url 'auctions:lot_buy' lot.pk %}" id="checkout" class="book-form mb-2">
+          {% csrf_token %}
+          {% include "catalog/_form_fields.html" %}
+          {% if form.address %}<p><a href="{% url 'accounts:address_create' %}?next={{ lot.get_absolute_url|urlencode }}">{% translate "Add address" %}</a></p>{% endif %}
+          <button type="submit" class="btn btn-primary">{% translate "Create order" %}</button>
+        </form>
+        <form method="post" action="{% url 'auctions:lot_decline' lot.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-danger btn-sm">{% translate "Give the book up" %}</button>
+        </form>
+      {% endif %}
+    </section>
+  {% elif can_bid and user.is_authenticated and not leading %}
+    <form method="post" action="{% url 'auctions:lot_bid' lot.pk %}" data-live="lot-live" class="mb-3" id="bid-form">
+      {% csrf_token %}
+      <label for="id_amount">{{ bid_form.amount.label }}</label>
+      <div class="d-flex gap-2">{{ bid_form.amount }}
+        <button type="submit" class="btn btn-success text-nowrap">{% if lot.status == "trading" %}{% translate "Raise the price" %}{% elif me %}{% translate "Change the entry" %}{% else %}{% translate "Make an entry" %}{% endif %}</button></div>
+      <div class="form-text">{% blocktranslate with amount=lot.next_amount %}At least {{ amount }} UAH.{% endblocktranslate %}
+        {% if lot.status == "open" %}{% translate "Others will see your entry only when the bidding starts." %}{% endif %}</div>
+    </form>
+  {% elif lot.takes_entries and not user.is_authenticated %}
+    <p><a class="btn btn-primary" href="{% url 'accounts:login' %}?next={{ lot.get_absolute_url|urlencode }}">{% translate "Log in to take part" %}</a></p>
+  {% elif lot.takes_raises and not me %}
+    <p class="text-body-secondary">{% translate "Only those who have made an entry can bid." %}</p>
+  {% endif %}
+
+  {% if bids %}
+    <h2 class="h5">{% translate "Bids" %}</h2>
+    <table class="table table-sm w-auto">
+      <thead><tr><th>{% translate "Participant" %}</th><th>{% translate "Amount, UAH" %}</th><th>{% translate "Date" %}</th></tr></thead>
+      <tbody>
+        {% for bid in bids %}
+          <tr {% if me and bid.participant_id == me.pk %}class="fw-bold"{% endif %}><td>{{ bid.participant.number }}</td><td>{{ bid.amount }}</td><td>{{ bid.created_at|date:"d.m.Y H:i:s" }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</div>

@@ -15,8 +15,8 @@ from .models import Bonus, BonusUse, Order, Review
 
 
 def first_order_percent(user):
-    """The extra discount of a customer who has no orders yet; cancelled ones do not count."""
-    if Order.objects.filter(user=user).exclude(status=Order.Status.CANCELLED).exists():
+    """The extra discount of a customer who has no orders yet; cancelled ones and auctions do not count."""
+    if Order.objects.filter(user=user, auction_entry=None).exclude(status=Order.Status.CANCELLED).exists():
         return 0
     return settings.FIRST_ORDER_PERCENT
 

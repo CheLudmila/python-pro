@@ -32,6 +32,17 @@ services:
       web:
         condition: service_healthy
 
+  # Starts and finishes auctions within a few seconds of their time.
+  auctions:
+    build: .
+    env_file: .env
+    command: ["python", "manage.py", "run_auctions"]
+    init: true
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+
   db:
     image: postgres:17
     # For a database viewer and for a site started without Docker; 5432 is often taken.

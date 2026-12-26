@@ -6,6 +6,8 @@ from django.urls import path, reverse_lazy
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import CreateView
 
+from auctions.views import MyAuctionsView
+
 from . import views
 from .forms import RegistrationForm, StyledLoginForm, StyledPasswordResetForm, StyledSetPasswordForm
 
@@ -24,6 +26,7 @@ urlpatterns = [
     path("profile/", views.ProfileView.as_view(), name="profile"),
     path("password/", views.ChangePasswordView.as_view(), name="password_change"),
     path("orders/", views.MyOrdersView.as_view(), name="orders"),
+    path("auctions/", MyAuctionsView.as_view(), name="auctions"),
     path("ebooks/", views.MyEbooksView.as_view(), name="ebooks"),
     path("discount/", views.DiscountView.as_view(), name="discount"),
     path("wishlist/", views.WishlistView.as_view(), name="wishlist"),

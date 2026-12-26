@@ -1519,6 +1519,377 @@ msgstr "Видалити «%(title)s» з каталогу?"
 msgid "Sign up"
 msgstr "Зареєструватися"
 
+msgid "Auction"
+msgstr "Аукціон"
+
+msgid "Auctions"
+msgstr "Аукціони"
+
+msgid "Auctions of rare books"
+msgstr "Аукціони рідкісних книг"
+
+msgid "All auctions"
+msgstr "Усі аукціони"
+
+msgid "My auctions"
+msgstr "Мої аукціони"
+
+msgid "Lot"
+msgstr "Лот"
+
+msgid "Lots"
+msgstr "Лоти"
+
+msgid "Draft"
+msgstr "Чернетка"
+
+msgid "Entries"
+msgstr "Подання початкових ставок"
+
+msgid "Bidding"
+msgstr "Торги"
+
+msgid "Awaiting the winner's payment"
+msgstr "Очікує оплати переможця"
+
+msgid "Sold"
+msgstr "Продано"
+
+msgid "Not sold"
+msgstr "Не продано"
+
+msgid "Percent of the minimum bid"
+msgstr "Відсоток від мінімальної ставки"
+
+msgid "Description of the copy"
+msgstr "Опис примірника"
+
+msgid "Description of the copy in English"
+msgstr "Опис примірника англійською"
+
+msgid "The edition, the condition, what makes this copy rare."
+msgstr "Видання, стан, чим рідкісний цей примірник."
+
+msgid "Minimum bid, UAH"
+msgstr "Мінімальна ставка, грн"
+
+msgid "Minimum bid"
+msgstr "Мінімальна ставка"
+
+msgid "Bid step type"
+msgstr "Тип кроку"
+
+msgid "Bid step"
+msgstr "Крок торгів"
+
+msgid "Step, UAH"
+msgstr "Крок, грн"
+
+msgid "In percent or in UAH, depending on the type."
+msgstr "У відсотках або в гривнях, залежно від типу."
+
+msgid "Entries from"
+msgstr "Початкові ставки з"
+
+msgid "Entries until"
+msgstr "Початкові ставки до"
+
+msgid "Bidding starts"
+msgstr "Початок торгів"
+
+msgid "Bidding ends"
+msgstr "Кінець торгів"
+
+msgid "Offered to"
+msgstr "Кому запропоновано"
+
+msgid "Pay until"
+msgstr "Оплатити до"
+
+msgid "The entries must end later than they begin."
+msgstr "Подання ставок має закінчуватися пізніше, ніж починається."
+
+msgid "The auction cannot start before the entries end."
+msgstr "Торги не можуть початися раніше, ніж закінчиться подання ставок."
+
+msgid "The auction must end later than it starts."
+msgstr "Торги мають закінчуватися пізніше, ніж починаються."
+
+msgid "Entries have not started yet"
+msgstr "Подання ставок ще не почалося"
+
+msgid "Waiting for the bidding"
+msgstr "Очікує початку торгів"
+
+msgid "Participant"
+msgstr "Учасник"
+
+msgid "Participants"
+msgstr "Учасники"
+
+msgid "Participant %(number)s"
+msgstr "Учасник %(number)s"
+
+msgid "Did not buy"
+msgstr "Не викупив"
+
+msgid "Bid"
+msgstr "Ставка"
+
+msgid "Bids"
+msgstr "Ставки"
+
+msgid "Entry"
+msgstr "Початкова ставка"
+
+msgid "Best bid, UAH"
+msgstr "Найкраща ставка, грн"
+
+msgid "Highest bid, UAH"
+msgstr "Найвища ставка, грн"
+
+msgid "Publish"
+msgstr "Опублікувати"
+
+msgid "Cancel the auction and return the book to the stock"
+msgstr "Скасувати аукціон і повернути книгу в залишок"
+
+msgid "Lots updated: %(count)s."
+msgstr "Оновлено лотів: %(count)s."
+
+msgid "There are no copies of this book in stock."
+msgstr "Немає жодного примірника цієї книги в залишку."
+
+msgid "Only a draft can be published."
+msgstr "Опублікувати можна лише чернетку."
+
+msgid "The time for entries is already over. Change the dates of the lot."
+msgstr "Час подання початкових ставок уже минув. Змініть дати лота."
+
+msgid "The winner has already made an order. Cancel the order first."
+msgstr "Переможець уже створив замовлення. Спершу скасуйте замовлення."
+
+msgid "This lot cannot be cancelled."
+msgstr "Цей лот не можна скасувати."
+
+msgid "Entries are not accepted now."
+msgstr "Початкові ставки зараз не приймаються."
+
+msgid "The bid must be at least %(sum)s UAH."
+msgstr "Ставка має бути не меншою за %(sum)s грн."
+
+msgid "The bidding is over."
+msgstr "Торги завершено."
+
+msgid "Only those who have made an entry can bid."
+msgstr "Торгуватися можуть лише ті, хто подав початкову ставку."
+
+msgid "Your bid is already the highest."
+msgstr "Ваша ставка вже найвища."
+
+msgid "This book is not offered to you now."
+msgstr "Зараз ця книга вам не пропонується."
+
+msgid "You have already made an order. Cancel the order instead."
+msgstr "Ви вже створили замовлення. Щоб відмовитися, скасуйте його."
+
+msgid "Your bid, UAH"
+msgstr "Ваша ставка, грн"
+
+msgid "Enter the amount of your bid in UAH."
+msgstr "Введіть суму ставки в гривнях."
+
+msgid "Your entry is accepted. We will write to you when the bidding starts."
+msgstr ""
+"Вашу початкову ставку прийнято. Ми напишемо вам, коли почнуться торги."
+
+msgid "Your bid is accepted. It is the highest now."
+msgstr "Вашу ставку прийнято. Зараз вона найвища."
+
+msgid "You have given the book up."
+msgstr "Ви відмовилися від книги."
+
+msgid "Running"
+msgstr "Тривають"
+
+msgid "Finished"
+msgstr "Завершені"
+
+msgid "Current price"
+msgstr "Поточна ціна"
+
+msgid "There are no finished auctions yet."
+msgstr "Завершених аукціонів ще немає."
+
+msgid "There are no auctions now."
+msgstr "Зараз аукціонів немає."
+
+msgid "Customers do not see this lot yet."
+msgstr "Покупці ще не бачать цей лот."
+
+msgid "About the book"
+msgstr "Про книгу"
+
+msgid "Highest bid"
+msgstr "Найвища ставка"
+
+msgid "Highest bidder"
+msgstr "Автор найвищої ставки"
+
+msgid "Leader"
+msgstr "Лідер"
+
+msgid "Entries end in"
+msgstr "До кінця подання ставок"
+
+msgid "Bidding starts in"
+msgstr "До початку торгів"
+
+msgid "Bidding ends in"
+msgstr "До кінця торгів"
+
+msgid "You are participant %(number)s. Your best bid: %(amount)s UAH."
+msgstr "Ви учасник %(number)s. Ваша найкраща ставка: %(amount)s грн."
+
+msgid "You are leading."
+msgstr "Ви лідируєте."
+
+msgid "Your bid has been beaten."
+msgstr "Вашу ставку перебито."
+
+msgid "You have won the auction!"
+msgstr "Ви перемогли в аукціоні!"
+
+msgid "The winner has not bought the book, so it is offered to you."
+msgstr "Переможець не викупив книгу, тому вона пропонується вам."
+
+msgid "The price is %(amount)s UAH without the delivery. Pay until %(date)s."
+msgstr "Ціна — %(amount)s грн без доставки. Оплатіть до %(date)s."
+
+msgid "Go to the order"
+msgstr "Перейти до замовлення"
+
+msgid "Give the book up"
+msgstr "Відмовитися від книги"
+
+msgid "Raise the price"
+msgstr "Підвищити ціну"
+
+msgid "Change the entry"
+msgstr "Змінити ставку"
+
+msgid "Make an entry"
+msgstr "Подати ставку"
+
+msgid "At least %(amount)s UAH."
+msgstr "Не менше %(amount)s грн."
+
+msgid "Others will see your entry only when the bidding starts."
+msgstr "Інші побачать вашу ставку лише тоді, коли почнуться торги."
+
+msgid "Log in to take part"
+msgstr "Увійдіть, щоб узяти участь"
+
+msgid "d."
+msgstr "д."
+
+msgid "Your best bid"
+msgstr "Ваша найкраща ставка"
+
+msgid "The book is offered to you"
+msgstr "Книга пропонується вам"
+
+msgid "You have bought the book"
+msgstr "Ви купили книгу"
+
+msgid "You have not taken part in auctions yet."
+msgstr "Ви ще не брали участі в аукціонах."
+
+msgid "A copy of this book is on auction"
+msgstr "Примірник цієї книги — на аукціоні"
+
+msgid "A book that has been put up for auction cannot be deleted."
+msgstr "Книгу, яку виставляли на аукціон, видалити не можна."
+
+msgid "An order of an auction cannot be deleted. Cancel it instead."
+msgstr "Замовлення з аукціону не можна видалити. Скасуйте його."
+
+msgid "Only the description of a published lot can be changed."
+msgstr "В опублікованому лоті можна змінити лише опис."
+
+msgid "Only a draft can be deleted. Cancel the lot instead."
+msgstr "Видалити можна лише чернетку. Скасуйте лот."
+
+msgid "The bidding has started: %(title)s"
+msgstr "Торги почалися: %(title)s"
+
+msgid ""
+"The bidding for “%(title)s” has started. You can raise the price until "
+"%(date)s."
+msgstr ""
+"Почалися торги за книгу «%(title)s». Підвищувати ціну можна до %(date)s."
+
+msgid "Starting price: %(sum)s UAH"
+msgstr "Стартова ціна: %(sum)s грн"
+
+msgid "Bid step: %(sum)s UAH"
+msgstr "Крок торгів: %(sum)s грн"
+
+msgid ""
+"Choose the delivery and pay until %(date)s. After that you lose the right to"
+" buy the book."
+msgstr ""
+"Виберіть доставку й оплатіть до %(date)s. Після цього ви втратите право "
+"купити книгу."
+
+msgid "You have won the auction: %(title)s"
+msgstr "Ви перемогли в аукціоні: %(title)s"
+
+msgid "Your bid for “%(title)s” is the highest: %(sum)s UAH."
+msgstr "Ваша ставка за книгу «%(title)s» найвища: %(sum)s грн."
+
+msgid "You can buy the book: %(title)s"
+msgstr "Ви можете купити книгу: %(title)s"
+
+msgid ""
+"The winner has not bought “%(title)s”. You can buy it at the price of your "
+"bid: %(sum)s UAH."
+msgstr ""
+"Переможець не викупив книгу «%(title)s». Ви можете купити її за ціною своєї "
+"ставки: %(sum)s грн."
+
+msgid "The auction is over: %(title)s"
+msgstr "Аукціон завершено: %(title)s"
+
+msgid ""
+"The auction for “%(title)s” is over. The winner is participant %(number)s "
+"with a bid of %(sum)s UAH."
+msgstr ""
+"Аукціон за книгу «%(title)s» завершено. Переміг учасник %(number)s зі "
+"ставкою %(sum)s грн."
+
+msgid "Thank you for taking part!"
+msgstr "Дякуємо за участь!"
+
+msgid "The time to buy has expired: %(title)s"
+msgstr "Час на купівлю минув: %(title)s"
+
+msgid ""
+"You have not bought “%(title)s” in time, so it is no longer reserved for "
+"you."
+msgstr ""
+"Ви не викупили книгу «%(title)s» вчасно, тому вона більше за вами не "
+"зарезервована."
+
+msgid "The auction is cancelled: %(title)s"
+msgstr "Аукціон скасовано: %(title)s"
+
+msgid ""
+"The shop has cancelled the auction for “%(title)s”. Your bids are no longer "
+"valid."
+msgstr ""
+"Магазин скасував аукціон за книгу «%(title)s». Ваші ставки більше не діють."
+
 msgid "%(counter)s review"
 msgid_plural "%(counter)s reviews"
 msgstr[0] "%(counter)s відгук"

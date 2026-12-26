@@ -26,12 +26,16 @@
 
   function replaceRegion(current, fresh) {
     if (current.dataset.liveRegion === "keep-focused" && current.contains(document.activeElement)) return;
+    const bid = current.querySelector("#id_amount");
+    const typedBid = bid && bid.value !== bid.defaultValue ? bid.value : null;
     const typed = new Map(checkoutFields(current).map((field) => [field.name, field.value]));
     const focused = current.contains(document.activeElement) ? document.activeElement : null;
     current.replaceWith(fresh);
     for (const field of checkoutFields(fresh)) {
       if (typed.has(field.name)) field.value = typed.get(field.name);
     }
+    const freshBid = fresh.querySelector("#id_amount");
+    if (freshBid && typedBid !== null && Number(typedBid) >= Number(freshBid.min)) freshBid.value = typedBid;
     if (focused) {
       const target = (focused.id && document.getElementById(focused.id)) || fresh;
       target.focus({ preventScroll: true });
@@ -134,6 +138,43 @@
     const form = event.target.form;
     if (form && ("autosubmit" in form.dataset || form.id === "filter-form")) form.requestSubmit();
   });
+
+  // The page of an auction asks for its present state every few seconds. Nothing is replaced until something has
+  // changed, and a failed request is simply repeated: the bidders should not see a warning every three seconds.
+  async function poll() {
+    const region = document.querySelector("[data-live-poll]");
+    if (!region) return;
+    if (!document.hidden && waiting === 0) {
+      try {
+        const response = await fetch(region.dataset.liveUrl, { headers: { "X-Live-Poll": "1" } });
+        if (response.ok) {
+          const page = new DOMParser().parseFromString(await response.text(), "text/html");
+          const fresh = page.getElementById(region.id);
+          // A bid sent meanwhile has already brought a newer state.
+          if (fresh && waiting === 0 && region.isConnected && fresh.dataset.version !== region.dataset.version) {
+            replaceRegion(region, document.adoptNode(fresh));
+            showCountdowns();
+          }
+        }
+      } catch { /* no connection now */ }
+    }
+    setTimeout(poll, Number(region.dataset.livePoll));
+  }
+
+  function showCountdowns() {
+    for (const element of document.querySelectorAll("[data-countdown]")) {
+      const left = Math.max(0, Math.ceil((new Date(element.dataset.countdown) - Date.now()) / 1000));
+      const clock = [left / 3600 % 24, left / 60 % 60, left % 60].map((part) => String(Math.floor(part)).padStart(2, "0"));
+      const days = Math.floor(left / 86400);
+      element.textContent = (days ? `${days} ${toasts.dataset.days} ` : "") + clock.join(":");
+    }
+  }
+
+  if (document.querySelector("[data-live-poll]")) {
+    setTimeout(poll, 3000);
+    showCountdowns();
+    setInterval(showCountdowns, 1000);
+  }
 
   // The Back button shows a remembered page, where the cart may be out of date.
   window.addEventListener("pageshow", (event) => {
