@@ -1,0 +1,5 @@
+{% load i18n %}
+<div class="split" aria-hidden="true">{% for part in split.parts %}{% if part.value %}<div style="width: {{ part.share }}%" class="split-{{ forloop.counter }}"></div>{% endif %}{% endfor %}</div>
+<ul class="split-legend">
+  {% for part in split.parts %}<li><i class="split-{{ forloop.counter }}"></i>{{ part.name }}: <strong>{{ part.value|floatformat:"0g" }}</strong>{% if unit %} {{ unit }}{% endif %}</li>{% endfor %}
+</ul>

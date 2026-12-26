@@ -1,0 +1,26 @@
+{% load i18n %}
+{# A column chart: "chart" has the bars and the ticks, "measure" says which of the two numbers is drawn. #}
+<div class="chart">
+  <div class="chart-axis" aria-hidden="true">{% for tick in chart.ticks %}<span>{{ tick|floatformat:"-2g" }}</span>{% endfor %}</div>
+  <div class="chart-plot" role="group" aria-label="{{ title }}">
+    {% for bar in chart.bars %}
+      <div class="chart-slot" tabindex="0" role="img"
+           aria-label="{{ bar.name }}: {{ bar.copies|floatformat:"-1g" }} {% translate 'pcs.' %}, {{ bar.money|floatformat:"0g" }} {% translate 'UAH' %}">
+        <div class="chart-bar" style="height: {{ bar.height }}%"></div>
+        <div class="chart-tip" aria-hidden="true">
+          <strong>{% if measure == "money" %}{{ bar.money|floatformat:"0g" }} {% translate "UAH" %}{% else %}{{ bar.copies|floatformat:"-1g" }} {% translate "pcs." %}{% endif %}</strong>
+          <span>{% if measure == "money" %}{{ bar.copies|floatformat:"-1g" }} {% translate "pcs." %}{% else %}{{ bar.money|floatformat:"0g" }} {% translate "UAH" %}{% endif %}</span>
+          <span>{{ bar.name }}</span>
+        </div>
+        <span class="chart-label" aria-hidden="true">{{ bar.label }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+<details class="chart-table">
+  <summary>{% translate "Show as a table" %}</summary>
+  <table class="table table-sm mb-0">
+    <thead><tr><th>{{ first }}</th><th class="text-end">{% translate "Copies" %}</th><th class="text-end">{% translate "UAH" %}</th></tr></thead>
+    <tbody>{% for bar in chart.bars %}<tr><td>{{ bar.name }}</td><td class="text-end">{{ bar.copies|floatformat:"-1g" }}</td><td class="text-end">{{ bar.money|floatformat:"0g" }}</td></tr>{% endfor %}</tbody>
+  </table>
+</details>
