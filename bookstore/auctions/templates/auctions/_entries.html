@@ -1,0 +1,22 @@
+{% load i18n localized %}
+  {% if entries %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>{% translate "Book" %}</th><th>{% translate "Status" %}</th><th>{% translate "Your best bid" %}</th><th>{% translate "Bidding ends" %}</th><th></th></tr></thead>
+        <tbody>
+          {% for entry in entries %}
+            <tr>
+              <td><a href="{{ entry.lot.get_absolute_url }}">{{ entry.lot.book|local:"title" }}</a></td>
+              <td>{% if entry.lot.status == "payment" and entry.lot.offered_to_id == entry.pk %}<strong class="text-success">{% translate "The book is offered to you" %}</strong>{% elif entry.lot.status == "sold" and entry.lot.offered_to_id == entry.pk %}{% translate "You have bought the book" %}{% else %}{{ entry.lot.stage }}{% endif %}</td>
+              <td>{{ entry.my_amount }} {% translate "UAH" %}</td>
+              <td>{{ entry.lot.ends_at|date:"d.m.Y H:i" }}</td>
+              <td>{% if entry.order_id %}<a href="{% url 'catalog:order_detail' entry.order_id %}">{% translate "Order" %}</a>{% elif entry.lot.is_live %}<a class="btn btn-success btn-sm" href="{{ entry.lot.get_absolute_url }}">{% if entry.lot.status == "payment" and entry.lot.offered_to_id == entry.pk %}{% translate "Buy the book" %}{% else %}{% translate "Go to the auction" %}{% endif %}</a>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "catalog/_pagination.html" %}
+  {% else %}
+    <p>{% translate "You have not taken part in auctions yet." %} <a href="{% url 'auctions:lot_list' %}">{% translate "All auctions" %}</a></p>
+  {% endif %}

@@ -4,7 +4,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView, TokenVerifyView
 
-from . import views
+from . import auctions, views
 
 app_name = "api"
 
@@ -18,6 +18,7 @@ router.register("delivery-methods", views.DeliveryMethodViewSet, basename="deliv
 router.register("promo-codes", views.PromoCodeViewSet, basename="promo-code")
 router.register("promotions", views.PromotionViewSet, basename="promotion")
 router.register("news", views.NewsViewSet, basename="news")
+router.register("auctions", auctions.LotViewSet, basename="auction")
 router.register("offers", views.OfferViewSet, basename="offer")
 router.register("orders", views.OrderViewSet, basename="order")
 router.register("returns", views.ReturnViewSet, basename="return")

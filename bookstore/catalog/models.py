@@ -977,6 +977,7 @@ class StockMovement(models.Model):
         CANCELLATION = "cancellation", _("Cancellation")
         MANUAL = "manual", _("Manual change")
         RETURN = "return", _("Return")
+        AUCTION = "auction", _("Auction")
 
     book = models.ForeignKey(
         Book, verbose_name=_("Book"), related_name="stock_movements", on_delete=models.CASCADE,

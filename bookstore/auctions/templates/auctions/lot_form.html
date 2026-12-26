@@ -1,0 +1,72 @@
+{% extends "catalog/base.html" %}
+{% load i18n static %}
+{% block title %}{% if object %}{% translate "Edit auction" %}{% else %}{% translate "New auction" %}{% endif %}{% endblock %}
+{% block content %}
+<h1 class="mb-3">{% if object %}{% translate "Edit auction" %}{% else %}{% translate "New auction" %}{% endif %}</h1>
+{% include "auctions/_tabs.html" %}
+<form method="post" id="lot-form" data-now="{{ now }}">
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<p class="alert alert-danger">{{ error }}</p>{% endfor %}
+  {% if is_draft %}
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <section class="card card-body mb-3">
+        <h2 class="h5">1. {% translate "What is sold" %}</h2>
+        {% include "auctions/_field.html" with field=form.book %}
+        {% include "auctions/_field.html" with field=form.text %}
+      </section>
+      <section class="card card-body mb-3">
+        <h2 class="h5">2. {% translate "Price" %}</h2>
+        {% include "auctions/_field.html" with field=form.min_bid %}
+        {% include "auctions/_field.html" with field=form.step_value %}
+        {% include "auctions/_field.html" with field=form.step_kind %}
+      </section>
+      <section class="card card-body mb-3">
+        <h2 class="h5">3. {% translate "Time" %}</h2>
+        <div class="mb-3" id="lot-presets" hidden>
+          <p class="mb-2">{% translate "Choose a ready option or set your own time:" %}</p>
+          <div class="d-flex flex-wrap gap-2">
+            {% for entries, bidding, label in presets %}<button type="button" class="btn btn-outline-primary btn-sm" data-entries="{{ entries|stringformat:'d' }}" data-bidding="{{ bidding|stringformat:'d' }}">{{ label }}</button>{% endfor %}
+          </div>
+        </div>
+        {% include "auctions/_field.html" with field=form.entries_length %}
+        {% include "auctions/_field.html" with field=form.bidding_length %}
+        {% include "auctions/_field.html" with field=form.entries_from %}
+      </section>
+      <details class="card card-body mb-3" {% if form.pause.errors or form.text_en.errors %}open{% endif %}>
+        <summary>{% translate "More options" %}</summary>
+        <div class="mt-3">
+          {% include "auctions/_field.html" with field=form.pause %}
+          {% include "auctions/_field.html" with field=form.text_en %}
+        </div>
+      </details>
+    </div>
+    <div class="col-lg-5"><div class="lot-summary">
+      <section class="card card-body" id="lot-summary" hidden>
+        <h2 class="h5">{% translate "How the auction will go" %}</h2>
+        <ol class="mb-3">
+          <li class="mb-2"><strong>{% translate "Entries" %}</strong><br><span data-out="entries">…</span></li>
+          <li class="mb-2"><strong>{% translate "Bidding" %}</strong><br><span data-out="bidding">…</span></li>
+          <li><strong>{% translate "Payment by the winner" %}</strong><br>{% blocktranslate %}{{ payment_hours }} h after the bidding{% endblocktranslate %}</li>
+        </ol>
+        <p class="mb-0">{% translate "Example of bids, UAH" %}:<br><strong data-out="bids">…</strong></p>
+      </section>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        {% if perms.auctions.change_lot %}<button class="btn btn-success btn-lg" type="submit" name="publish" value="1">{% translate "Publish" %}</button>{% endif %}
+        <button class="btn btn-outline-primary btn-lg" type="submit">{% translate "Save as a draft" %}</button>
+      </div>
+      <p class="form-text">{% translate "After publishing customers see the auction, and only its description can be changed." %}</p>
+    </div></div>
+  </div>
+  {% else %}
+    <p class="text-body-secondary">{% translate "Only the description of a published lot can be changed." %}</p>
+    <section class="card card-body book-form">
+      {% include "auctions/_field.html" with field=form.text %}
+      {% include "auctions/_field.html" with field=form.text_en %}
+      <div><button class="btn btn-primary" type="submit">{% translate "Save" %}</button>
+        <a class="btn btn-outline-secondary" href="{% url 'auctions:lot_plan' %}">{% translate "Cancel" %}</a></div>
+    </section>
+  {% endif %}
+</form>
+<script src="{% static 'auctions/plan.js' %}" defer></script>
+{% endblock %}

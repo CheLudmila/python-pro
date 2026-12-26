@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 
 import factory
@@ -6,6 +7,7 @@ from django.utils import timezone
 from factory.django import DjangoModelFactory
 
 from accounts.models import Address
+from auctions.models import Lot
 from catalog.models import (
     Author, Book, Category, DeliveryMethod, LoyaltyTier, News, Offer, Order, OrderItem, OrderStatusHistory, PromoCode,
     Promotion, Publisher,
@@ -148,6 +150,22 @@ class OfferFactory(DjangoModelFactory):
     title = factory.Sequence(lambda n: f"Offer {n}")
     slug = factory.Sequence(lambda n: f"offer-{n}")
     text = "Text"
+
+
+class LotFactory(DjangoModelFactory):
+    """A draft that takes entries for a day; the bidding lasts one more day."""
+
+    class Meta:
+        model = Lot
+
+    book = factory.SubFactory(BookFactory, stock=1)
+    min_bid = Decimal("1000.00")
+    step_kind = Lot.StepKind.PERCENT
+    step_value = Decimal("5")
+    entries_from = factory.LazyFunction(lambda: timezone.now() - timedelta(minutes=1))
+    entries_until = factory.LazyAttribute(lambda o: o.entries_from + timedelta(days=1))
+    starts_at = factory.LazyAttribute(lambda o: o.entries_until)
+    ends_at = factory.LazyAttribute(lambda o: o.starts_at + timedelta(days=1))
 
 
 class LoyaltyTierFactory(DjangoModelFactory):

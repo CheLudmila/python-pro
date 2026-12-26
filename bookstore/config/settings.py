@@ -65,6 +65,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "auctions.apps.AuctionsConfig",  # before staticfiles: it has its own runserver
     "django.contrib.staticfiles",
     "catalog.apps.CatalogConfig",
     "accounts",
@@ -235,6 +236,9 @@ BIRTHDAY_BONUS = int(os.environ.get("BIRTHDAY_BONUS", "200"))
 BONUS_DAYS = int(os.environ.get("BONUS_DAYS", "30"))
 BONUS_MAX_PERCENT = int(os.environ.get("BONUS_MAX_PERCENT", "50"))  # of the price of the books
 
+# The winner of an auction chooses the delivery and pays within this time; then the second bidder may buy.
+AUCTION_PAYMENT_HOURS = int(os.environ.get("AUCTION_PAYMENT_HOURS", "24"))
+
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
 # Lets buyers "pay" with demo cards while there are no Stripe keys. Never enable it in a real shop.
@@ -276,6 +280,7 @@ SIMPLE_JWT = {
 SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "OrderStatusEnum": "catalog.models.Order.Status",
+        "LotStatusEnum": "auctions.models.Lot.Status",
         "ReturnStatusEnum": "catalog.models.ReturnRequest.Status",
     },
     "TITLE": "Bookstore API",

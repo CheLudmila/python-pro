@@ -1,5 +1,5 @@
 {% extends "catalog/base.html" %}
-{% load i18n localized %}
+{% load i18n l10n localized %}
 {% block title %}{{ book|local:"title" }}{% endblock %}
 {% block content %}
 <a href="{% url 'catalog:book_list' %}">{% translate "Back to catalog" %}</a>
@@ -23,6 +23,7 @@
       {% if book.isbn %}<dt>ISBN</dt><dd>{{ book.isbn }}</dd>{% endif %}
     </dl>
     {% if book.description %}{{ book|local:"description"|linebreaks }}{% endif %}
+    {% if lot %}<p class="alert alert-info"><a class="alert-link" href="{{ lot.get_absolute_url }}">{% translate "A copy of this book is on auction" %}</a> · {{ lot.stage }}</p>{% endif %}
     {% if book.stock %}
       <form method="post" action="{% url 'catalog:cart_add' book.pk %}" data-live="cart" class="d-flex align-items-center gap-2 mb-3">
         {% csrf_token %}
@@ -68,6 +69,9 @@
     {% endif %}
     {% if perms.catalog.change_book %}
       <a class="btn btn-primary" href="{% url 'catalog:book_update' book.pk %}">{% translate "Edit" %}</a>
+    {% endif %}
+    {% if perms.auctions.add_lot and book.stock %}
+      <a class="btn btn-outline-primary" href="{% url 'auctions:lot_create' %}?book={{ book.pk|unlocalize }}">{% translate "Put up for auction" %}</a>
     {% endif %}
     {% if perms.catalog.delete_book %}
       <a class="btn btn-outline-danger" href="{% url 'catalog:book_delete' book.pk %}">{% translate "Delete" %}</a>

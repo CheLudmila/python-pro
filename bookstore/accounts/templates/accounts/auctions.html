@@ -1,0 +1,9 @@
+{% extends "catalog/base.html" %}
+{% load i18n localized %}
+
+{% block title %}{% translate "My auctions" %} · {% translate "Bookstore" %}{% endblock %}
+{% block content %}
+  <h1>{% translate "My auctions" %}</h1>
+  {% include "accounts/_nav.html" %}
+  {% include "auctions/_entries.html" %}
+{% endblock %}

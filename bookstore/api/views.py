@@ -15,6 +15,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from accounts.models import Address, User
+from auctions.models import Participant
 from catalog.cart import UserCart
 from catalog.checkout import place_order, quote_cart
 from catalog.demo_payment import DemoCardForm, PaymentDeclined, pay_with_demo_card
@@ -150,6 +151,12 @@ class BookViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         serializer.instance.keep_stock = "stock" not in serializer.validated_data
         serializer.save()
+
+    def perform_destroy(self, instance):
+        try:
+            instance.delete()
+        except ProtectedError as error:
+            raise Conflict(_("A book that has been put up for auction cannot be deleted.")) from error
 
 
 class ReviewViewSet(viewsets.ModelViewSet):
@@ -451,6 +458,8 @@ class OrderViewSet(viewsets.ModelViewSet):
             ).first()
             if order is None:
                 raise Conflict(_("An order with a started payment cannot be deleted."))
+            if Participant.objects.filter(order=order).exists():
+                raise Conflict(_("An order of an auction cannot be deleted. Cancel it instead."))
             return_stock(order)
             order.delete()
 

@@ -1,0 +1,9 @@
+{% load i18n %}
+{% with page=request.resolver_match.url_name %}
+<ul class="nav nav-tabs mb-4">
+  <li class="nav-item"><a class="nav-link {% if page == 'lot_list' and not past %}active{% endif %}" href="{% url 'auctions:lot_list' %}">{% translate "Running" %}</a></li>
+  <li class="nav-item"><a class="nav-link {% if page == 'lot_list' and past %}active{% endif %}" href="{% url 'auctions:lot_list' %}?state=past">{% translate "Finished" %}</a></li>
+  {% if user.is_authenticated %}<li class="nav-item"><a class="nav-link {% if page == 'my_bids' %}active{% endif %}" href="{% url 'auctions:my_bids' %}">{% translate "My bids" %}</a></li>{% endif %}
+  {% if perms.auctions.view_lot %}<li class="nav-item"><a class="nav-link {% if page == 'lot_plan' or page == 'lot_create' or page == 'lot_update' %}active{% endif %}" href="{% url 'auctions:lot_plan' %}">{% translate "Plan auctions" %}</a></li>{% endif %}
+</ul>
+{% endwith %}

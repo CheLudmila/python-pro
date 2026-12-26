@@ -16,7 +16,8 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         deadline = timezone.now() - timedelta(hours=settings.ORDER_RESERVATION_HOURS)
         cancelled = 0
-        for order in Order.objects.filter(status=Order.Status.NEW, created_at__lt=deadline):
+        # Auctions have their own time to pay, see ``auctions.rules``.
+        for order in Order.objects.filter(status=Order.Status.NEW, created_at__lt=deadline, auction_entry=None):
             try:
                 cancel_order(order, note=PAYMENT_EXPIRED)
                 cancelled += 1
