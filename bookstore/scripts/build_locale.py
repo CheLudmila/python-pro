@@ -24,6 +24,7 @@ UK_PLURALS = (
 
 # msgid -> Ukrainian translation
 SINGULAR = {
+    "- Select an option -": "- Оберіть варіант -",  # a text of Django 6.1 that has no Ukrainian translation there
     "Name": "Назва",
     "Name in English": "Назва англійською",
     "Full name in English": "Повне ім'я англійською",

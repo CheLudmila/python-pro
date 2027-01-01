@@ -8,6 +8,7 @@ from django.conf import settings
 from django.utils import translation
 from django.utils.translation import gettext, ngettext
 
+from catalog.checkout import CheckoutForm
 from catalog.models import Book
 
 LOCALE = Path(settings.BASE_DIR) / "locale"
@@ -31,6 +32,12 @@ def test_gettext_switches_between_languages():
         assert gettext("Cart") == "Кошик"
     with translation.override("en"):
         assert gettext("Cart") == "Cart"
+
+
+@pytest.mark.parametrize("lang, expected", [("uk", "- Оберіть варіант -"), ("en", "- Select an option -")])
+def test_empty_choice_of_a_list_is_translated(lang, expected):
+    with translation.override(lang):
+        assert CheckoutForm.base_fields["delivery_method"].empty_label == expected
 
 
 @pytest.mark.parametrize("n, expected", [
