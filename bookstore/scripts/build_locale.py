@@ -831,6 +831,8 @@ SINGULAR = {
     "Titles in stock: %(count)s, worth %(sum)s UAH.": "Назв у наявності: %(count)s, на суму %(sum)s грн.",
     "Worth, UAH": "На суму, грн",
     "Every book in stock has been sold at least once.": "Кожну книгу в наявності продали хоча б раз.",
+    "Bought together with this book": "Разом із цією книгою купують",
+    "Similar books": "Схожі книги",
 }
 
 # (msgid, msgid_plural) -> uk forms

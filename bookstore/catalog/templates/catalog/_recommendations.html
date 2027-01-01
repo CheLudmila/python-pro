@@ -1,0 +1,13 @@
+{% load i18n %}
+{% if bought_together %}
+  <section class="mt-4" id="bought-together">
+    <h2 class="h4">{% translate "Bought together with this book" %}</h2>
+    {% include "catalog/_book_cards.html" with books=bought_together heading="h3" %}
+  </section>
+{% endif %}
+{% if similar %}
+  <section class="mt-4" id="similar-books">
+    <h2 class="h4">{% translate "Similar books" %}</h2>
+    {% include "catalog/_book_cards.html" with books=similar heading="h3" %}
+  </section>
+{% endif %}

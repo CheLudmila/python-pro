@@ -2207,6 +2207,12 @@ msgstr ""
 msgid "Every book in stock has been sold at least once."
 msgstr ""
 
+msgid "Bought together with this book"
+msgstr ""
+
+msgid "Similar books"
+msgstr ""
+
 msgid "%(counter)s review"
 msgid_plural "%(counter)s reviews"
 msgstr[0] ""

@@ -2265,6 +2265,12 @@ msgstr "На суму, грн"
 msgid "Every book in stock has been sold at least once."
 msgstr "Кожну книгу в наявності продали хоча б раз."
 
+msgid "Bought together with this book"
+msgstr "Разом із цією книгою купують"
+
+msgid "Similar books"
+msgstr "Схожі книги"
+
 msgid "%(counter)s review"
 msgid_plural "%(counter)s reviews"
 msgstr[0] "%(counter)s відгук"

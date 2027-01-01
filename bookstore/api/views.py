@@ -31,6 +31,7 @@ from catalog.news import close, with_closed
 from catalog.orders import OrderError, cancel_order, change_status, return_stock
 from catalog.pricing import CheckoutError
 from catalog.queries import authors_with_book_count, category_statistics, publishers_with_book_count
+from catalog.recommendations import recommendations
 from catalog.reports import PeriodForm, sales_report
 from catalog.returns import change_return, create_return
 
@@ -42,7 +43,8 @@ from .serializers import (
     CartSerializer, CategorySerializer, CheckoutChoicesSerializer, DeliveryMethodSerializer,
     BonusesSerializer, LoyaltySerializer, NewsSerializer, OfferSerializer,
     DemoPaymentSerializer, OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer,
-    PromotionSerializer, PublisherSerializer, QuoteSerializer, ReturnAnswerSerializer, ReturnCreateSerializer,
+    PromotionSerializer, PublisherSerializer, QuoteSerializer, RecommendationsSerializer,
+    ReturnAnswerSerializer, ReturnCreateSerializer,
     ReturnSerializer,
     ReviewSerializer, SalesReportSerializer, ShipSerializer, StockAlertSerializer, WishlistItemSerializer,
 )
@@ -157,6 +159,13 @@ class BookViewSet(viewsets.ModelViewSet):
             instance.delete()
         except ProtectedError as error:
             raise Conflict(_("A book that has been put up for auction cannot be deleted.")) from error
+
+    @extend_schema(responses=RecommendationsSerializer)
+    @action(detail=True, filter_backends=[], pagination_class=None)
+    def recommendations(self, request, pk=None):
+        """Books bought together with this one and similar books, up to three of each. Only books on sale."""
+        data = recommendations(self.get_object())
+        return Response(RecommendationsSerializer(data, context=self.get_serializer_context()).data)
 
 
 class ReviewViewSet(viewsets.ModelViewSet):
