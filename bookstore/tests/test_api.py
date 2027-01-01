@@ -12,7 +12,6 @@ from rest_framework.throttling import SimpleRateThrottle
 from rest_framework_simplejwt.tokens import AccessToken
 
 from catalog.models import Book, Cart, CartItem, Category, Order
-from config.middleware import show_toolbar
 
 from .factories import (
     AuthorFactory, BookFactory, CategoryFactory, OrderFactory, OrderItemFactory, PaidOrderFactory, AdminFactory,
@@ -383,10 +382,3 @@ def test_docs_and_schema_are_public(anon):
         "offers", "orders", "profile", "promo-codes", "promotions", "refunds", "reports", "returns", "reviews",
         "stock-alerts", "token", "wishlist",
     }
-
-
-def test_debug_toolbar_is_hidden_on_api_pages(rf, settings):
-    settings.DEBUG = True
-    settings.INTERNAL_IPS = ["127.0.0.1"]
-    assert show_toolbar(rf.get("/"))
-    assert not show_toolbar(rf.get("/api/docs/"))

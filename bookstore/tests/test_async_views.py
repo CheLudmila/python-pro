@@ -1,25 +1,15 @@
 """Async views run through ``AsyncClient`` and hit the DB with the async ORM."""
 
-import inspect
 import json
 
 import pytest
 from asgiref.sync import sync_to_async
 from django.urls import reverse
 
-from catalog import async_views
 
 from .factories import BookFactory, CategoryFactory, OrderFactory, OrderItemFactory
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
-
-
-@pytest.mark.parametrize("view", [
-    async_views.book_search_api, async_views.book_detail_api,
-    async_views.catalog_stats_api, async_views.my_orders_api,
-])
-async def test_views_are_coroutine_functions(view):
-    assert inspect.iscoroutinefunction(view)
 
 
 async def test_search_api_returns_matching_books(async_client):

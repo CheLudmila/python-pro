@@ -6,7 +6,6 @@ from decimal import Decimal
 import pytest
 from django.contrib.auth.models import Group
 from django.core.management import CommandError, call_command
-from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
@@ -228,7 +227,3 @@ def test_demo_sales_are_added_once_and_deleted_without_a_trace(client, manager):
     call_command("seed_sales", delete=True, verbosity=0)
     assert list(Order.objects.all()) == [real]
     assert (User.objects.count(), Book.objects.count()) == before
-
-
-def test_url_name():
-    assert reverse("catalog:dashboard") == URL

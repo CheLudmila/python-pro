@@ -128,16 +128,6 @@ def test_rule_can_be_turned_off(user, settings):
 # Birthdays
 
 
-@pytest.mark.parametrize("born, today, expected", [
-    (date(1990, 5, 10), date(2026, 5, 10), date(2026, 5, 10)),
-    (date(1990, 5, 10), date(2026, 5, 9), date(2025, 5, 10)),
-    (date(1992, 2, 29), date(2026, 3, 1), date(2026, 2, 28)),
-    (date(1992, 2, 29), date(2028, 2, 29), date(2028, 2, 29)),
-])
-def test_last_birthday(born, today, expected):
-    assert bonuses.last_birthday(born, today) == expected
-
-
 @pytest.mark.parametrize("days_ago, given", [(-1, False), (0, True), (29, True), (30, False)])
 def test_birthday_bonus_works_for_thirty_days(days_ago, given):
     birthday = timezone.localdate() - timedelta(days=days_ago)

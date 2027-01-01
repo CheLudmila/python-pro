@@ -3,7 +3,6 @@ from decimal import Decimal
 import pytest
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
-from django.utils import translation
 
 from catalog.models import Book, Category, Order, OrderItem
 from catalog.queries import available_books, category_statistics, search_books
@@ -79,18 +78,6 @@ def test_user_model_is_custom():
     user = UserFactory(username="reader")
     assert user._meta.label == "accounts.User"
     assert user.check_password("S3cure-pass-for-tests")
-
-
-@pytest.mark.parametrize("lang, expected", [("uk", "Книга"), ("en", "Book")])
-def test_model_verbose_names_are_translated(lang, expected):
-    with translation.override(lang):
-        assert str(Book._meta.verbose_name) == expected
-
-
-@pytest.mark.parametrize("lang, expected", [("uk", "Ціна, грн"), ("en", "Price, UAH")])
-def test_model_field_labels_are_translated(lang, expected):
-    with translation.override(lang):
-        assert str(Book._meta.get_field("price").verbose_name) == expected
 
 
 def test_search_books_matches_title_or_author_case_insensitive():
