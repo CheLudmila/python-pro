@@ -39,8 +39,24 @@ jobs:
       - name: OpenAPI schema
         run: python manage.py spectacular --validate --fail-on-warn --file /tmp/schema.yml
 
+  # The bottom of the test pyramid: seconds, without a database. The slow levels wait for it.
+  unit:
+    name: unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: bookstore/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -m unit
+
   tests:
     name: tests (${{ matrix.database }})
+    needs: unit
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -71,4 +87,4 @@ jobs:
             echo "POSTGRES_USER=postgres"
             echo "POSTGRES_PASSWORD=ci"
           } >> "$GITHUB_ENV"
-      - run: pytest --cov --cov-report=term
+      - run: pytest -m integration --cov --cov-report=term

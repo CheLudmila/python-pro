@@ -808,9 +808,22 @@ Invoke-RestMethod "$api/orders/" -Method Post -Headers $headers
 мокаються (`unittest.mock.patch`, `mailoutbox`). Поріг coverage — 70%
 (`.coveragerc`, фактично ≈98%).
 
+### Рівні тестів
+
+| Рівень | Що перевіряє | Де | Тестів | Запуск |
+|---|---|---|---|---|
+| Юніт | одну функцію чи клас, без бази й сторінок | `tests/unit/` | 63 | `pytest -m unit` |
+| Інтеграційний | кілька частин разом: правила, база, сторінки, API, листи | решта тестів | 744 | `pytest -m integration` |
+
+Рівень визначає тека, тож позначку не можна забути. Юніт-тест, який звернеться до бази або відкриє сторінку, одразу
+впаде. Після кожного запуску видно, скільки тестів кожного рівня виконано і скільки часу вони зайняли.
+
+Інтеграційних більше, бо ризики магазину саме там: залишок, оплата, знижки й права залежать від бази та кількох частин
+разом. Браузера, JavaScript і справжнього Stripe ці тести не торкаються.
+
 Без `POSTGRES_HOST` тести працюють на SQLite й пропускають перевірки одночасних дій: SQLite не блокує рядки.
-GitHub Actions (`.github/workflows/bookstore.yml`) на кожен PR запускає тести на SQLite й PostgreSQL, `ruff`,
-перевірку міграцій і схеми API.
+GitHub Actions (`.github/workflows/bookstore.yml`) на кожен PR запускає `ruff`, перевірку міграцій
+і схеми API та юніт-тести; якщо юніт-тести пройшли — інтеграційні на SQLite й PostgreSQL.
 
 ## Структура проєкту
 
@@ -822,7 +835,7 @@ GitHub Actions (`.github/workflows/bookstore.yml`) на кожен PR запус
 | `accounts/` | кастомний `User`, адреси, вхід, реєстрація та кабінет покупця |
 | `config/` | налаштування, URL, middleware логування запитів |
 | `locale/` | переклади uk/en (`.po`/`.mo`) |
-| `tests/` | pytest-тести, `factories.py` (factory-boy) |
+| `tests/` | інтеграційні pytest-тести, `factories.py` (factory-boy); юніт-тести — в `tests/unit/` |
 | `docs/` | звіт coverage (`coverage_report.txt`, `htmlcov/`) |
 
 Усі views мають docstrings (що робить, метод, права, коди відповіді). Звіт про покриття:

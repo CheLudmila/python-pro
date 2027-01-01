@@ -11,7 +11,7 @@ import stripe
 from django.contrib.auth.models import Group
 from django.core import mail
 from django.core.exceptions import ValidationError
-from django.core.management import call_command, get_commands, load_command_class
+from django.core.management import call_command
 from django.db import connection
 from django.test import Client
 from django.urls import reverse
@@ -101,17 +101,6 @@ def manager():
 
 
 # Terms of a lot
-
-@pytest.mark.parametrize("kind, value, step", [
-    ("percent", "5", "50.00"), ("percent", "0.01", "0.10"), ("fixed", "75.50", "75.50"),
-])
-def test_step(kind, value, step):
-    assert LotFactory.build(book=None, step_kind=kind, step_value=Decimal(value)).step == Decimal(step)
-
-
-def test_step_is_never_zero():
-    assert LotFactory.build(book=None, min_bid=Decimal("0.01"), step_value=Decimal("1")).step == Decimal("0.01")
-
 
 @pytest.mark.parametrize("field, value", [
     ("entries_until", -2), ("starts_at", -2), ("ends_at", -2), ("min_bid", 0), ("step_value", 0),
@@ -571,16 +560,6 @@ def test_planning_is_only_for_the_staff(auth_client, client, lot):
     for name in ("lot_publish", "lot_cancel"):
         assert auth_client.post(reverse(f"auctions:{name}", args=[lot.pk])).status_code == 403
     assert reverse("auctions:lot_plan") not in auth_client.get(reverse("auctions:lot_list")).content.decode()
-
-
-def test_development_server_keeps_the_time():
-    command = load_command_class(get_commands()["runserver"], "runserver")
-    with (
-        patch("auctions.management.commands.runserver.watch") as watch,
-        patch("django.contrib.staticfiles.management.commands.runserver.Command.inner_run") as serve,
-    ):
-        command.inner_run()
-    assert watch.called and serve.called
 
 
 # Admin and demo data

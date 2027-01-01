@@ -5,13 +5,11 @@ from decimal import Decimal
 
 import pytest
 from django.contrib.auth.models import Group
-from django.core.exceptions import ValidationError
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from catalog.models import MAX_IMAGE_SIZE, Offer, Promotion, validate_image_size
+from catalog.models import Offer, Promotion
 
 from .factories import BookFactory, CategoryFactory, OfferFactory, StaffFactory
 
@@ -106,12 +104,6 @@ def test_text_is_translated_and_escaped(client):
     assert "Знижки" in html and "<script>x" not in html
     client.cookies["django_language"] = "en"
     assert "<h1>Sale</h1>" in client.get(offer.get_absolute_url()).content.decode()
-
-
-def test_large_picture_is_rejected():
-    validate_image_size(SimpleUploadedFile("a.png", b"x"))
-    with pytest.raises(ValidationError):
-        validate_image_size(SimpleUploadedFile("a.png", b"x" * (MAX_IMAGE_SIZE + 1)))
 
 
 def test_managers_write_offers_in_the_admin(client, manager):

@@ -3,7 +3,6 @@
 from io import BytesIO
 
 import pytest
-from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import connection
@@ -14,9 +13,9 @@ from django.utils import timezone
 from PIL import Image
 from rest_framework.test import APIClient
 
-from catalog.fields import normalize_isbn, validate_isbn
+from catalog.fields import normalize_isbn
 from catalog.forms import BookForm
-from catalog.models import MAX_COVER_SIZE, Author, Book, Category, Publisher, validate_cover_size
+from catalog.models import Author, Book, Category, Publisher
 from catalog.queries import search_books
 
 from .factories import AuthorFactory, BookFactory, CategoryFactory, PublisherFactory, AdminFactory, UserFactory
@@ -52,12 +51,6 @@ def test_isbn_is_stored_as_13_digits(raw):
     assert Book.objects.get(pk=BookFactory(isbn=raw).pk).isbn == "9780306406157"
 
 
-@pytest.mark.parametrize("value", ["9780306406158", "0306406153", "123", "abc", "1234567890128"])
-def test_invalid_isbn_is_rejected(value):
-    with pytest.raises(ValidationError):
-        validate_isbn(normalize_isbn(value))
-
-
 def test_isbn_form_accepts_hyphens_and_finds_duplicates(form_data):
     data = form_data | {"new_authors": "A", "isbn": "978-0-306-40615-7"}
     form = BookForm(data)
@@ -86,12 +79,6 @@ def test_cover_upload_and_display(client, editor, form_data):
     assert book.cover.url in client.get("/").content.decode()
     bad = SimpleUploadedFile("x.png", b"not an image", content_type="image/png")
     assert "cover" in BookForm(form_data, {"cover": bad}).errors
-
-
-def test_cover_size_limit():
-    validate_cover_size(SimpleUploadedFile("a.png", b"x" * MAX_COVER_SIZE))
-    with pytest.raises(ValidationError):
-        validate_cover_size(SimpleUploadedFile("a.png", b"x" * (MAX_COVER_SIZE + 1)))
 
 
 # Authors in the form

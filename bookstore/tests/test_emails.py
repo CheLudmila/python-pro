@@ -1,6 +1,5 @@
 """E-mails about orders and returns, and "Notify me when available"."""
 
-import io
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal as D
 from smtplib import SMTPRecipientsRefused
@@ -8,14 +7,12 @@ from threading import Barrier
 from unittest.mock import patch
 
 import pytest
-from django.core.mail import EmailMessage
 from django.core.management import call_command
 from django.db import connection
 from django.urls import reverse
 from django.utils import translation
 from rest_framework.test import APIClient
 
-from catalog.mail_console import EmailBackend
 from catalog.models import Order, OrderStatusHistory, ReturnRequest, StockAlert, StockMovement
 from catalog.orders import PAYMENT_EXPIRED, cancel_order, change_status
 from catalog.returns import change_return, create_return
@@ -107,17 +104,6 @@ def test_mail_failure_does_not_undo_the_change(committed):
     order.refresh_from_db()
     assert order.status == Status.PAID
     assert OrderStatusHistory.objects.filter(order=order, status=Status.PAID).exists()
-
-
-def test_console_shows_readable_text():
-    message = EmailMessage("Замовлення оплачено", "Сума: 250 ₴", to=["buyer@example.com"])
-    for encoding, expected in (("utf-8", "Сума: 250 ₴"), ("cp1251", "Сума: 250 ?")):
-        stream = io.TextIOWrapper(io.BytesIO(), encoding=encoding)
-        EmailBackend(stream=stream).send_messages([message])
-        stream.seek(0)
-        printed = stream.read()
-        assert "To: buyer@example.com" in printed and "Subject: Замовлення оплачено" in printed
-        assert expected in printed
 
 
 # Returns

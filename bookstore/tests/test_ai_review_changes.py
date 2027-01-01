@@ -1,26 +1,16 @@
 """Tests for the changes made after the AI code review (see AI_REVIEW.md)."""
 
 import logging
-from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
 from django.urls import reverse
 
-from catalog.checkout import _to_minor_units
 
 from .factories import OrderFactory, OrderItemFactory
 
 pytestmark = pytest.mark.django_db
-
-
-@pytest.mark.parametrize("amount, expected", [
-    (Decimal("0.00"), 0), (Decimal("12.34"), 1234), (Decimal("0.29"), 29), (Decimal("1000.00"), 100000),
-])
-def test_to_minor_units_is_exact(amount, expected):
-    # Generated with AI, reviewed and modified
-    assert _to_minor_units(amount) == expected
 
 
 def _post_event(client, session):

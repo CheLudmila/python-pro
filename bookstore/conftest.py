@@ -1,4 +1,5 @@
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from django.test import Client
@@ -82,3 +83,34 @@ def editor(db):
 @pytest.fixture(autouse=True)
 def _fast_password_hasher(settings):
     settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+
+# The levels of the test pyramid: ``pytest -m unit`` and ``pytest -m integration``.
+
+LEVELS = ("unit", "integration")
+UNIT_TESTS = Path(__file__).parent / "tests" / "unit"
+
+
+def pytest_collection_modifyitems(items):
+    """The folder decides the level, so a new test cannot be left without one."""
+    for item in items:
+        item.add_marker("unit" if item.path.is_relative_to(UNIT_TESTS) else "integration")
+
+
+def pytest_terminal_summary(terminalreporter):
+    """Show how many tests of each level have run and how long they took."""
+    tests, seconds = dict.fromkeys(LEVELS, 0), dict.fromkeys(LEVELS, 0.0)
+    for reports in terminalreporter.stats.values():
+        for report in reports:
+            if type(report) is pytest.TestReport:  # there are also warnings, deselected tests and subtests
+                level = next(name for name in LEVELS if name in report.keywords)
+                seconds[level] += report.duration
+                tests[level] += report.when == "call"
+    if any(tests.values()):
+        terminalreporter.section("test pyramid")
+    for level in LEVELS:
+        if tests[level]:
+            average = seconds[level] / tests[level] * 1000
+            terminalreporter.line(
+                f"{level:<12}{tests[level]:>5} tests {seconds[level]:>7.1f} s {average:>7.1f} ms per test",
+            )
