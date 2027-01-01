@@ -9,6 +9,7 @@ from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.utils import timezone
+from django.utils.formats import number_format
 from django.utils.translation import gettext as _
 
 from .models import DeliveryMethod, Order, PromoCode
@@ -60,7 +61,9 @@ def find_promo(code, user, goods, lock=False):
         raise CheckoutError("promo_code", _("This promo code does not exist or is not valid now."))
     if goods < promo.min_total:
         raise CheckoutError(
-            "promo_code", _("This promo code works for orders from %(sum)s UAH.") % {"sum": promo.min_total},
+            "promo_code", _("This promo code works for orders from %(sum)s UAH.") % {
+                "sum": number_format(promo.min_total, 2),
+            },
         )
     used = promo.orders.exclude(status=Order.Status.CANCELLED)
     if promo.max_uses is not None and used.count() >= promo.max_uses:

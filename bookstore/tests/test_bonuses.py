@@ -148,7 +148,7 @@ def test_birthday_bonus_is_given_once_with_an_email(django_capture_on_commit_cal
         bonuses.balance(user)
     assert Bonus.objects.count() == 2
     assert [message.to for message in mail.outbox] == [[user.email]]
-    assert "200.00 грн" in mail.outbox[0].body
+    assert "200,00 грн" in mail.outbox[0].body
 
 
 def test_birth_date_is_entered_once(auth_client, user):

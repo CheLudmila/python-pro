@@ -270,7 +270,7 @@ def test_checkout_sends_confirmation_email_via_mock(auth_client, book, django_ca
     send_mail.assert_called_once()
     subject, body, _sender, recipients = send_mail.call_args.args
     assert subject == "Замовлення створено"
-    assert "85.00" in body and recipients == ["buyer@example.com"]
+    assert "85,00" in body and recipients == ["buyer@example.com"]
 
 
 def test_order_detail_is_private_to_owner(auth_client):

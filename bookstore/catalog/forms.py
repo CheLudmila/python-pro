@@ -1,5 +1,6 @@
 from django import forms
 from django.db.models import Count, F
+from django.utils.formats import number_format
 from django.utils.translation import gettext_lazy as _
 
 from .localized import local_order
@@ -130,8 +131,8 @@ class BookFilterForm(forms.Form):
             "q": f"«{data['q']}»", "category": data["category"], "author": data["author"],
             "publisher": data["publisher"],
             "language": dict(Book.Language.choices).get(data["language"]),
-            "price_min": _("from %(price)s UAH") % {"price": data["price_min"]},
-            "price_max": _("to %(price)s UAH") % {"price": data["price_max"]},
+            "price_min": _("from %(price)s UAH") % {"price": number_format(data["price_min"])},
+            "price_max": _("to %(price)s UAH") % {"price": number_format(data["price_max"])},
             "in_stock": self.fields["in_stock"].label, "on_sale": self.fields["on_sale"].label,
             "ebook": self.fields["ebook"].label,
         }

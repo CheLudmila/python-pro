@@ -58,7 +58,7 @@ def test_every_status_has_its_email(settings, committed, mailoutbox):
         "Замовлення оплачено", "Замовлення відправлено", "Замовлення доставлено",
     ]
     assert all(mail.to == ["buyer@example.com"] for mail in mailoutbox)
-    assert "250.00 грн" in paid.body and "Кобзар × 2" in paid.body
+    assert "250,00 грн" in paid.body and "Кобзар × 2" in paid.body
     assert f"https://shop.example/cart/orders/{order.pk}/" in paid.body
     assert "2045" in shipped.body and "2045" not in delivered.body
     assert "14 днів" in delivered.body
@@ -72,8 +72,8 @@ def test_cancellation_email_tells_the_reason_and_the_refund(committed, mailoutbo
         cancel_order(paid, allow_paid=True)
     expired, refunded, money = mailoutbox
     assert "Термін оплати минув" in expired.body and "поверне" not in expired.body
-    assert "Магазин поверне 99.00 грн" in refunded.body and "Причина" not in refunded.body
-    assert money.subject == "Гроші повернено" and "99.00 грн" in money.body
+    assert "Магазин поверне 99,00 грн" in refunded.body and "Причина" not in refunded.body
+    assert money.subject == "Гроші повернено" and "99,00 грн" in money.body
 
 
 def test_email_uses_the_language_of_the_buyer(auth_client, book, committed, mailoutbox):
@@ -128,7 +128,7 @@ def test_return_emails(committed, mailoutbox):
     ]
     rejected, approved = mailoutbox[1].body, mailoutbox[3].body
     assert "Є сліди читання" in rejected and "Сума" not in rejected
-    assert "Надішліть поштою" in approved and "200.00 грн" in approved and "Кобзар × 2" in approved
+    assert "Надішліть поштою" in approved and "200,00 грн" in approved and "Кобзар × 2" in approved
 
 
 def test_own_cancellation_of_a_return_sends_nothing(committed, mailoutbox):
@@ -156,7 +156,7 @@ def test_subscribe_on_the_site_and_get_one_email(auth_client, user, sold_out, co
         restock(sold_out, 5)
     [mail] = mailoutbox
     assert (mail.subject, mail.to) == ("Знову в наявності: Кобзар", [user.email])
-    assert "180.00 грн" in mail.body and page in mail.body
+    assert "180,00 грн" in mail.body and page in mail.body
     assert url not in auth_client.get(page).content.decode()
 
 

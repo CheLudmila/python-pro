@@ -20,7 +20,7 @@
             <td>{{ return.created_at|date:"d.m.Y H:i" }}</td>
             <td>{{ return.order.user }}</td>
             <td>{{ return.get_reason_display }}</td>
-            <td>{{ return.refund }}</td>
+            <td>{% if return.will_refund %}{{ return.refund }}{% else %}—{% endif %}</td>
             <td>{{ return.get_status_display }}</td>
             <td><a href="{% url 'catalog:return_detail' return.pk %}">{% translate "Details" %}</a></td>
           </tr>

@@ -12,7 +12,7 @@ from django.db import transaction
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone, translation
-from django.utils.formats import date_format
+from django.utils.formats import date_format, number_format
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
@@ -72,7 +72,7 @@ def _order_details(order, status):
         if entry and entry.note:
             yield _("Reason: %(reason)s") % {"reason": _(entry.note)}
         if order.paid_at and order.total:
-            yield _("The shop will refund %(sum)s UAH.") % {"sum": f"{order.total:.2f}"}
+            yield _("The shop will refund %(sum)s UAH.") % {"sum": number_format(order.total, 2)}
 
 
 def _send_order_email(order_id, status):
@@ -80,7 +80,7 @@ def _send_order_email(order_id, status):
     with translation.override(order.language):
         subject, text = ORDER_EMAILS[status]
         send(
-            order.email, subject, text % {"order": order.pk, "total": f"{order.total:.2f}"},
+            order.email, subject, text % {"order": order.pk, "total": number_format(order.total, 2)},
             reverse("catalog:order_detail", args=[order.pk]),
             [(item.full_title, item.quantity) for item in order.items.all()], list(_order_details(order, status)),
         )
@@ -92,7 +92,7 @@ def _send_return_email(return_id, status):
         subject, text = RETURN_EMAILS[status]
         details = []
         if status != ReturnRequest.Status.REJECTED:
-            details.append(_("Amount to refund: %(sum)s UAH") % {"sum": f"{request.refund:.2f}"})
+            details.append(_("Amount to refund: %(sum)s UAH") % {"sum": number_format(request.refund, 2)})
         if status in (ReturnRequest.Status.APPROVED, ReturnRequest.Status.REJECTED) and request.answer:
             details.append(_("Answer of the shop: %(answer)s") % {"answer": request.answer})
         send(
@@ -119,7 +119,7 @@ def _send_refund_email(refund_id):
         send(
             refund.order.email, _("Money refunded"),
             _("We have refunded %(sum)s UAH for order No. %(order)s.")
-            % {"sum": f"{refund.amount:.2f}", "order": refund.order_id},
+            % {"sum": number_format(refund.amount, 2), "order": refund.order_id},
             reverse("catalog:order_detail", args=[refund.order_id]),
             details=[_("The bank may need up to 10 business days to show the money on your card.")]
             if refund.stripe_refund_id else [],
@@ -138,7 +138,10 @@ def _send_birthday_email(bonus_id):
         send(
             bonus.user.email, _("A birthday gift from the bookstore"),
             _("We give you %(sum)s UAH for your birthday. You can pay with them for a part of an order until %(date)s.")
-            % {"sum": f"{bonus.amount:.2f}", "date": date_format(timezone.localtime(bonus.expires_at), "d.m.Y")},
+            % {
+                "sum": number_format(bonus.amount, 2),
+                "date": date_format(timezone.localtime(bonus.expires_at), "d.m.Y"),
+            },
             reverse("accounts:discount"),
         )
 
@@ -153,6 +156,6 @@ def send_back_in_stock(alert):
         send(
             alert.user.email, _("Back in stock: %(title)s") % {"title": local(alert.book, "title")},
             _("“%(title)s” is in stock again. Price: %(price)s UAH.")
-            % {"title": local(alert.book, "title"), "price": f"{alert.book.sale_price:.2f}"},
+            % {"title": local(alert.book, "title"), "price": number_format(alert.book.sale_price, 2)},
             reverse("catalog:book_detail", args=[alert.book_id]),
         )

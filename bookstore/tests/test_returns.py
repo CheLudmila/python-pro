@@ -353,3 +353,16 @@ def test_parallel_requests_create_one_return(user):
     with ThreadPoolExecutor(5) as pool:
         assert sum(pool.map(send, range(5))) == 1
     assert order.returns.count() == 1
+
+
+@pytest.mark.parametrize(("status", "shown"), [
+    (Status.REQUESTED, True), (Status.APPROVED, True), (Status.REJECTED, False), (Status.CANCELLED, False),
+])
+def test_only_a_live_request_promises_money(client, order, items, status, shown):
+    request = create_return(order, Reason.WRONG, {items[0].pk: 1})
+    ReturnRequest.objects.filter(pk=request.pk).update(status=status, answer="Книга ціла")
+    client.force_login(order.user)
+    html = client.get(reverse("catalog:order_detail", args=[order.pk])).content.decode()
+    assert ("До повернення" in html) is shown
+    client.force_login(member("Order managers"))
+    assert ("90,00" in client.get(reverse("catalog:return_list")).content.decode()) is shown

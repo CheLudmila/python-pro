@@ -18,6 +18,7 @@ import stripe
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils.formats import number_format
 from django.utils.translation import gettext as _
 
 from .emails import refund_made
@@ -190,7 +191,7 @@ def mark_refunded(refund):
 
 def describe(refund):
     """One sentence for the employee who has just cancelled an order or received the books."""
-    values = {"sum": refund.amount}
+    values = {"sum": number_format(refund.amount, 2)}
     if refund.status == Status.SUCCEEDED:
         return _("%(sum)s UAH refunded.") % values
     if refund.status == Status.FAILED:
