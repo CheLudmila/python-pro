@@ -450,6 +450,11 @@ class BonusSerializer(serializers.ModelSerializer):
         fields = ("id", "kind", "book", "amount", "left", "created_at", "expires_at", "is_revoked")
 
 
+class RecommendationsSerializer(serializers.Serializer):
+    bought_together = BookSerializer(many=True, help_text="Often in the same orders; the most popular first.")
+    similar = BookSerializer(many=True, help_text="By the same authors or of the same category.")
+
+
 class BonusesSerializer(serializers.Serializer):
     balance = serializers.DecimalField(max_digits=10, decimal_places=2, help_text="What can be spent now.")
     first_order_percent = serializers.IntegerField(help_text="0 if the customer already has an order.")

@@ -13,6 +13,7 @@ from .forms import BookForm, BookFilterForm
 from .localized import local_order
 from .models import Author, Book, Publisher, Review, StockAlert, WishlistItem
 from .queries import authors_with_book_count, publishers_with_book_count, search_books
+from .recommendations import recommendations
 
 
 class BookListView(ListView):
@@ -46,11 +47,12 @@ class BookDetailView(DetailView):
     queryset = Book.objects.with_related()
 
     def get_context_data(self, **kwargs):
-        """Add a page of reviews and, for a customer who may review the book, the review form."""
+        """Add other books to offer, a page of reviews and, for a customer who may review the book, the form."""
         reviews = Review.objects.filter(book=self.object, is_visible=True).select_related("user")
         page = Paginator(reviews, 10).get_page(self.request.GET.get("page"))
         lot = self.object.lots.running().order_by("ends_at").first()
         context = {"lot": lot, "page_obj": page, "paginator": page.paginator, "is_paginated": page.has_other_pages()}
+        context |= recommendations(self.object)
         user = self.request.user
         if user.is_authenticated:
             own = Review.objects.filter(book=self.object, user=user).first()
