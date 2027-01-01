@@ -782,7 +782,7 @@ stateDiagram-v2
   `year_min`, `year_max`, `price_min`, `price_max`, `in_stock`, `search`,
   `ordering` (`title`, `price`, `stock`, `year`; `-price` — за спаданням).
 - **Фільтри замовлень.** `status`, `paid`, `created_after`, `created_before`, `search`, `ordering`.
-- **Throttling.** 100 запитів на годину для анонімів, 1000 — для користувачів, 10 спроб входу
+- **Throttling.** 1000 запитів на годину для анонімів, 5000 — для користувачів, 10 спроб входу
   на хвилину. Змінюється через `API_THROTTLE_ANON`, `API_THROTTLE_USER`, `API_THROTTLE_LOGIN`.
 - **CORS.** Дозволені джерела — у `CORS_ALLOWED_ORIGINS` через кому, лише для `/api/`.
 
