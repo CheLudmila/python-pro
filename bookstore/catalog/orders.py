@@ -12,6 +12,7 @@ from django.utils.translation import gettext_noop
 
 from .emails import order_changed
 from .models import Book, Order, OrderStatusHistory, StockMovement
+from .refunds import refund_order
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +92,8 @@ def change_status(order, status, user=None, note="", unchanged=False):
         current.save(update_fields=["status", "paid_at"])
         if status == Status.CANCELLED:
             return_stock(current)
+            if current.paid_at:
+                refund_order(current)
         OrderStatusHistory.objects.create(order=current, status=status, user=user, note=note)
         order_changed(current, status)
         if status == Status.PAID and current.only_ebooks:
@@ -122,7 +125,7 @@ def cancel_order(order, user=None, allow_paid=False, note=""):
     """Cancel an order and return its books to the stock.
 
     An unpaid order is closed in Stripe first. ``allow_paid`` is for the staff: the money of a paid
-    order is not returned automatically, it has to be refunded in Stripe.
+    order goes back to the buyer, see ``catalog.refunds``.
     """
     if order.status == Status.PAID and not allow_paid:
         raise OrderError(_("A paid order can only be cancelled by the shop. Please contact us."))

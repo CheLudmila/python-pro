@@ -380,8 +380,8 @@ def test_docs_and_schema_are_public(anon):
     assert tags == {
         "addresses", "auctions", "authors", "bonuses",
         "books", "categories", "publishers", "cart", "delivery-methods", "loyalty", "news",
-        "offers", "orders", "profile", "promo-codes", "promotions", "reports", "returns", "reviews", "stock-alerts",
-        "token", "wishlist",
+        "offers", "orders", "profile", "promo-codes", "promotions", "refunds", "reports", "returns", "reviews",
+        "stock-alerts", "token", "wishlist",
     }
 
 

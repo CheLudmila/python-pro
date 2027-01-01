@@ -547,9 +547,6 @@ msgstr ""
 msgid "Orders updated: %(count)s."
 msgstr ""
 
-msgid "%(order)s: refund the money in Stripe."
-msgstr ""
-
 msgid "Mark as shipped"
 msgstr ""
 
@@ -1225,9 +1222,6 @@ msgid "The return request has been cancelled."
 msgstr ""
 
 msgid "The return is now: %(status)s."
-msgstr ""
-
-msgid "Refund %(sum)s UAH in Stripe."
 msgstr ""
 
 msgid "Return books"
@@ -2211,6 +2205,61 @@ msgid "Bought together with this book"
 msgstr ""
 
 msgid "Similar books"
+msgstr ""
+
+msgid "Refund"
+msgstr ""
+
+msgid "Waiting to be sent"
+msgstr ""
+
+msgid "Sent to the bank"
+msgstr ""
+
+msgid "Refunded"
+msgstr ""
+
+msgid "Failed"
+msgstr ""
+
+msgid "Refund in Stripe"
+msgstr ""
+
+msgid "Error"
+msgstr ""
+
+msgid "Updated"
+msgstr ""
+
+msgid "Delayed, the shop is already dealing with it"
+msgstr ""
+
+msgid "Only a failed refund can be changed."
+msgstr ""
+
+msgid "%(sum)s UAH refunded."
+msgstr ""
+
+msgid "%(sum)s UAH could not be refunded. Open “Refunds” in the admin."
+msgstr ""
+
+msgid "%(sum)s UAH will be refunded automatically."
+msgstr ""
+
+msgid "Send failed refunds again"
+msgstr ""
+
+msgid "The money has been returned by hand"
+msgstr ""
+
+msgid "Money refunded"
+msgstr ""
+
+msgid "We have refunded %(sum)s UAH for order No. %(order)s."
+msgstr ""
+
+msgid ""
+"The bank may need up to 10 business days to show the money on your card."
 msgstr ""
 
 msgid "%(counter)s review"

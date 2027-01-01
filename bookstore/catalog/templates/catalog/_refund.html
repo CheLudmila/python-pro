@@ -1,0 +1,1 @@
+{% load i18n %}{% if refund.status == "failed" %}{% translate "Delayed, the shop is already dealing with it" %}{% else %}{{ refund.get_status_display }}{% endif %} · {{ refund.updated_at|date:"d.m.Y H:i" }}

@@ -969,6 +969,46 @@ class ReturnItem(models.Model):
         return f"{local(self.order_item, 'title')} × {self.quantity}"
 
 
+class Refund(models.Model):
+    """Money on its way back to the buyer. Create and change it only through ``catalog.refunds``."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Waiting to be sent")
+        SENT = "sent", _("Sent to the bank")
+        SUCCEEDED = "succeeded", _("Refunded")
+        FAILED = "failed", _("Failed")
+
+    order = models.ForeignKey(Order, verbose_name=_("Order"), related_name="refunds", on_delete=models.PROTECT)
+    # Empty for a cancelled order.
+    return_request = models.OneToOneField(
+        ReturnRequest, verbose_name=_("Return"), related_name="payout", on_delete=models.PROTECT,
+        null=True, blank=True,
+    )
+    amount = models.DecimalField(_("Amount, UAH"), max_digits=10, decimal_places=2)
+    status = models.CharField(_("Status"), max_length=10, choices=Status, default=Status.PENDING, db_index=True)
+    # Names one request to Stripe, so that repeating it does not pay twice.
+    key = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
+    stripe_refund_id = models.CharField(_("Refund in Stripe"), max_length=255, unique=True, null=True, editable=False)
+    error = models.CharField(_("Error"), max_length=500, blank=True)
+    created_at = models.DateTimeField(_("Created"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("Updated"), auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = _("Refund")
+        verbose_name_plural = _("Refunds")
+        permissions = [("handle_refund", "Can retry failed refunds and mark them as made by hand")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["order"], condition=models.Q(return_request=None), name="one_refund_per_cancelled_order",
+            ),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="refund_amount_positive"),
+        ]
+
+    def __str__(self):
+        return f"{self.amount} · {self.get_status_display()}"
+
+
 class StockMovement(models.Model):
     """Every change of the stock: by an order, its cancellation or return, or by an editor."""
 

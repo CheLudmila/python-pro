@@ -28,6 +28,7 @@ from .loyalty import loyalty_of
 from .models import Book, DeliveryMethod, Order, OrderItem
 from .orders import PAYMENT_EXPIRED, OrderError, cancel_order, change_status, register_order
 from .pricing import CheckoutError, check_delivery, find_promo, make_quote
+from .refunds import STRIPE_EVENTS, refund_order, stripe_refund_changed
 from .returns import can_return
 
 logger = logging.getLogger(__name__)
@@ -81,7 +82,10 @@ def _to_minor_units(amount):
 
 
 def _mark_order_paid(session):
-    """Mark the order of a paid Stripe session as paid (idempotent); log anything suspicious."""
+    """Mark the order of a paid Stripe session as paid (idempotent); log anything suspicious.
+
+    Money that came for an order cancelled in the meantime goes straight back.
+    """
     order = Order.objects.prefetch_related("items").filter(stripe_session_id=session.id).first()
     if order is None:
         logger.warning("Stripe webhook for unknown session %s", session.id)
@@ -96,7 +100,8 @@ def _mark_order_paid(session):
         except OrderError:
             order.refresh_from_db()
             if not order.paid_at:  # otherwise a parallel delivery of the same event was faster
-                logger.error("Payment received for order %s with status %s: refund it", order.pk, order.status)
+                logger.warning("Payment received for order %s with status %s: refunding", order.pk, order.status)
+                refund_order(order)
 
 
 def _cancel_expired(order):
@@ -345,7 +350,7 @@ def _stripe_lines(order):
 def _get_order(request, order_id):
     """Return the current user's order or raise 404 (other users' orders are never exposed)."""
     orders = Order.objects.select_related("delivery_method", "promo_code").prefetch_related(
-        "items", "history", "returns__items__order_item",
+        "items", "history", "returns__items__order_item", "returns__payout", "refunds",
     )
     return get_object_or_404(orders, pk=order_id, user=request.user)
 
@@ -434,7 +439,7 @@ def order_pay(request, order_id):
 @csrf_exempt
 @require_POST
 def stripe_webhook(request):
-    """Stripe webhook: verify the signature, then mark the matching order paid or, if the session expired, cancel it.
+    """Stripe webhook: verify the signature, then update the matching order or refund.
 
     Returns 503 without a configured secret, 400 for a bad payload/signature, otherwise 200.
     The order is only marked paid when currency and amount match (see ``_mark_order_paid``).
@@ -456,4 +461,6 @@ def stripe_webhook(request):
         order = Order.objects.filter(stripe_session_id=event.data.object.id, status=Order.Status.NEW).first()
         if order:
             _cancel_expired(order)
+    elif event.type in STRIPE_EVENTS:
+        stripe_refund_changed(event.data.object)
     return HttpResponse(status=200)

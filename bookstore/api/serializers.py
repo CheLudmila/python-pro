@@ -9,8 +9,8 @@ from catalog.ebooks import PAID, check_ebook
 from catalog.fields import normalize_isbn
 from catalog.models import (
     EBOOK_INCOMPLETE, Author, Bonus, Book, Cart, CartItem, Category, DeliveryMethod, LoyaltyTier, Order, OrderItem,
-    News, Offer, OrderStatusHistory, PromoCode, Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockAlert,
-    WishlistItem,
+    News, Offer, OrderStatusHistory, PromoCode, Promotion, Publisher, Refund, ReturnItem, ReturnRequest, Review,
+    StockAlert, WishlistItem,
 )
 
 from catalog.stock_alerts import AlertError, subscribe
@@ -501,12 +501,25 @@ class ShipSerializer(serializers.Serializer):
     tracking_number = serializers.CharField(max_length=50, required=False, allow_blank=True)
 
 
+class RefundSerializer(serializers.ModelSerializer):
+    error = serializers.SerializerMethodField(help_text="Why it has failed; only for employees.")
+
+    class Meta:
+        model = Refund
+        fields = ("id", "order", "return_request", "amount", "status", "error", "created_at", "updated_at")
+        read_only_fields = fields
+
+    def get_error(self, refund) -> str:
+        return refund.error if self.context["request"].user.has_perm("catalog.view_refund") else ""
+
+
 class OrderSerializer(serializers.ModelSerializer):
     """After an order is created, ``email`` is the only field its owner can change."""
 
     user = serializers.CharField(source="user.username", read_only=True)
     items = OrderItemSerializer(many=True, read_only=True)
     history = OrderStatusHistorySerializer(many=True, read_only=True)
+    refunds = RefundSerializer(many=True, read_only=True)
     delivery_method = serializers.CharField(source="delivery_method.name", read_only=True, default=None)
     promo_code = serializers.CharField(source="promo_code.code", read_only=True, default=None)
     goods_total = serializers.DecimalField(max_digits=20, decimal_places=2, read_only=True)
@@ -519,7 +532,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "loyalty_percent", "discount", "first_order_discount", "bonus_used", "delivery_method",
             "delivery_price", "recipient", "phone",
             "delivery_address",
-            "tracking_number", "total", "history",
+            "tracking_number", "total", "history", "refunds",
         )
         read_only_fields = [name for name in fields if name != "email"]
 
@@ -535,12 +548,16 @@ class ReturnItemSerializer(serializers.ModelSerializer):
 class ReturnSerializer(serializers.ModelSerializer):
     user = serializers.CharField(source="order.user.username", read_only=True)
     items = ReturnItemSerializer(many=True)
+    refund_status = serializers.ChoiceField(
+        source="payout.status", choices=Refund.Status, default=None, allow_null=True, read_only=True,
+        help_text="null until the books are received or if there is nothing to refund",
+    )
 
     class Meta:
         model = ReturnRequest
         fields = (
-            "id", "order", "user", "status", "reason", "comment", "items", "refund", "answer", "created_at",
-            "decided_at", "received_at",
+            "id", "order", "user", "status", "reason", "comment", "items", "refund", "refund_status", "answer",
+            "created_at", "decided_at", "received_at",
         )
         read_only_fields = fields
 

@@ -226,7 +226,6 @@ SINGULAR = {
     "A paid order can only be cancelled by the shop. Please contact us.":
         "Оплачене замовлення може скасувати лише магазин. Зверніться до нас.",
     "Orders updated: %(count)s.": "Оновлено замовлень: %(count)s.",
-    "%(order)s: refund the money in Stripe.": "%(order)s: поверніть гроші у Stripe.",
     "Mark as shipped": "Позначити як відправлені",
     "Mark as delivered": "Позначити як доставлені",
     "Cancel and return the books to the stock": "Скасувати й повернути книги на склад",
@@ -474,7 +473,6 @@ SINGULAR = {
     "The return request has been sent.": "Заявку на повернення надіслано.",
     "The return request has been cancelled.": "Заявку на повернення скасовано.",
     "The return is now: %(status)s.": "Статус повернення: %(status)s.",
-    "Refund %(sum)s UAH in Stripe.": "Поверніть %(sum)s грн у Stripe.",
     "Return books": "Повернути книги",
     "You can request a return until %(date)s. The price of the books is refunded with your "
         "discount; the delivery is not refunded.":
@@ -833,6 +831,26 @@ SINGULAR = {
     "Every book in stock has been sold at least once.": "Кожну книгу в наявності продали хоча б раз.",
     "Bought together with this book": "Разом із цією книгою купують",
     "Similar books": "Схожі книги",
+    "Refund": "Повернення коштів",
+    "Waiting to be sent": "Очікує відправлення",
+    "Sent to the bank": "Передано банку",
+    "Refunded": "Гроші повернено",
+    "Failed": "Не вдалося",
+    "Refund in Stripe": "Повернення у Stripe",
+    "Error": "Помилка",
+    "Updated": "Оновлено",
+    "Delayed, the shop is already dealing with it": "Затримується, магазин уже цим займається",
+    "Only a failed refund can be changed.": "Змінити можна лише повернення, яке не вдалося.",
+    "%(sum)s UAH refunded.": "Повернено %(sum)s грн.",
+    "%(sum)s UAH could not be refunded. Open “Refunds” in the admin.":
+        "Не вдалося повернути %(sum)s грн. Відкрийте «Повернення коштів» в адмінці.",
+    "%(sum)s UAH will be refunded automatically.": "%(sum)s грн буде повернено автоматично.",
+    "Send failed refunds again": "Надіслати невдалі повернення ще раз",
+    "The money has been returned by hand": "Гроші повернено вручну",
+    "Money refunded": "Гроші повернено",
+    "We have refunded %(sum)s UAH for order No. %(order)s.": "Ми повернули %(sum)s грн за замовлення № %(order)s.",
+    "The bank may need up to 10 business days to show the money on your card.":
+        "Банку може знадобитися до 10 робочих днів, щоб зарахувати гроші на картку.",
 }
 
 # (msgid, msgid_plural) -> uk forms

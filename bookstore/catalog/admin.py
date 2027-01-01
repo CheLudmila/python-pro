@@ -7,10 +7,11 @@ from .forms import BookAdminForm
 from .models import (
     Author, Bonus, BonusUse, Book, Category, DeliveryMethod, LoyaltyTier, News, Offer, Order, OrderItem,
     OrderStatusHistory, PromoCode,
-    Promotion, Publisher, ReturnItem, ReturnRequest, Review, StockMovement,
+    Promotion, Publisher, Refund, ReturnItem, ReturnRequest, Review, StockMovement,
 )
 from .orders import OrderError, cancel_order, change_status
 from .queries import authors_with_book_count, category_statistics, publishers_with_book_count
+from .refunds import RefundError, describe, mark_refunded, retry_refund
 
 
 class BookInline(admin.TabularInline):
@@ -107,6 +108,11 @@ class OrderHistoryInline(ReadOnlyInline):
     fields = ("created_at", "status", "user", "note")
 
 
+class RefundInline(ReadOnlyInline):
+    model = Refund
+    fields = readonly_fields = ("created_at", "return_request", "amount", "status", "error")
+
+
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
     list_display = ("id", "email", "status", "created_at", "paid_at", "total")
@@ -117,7 +123,7 @@ class OrderAdmin(admin.ModelAdmin):
         "delivery_price", "recipient", "phone", "delivery_address", "promo_code", "loyalty_percent",
         "discount", "first_order_discount", "bonus_used", "total",
     )
-    inlines = (OrderItemInline, OrderHistoryInline)
+    inlines = (OrderItemInline, RefundInline, OrderHistoryInline)
     actions = ("mark_shipped", "mark_delivered", "cancel_orders")
 
     def get_queryset(self, request):
@@ -158,12 +164,11 @@ class OrderAdmin(admin.ModelAdmin):
     @admin.action(description=_("Cancel and return the books to the stock"), permissions=["cancel"])
     def cancel_orders(self, request, queryset):
         def cancel(order):
-            was_paid = order.status == Order.Status.PAID
             cancel_order(order, user=request.user, allow_paid=True)
-            if was_paid and order.stripe_session_id:
+            for refund in order.refunds.all():
+                failed = refund.status == Refund.Status.FAILED
                 self.message_user(
-                    request, gettext("%(order)s: refund the money in Stripe.") % {"order": order.pk},
-                    messages.WARNING,
+                    request, f"{order.pk}: {describe(refund)}", messages.WARNING if failed else messages.INFO,
                 )
 
         self._apply(request, queryset, cancel)
@@ -299,6 +304,56 @@ class ReturnRequestAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Refund)
+class RefundAdmin(admin.ModelAdmin):
+    """Read only: refunds are sent automatically, and the staff deals with the failed ones."""
+
+    list_display = ("id", "order", "return_request", "amount", "status", "error", "created_at", "updated_at")
+    list_filter = ("status", "created_at")
+    search_fields = ("order__id", "order__email", "stripe_refund_id")
+    fields = (
+        "order", "return_request", "amount", "status", "stripe_refund_id", "error", "created_at", "updated_at",
+    )
+    readonly_fields = fields
+    actions = ("retry", "mark_done")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("order", "return_request")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_handle_permission(self, request):
+        return request.user.has_perm("catalog.handle_refund")
+
+    def _apply(self, request, refunds, change):
+        for refund in refunds:
+            try:
+                change(refund)
+            except RefundError as error:
+                self.message_user(request, f"{refund.pk}: {error}", messages.ERROR)
+            else:
+                refund.refresh_from_db()
+                failed = refund.status == Refund.Status.FAILED
+                self.message_user(
+                    request, f"{refund.pk}: {describe(refund)}", messages.WARNING if failed else messages.INFO,
+                )
+
+    @admin.action(description=_("Send failed refunds again"), permissions=["handle"])
+    def retry(self, request, queryset):
+        self._apply(request, queryset, retry_refund)
+
+    @admin.action(description=_("The money has been returned by hand"), permissions=["handle"])
+    def mark_done(self, request, queryset):
+        self._apply(request, queryset, mark_refunded)
 
 
 @admin.register(StockMovement)

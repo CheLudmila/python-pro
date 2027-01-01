@@ -206,7 +206,7 @@ def test_paid_event_sets_status_once_and_reports_cancelled_order(stripe_settings
     assert statuses(order) == ["paid"]
     cancelled.refresh_from_db()
     assert cancelled.status == Status.CANCELLED
-    assert "refund it" in caplog.text
+    assert "refunding" in caplog.text
 
 
 def test_paying_for_a_cancelled_order_does_not_open_stripe(auth_client, user, stripe_settings):
@@ -310,9 +310,11 @@ def test_admin_actions(client, user, book):
     assert "Оновлено замовлень: 1." in page and str(unpaid.pk) in page
     run("mark_delivered", order)
     assert order.status == Status.DELIVERED
-    assert "поверніть гроші у Stripe" in run("cancel_orders", PaidOrderFactory(stripe_session_id="cs_1"))
+    charged = OrderItemFactory(order=PaidOrderFactory(stripe_session_id="cs_1")).order
+    assert "грн буде повернено автоматично" in run("cancel_orders", charged)
     assert "Stripe" not in run("cancel_orders", PaidOrderFactory())  # paid by a demo card
-    for path in (reverse("admin:catalog_order_change", args=[order.pk]), "/admin/catalog/stockmovement/"):
+    for path in (reverse("admin:catalog_order_change", args=[order.pk]), "/admin/catalog/stockmovement/",
+                 reverse("admin:catalog_order_change", args=[charged.pk]), "/admin/catalog/refund/"):
         assert client.get(path).status_code == 200
 
 

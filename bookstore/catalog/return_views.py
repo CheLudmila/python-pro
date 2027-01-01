@@ -14,9 +14,10 @@ from django.views.generic import ListView
 from accounts.forms import StyledFormMixin
 
 from .localized import local
-from .models import Order, ReturnRequest
+from .models import Order, Refund, ReturnRequest
 from .orders import OrderError
 from .pricing import CheckoutError
+from .refunds import describe
 from .returns import TRANSITIONS, change_return, check_returnable, create_return, return_deadline, returnable_items
 
 Status = ReturnRequest.Status
@@ -109,7 +110,7 @@ class ReturnListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
 @require_GET
 def return_detail(request, pk):
     item = get_object_or_404(
-        ReturnRequest.objects.select_related("order__user", "decided_by", "received_by")
+        ReturnRequest.objects.select_related("order__user", "decided_by", "received_by", "payout")
         .prefetch_related("items__order_item"), pk=pk,
     )
     return render(request, "catalog/return_detail.html", {"return": item, "actions": {
@@ -129,8 +130,8 @@ def return_change(request, pk, action):
     try:
         item = change_return(item, status, request.user, request.POST.get("answer", "")[:1000])
         messages.success(request, _("The return is now: %(status)s.") % {"status": item.get_status_display()})
-        if status == Status.RECEIVED and item.order.stripe_session_id:
-            messages.info(request, _("Refund %(sum)s UAH in Stripe.") % {"sum": item.refund})
+        if refund := Refund.objects.filter(return_request=item).first():
+            messages.info(request, describe(refund))
     except OrderError as error:
         messages.error(request, str(error))
     return redirect("catalog:return_detail", pk=pk)

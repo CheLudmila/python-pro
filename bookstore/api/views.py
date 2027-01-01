@@ -22,9 +22,8 @@ from catalog.demo_payment import DemoCardForm, PaymentDeclined, pay_with_demo_ca
 from catalog.ebooks import ebook_response
 from catalog.loyalty import loyalty_of
 from catalog.models import (
-    Bonus, Book, Cart, CartItem, DeliveryMethod, News, Offer, Order, PromoCode, Promotion, ReturnRequest, Review,
-    StockAlert,
-    WishlistItem,
+    Bonus, Book, Cart, CartItem, DeliveryMethod, News, Offer, Order, PromoCode, Promotion, Refund, ReturnRequest,
+    Review, StockAlert, WishlistItem,
 )
 from catalog.bonuses import balance, first_order_percent
 from catalog.news import close, with_closed
@@ -32,18 +31,19 @@ from catalog.orders import OrderError, cancel_order, change_status, return_stock
 from catalog.pricing import CheckoutError
 from catalog.queries import authors_with_book_count, category_statistics, publishers_with_book_count
 from catalog.recommendations import recommendations
+from catalog.refunds import RefundError, mark_refunded, retry_refund
 from catalog.reports import PeriodForm, sales_report
 from catalog.returns import change_return, create_return
 
 from .exceptions import Conflict, PaymentRequired
-from .filters import BookFilter, NewsFilter, OfferFilter, OrderFilter, ReturnFilter
+from .filters import BookFilter, NewsFilter, OfferFilter, OrderFilter, RefundFilter, ReturnFilter
 from .permissions import IsOwnerOrReadOnly, ModelPermissions, PublicReadModelWrite, needs
 from .serializers import (
     AddressSerializer, AuthorSerializer, BookSerializer, CartItemSerializer, CartItemUpdateSerializer,
     CartSerializer, CategorySerializer, CheckoutChoicesSerializer, DeliveryMethodSerializer,
     BonusesSerializer, LoyaltySerializer, NewsSerializer, OfferSerializer,
     DemoPaymentSerializer, OrderCreateSerializer, OrderSerializer, ProfileSerializer, PromoCodeSerializer,
-    PromotionSerializer, PublisherSerializer, QuoteSerializer, RecommendationsSerializer,
+    PromotionSerializer, PublisherSerializer, QuoteSerializer, RecommendationsSerializer, RefundSerializer,
     ReturnAnswerSerializer, ReturnCreateSerializer,
     ReturnSerializer,
     ReviewSerializer, SalesReportSerializer, ShipSerializer, StockAlertSerializer, WishlistItemSerializer,
@@ -428,7 +428,9 @@ class OrderViewSet(viewsets.ModelViewSet):
     """
 
     queryset = (
-        Order.objects.select_related("user", "delivery_method", "promo_code").prefetch_related("items", "history")
+        Order.objects.select_related("user", "delivery_method", "promo_code").prefetch_related(
+            "items", "history", "refunds",
+        )
     )
     serializer_class = OrderSerializer
     permission_classes = [IsAuthenticated, IsOwnerOrReadOnly]
@@ -483,7 +485,7 @@ class OrderViewSet(viewsets.ModelViewSet):
     @extend_schema(request=None, responses=OrderSerializer)
     @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
     def cancel(self, request, pk=None):
-        """Cancel an unpaid order. Employees can also cancel a paid one; the refund is made in Stripe."""
+        """Cancel an unpaid order. Employees can also cancel a paid one; the money goes back automatically."""
         may_cancel_any = request.user.has_perm("catalog.cancel_order")
 
         def cancel(order):
@@ -550,7 +552,7 @@ class ReturnViewSet(viewsets.ReadOnlyModelViewSet):
     POST requests a return of books of your own delivered order within the return period.
     """
 
-    queryset = ReturnRequest.objects.select_related("order__user").prefetch_related("items__order_item")
+    queryset = ReturnRequest.objects.select_related("order__user", "payout").prefetch_related("items__order_item")
     serializer_class = ReturnSerializer
     permission_classes = [IsAuthenticated]
     filterset_class = ReturnFilter
@@ -610,8 +612,44 @@ class ReturnViewSet(viewsets.ReadOnlyModelViewSet):
     @extend_schema(request=None, responses=ReturnSerializer)
     @action(detail=True, methods=["post"], permission_classes=[needs("catalog.receive_returnrequest")])
     def receive(self, request, pk=None):
-        """Confirm that the books have come back (needs a permission); undamaged ones go on sale again."""
+        """Confirm that the books have come back (needs a permission): the money goes back to the buyer."""
         return self._staff(ReturnRequest.Status.RECEIVED)
+
+
+class RefundViewSet(viewsets.ReadOnlyModelViewSet):
+    """Refunds of the current user; employees may read everyone's. They are created and sent automatically."""
+
+    queryset = Refund.objects.all()
+    serializer_class = RefundSerializer
+    permission_classes = [IsAuthenticated]
+    filterset_class = RefundFilter
+    ordering_fields = ("created_at", "amount")
+
+    def get_queryset(self):
+        queryset, user = super().get_queryset(), self.request.user
+        return queryset if user.has_perm("catalog.view_refund") else queryset.filter(order__user_id=user.pk)
+
+    def _change(self, change):
+        refund = self.get_object()
+        try:
+            change(refund)
+        except RefundError as error:
+            raise Conflict(str(error)) from error
+        refund.refresh_from_db()
+        return Response(self.get_serializer(refund).data)
+
+    @extend_schema(request=None, responses=RefundSerializer)
+    @action(detail=True, methods=["post"], permission_classes=[needs("catalog.handle_refund")])
+    def retry(self, request, pk=None):
+        """Send a failed refund again (needs a permission); 409 if it has not failed."""
+        return self._change(retry_refund)
+
+    @extend_schema(request=None, responses=RefundSerializer)
+    @action(detail=True, methods=["post"], url_path="mark-refunded",
+            permission_classes=[needs("catalog.handle_refund")])
+    def mark_refunded(self, request, pk=None):
+        """Note that the money of a failed refund was returned by hand (needs a permission)."""
+        return self._change(mark_refunded)
 
 
 class SalesReportView(views.APIView):

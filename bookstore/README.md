@@ -43,6 +43,8 @@ erDiagram
     Order ||--o{ OrderStatusHistory : "історія"
     Order |o--o{ StockMovement : "спричиняє"
     Order ||--o{ ReturnRequest : "повертають"
+    Order ||--o{ Refund : "повернення грошей"
+    ReturnRequest ||--o| Refund : "гроші за книги"
     ReturnRequest ||--|{ ReturnItem : "містить"
     OrderItem ||--o{ ReturnItem : "повернуто"
     DeliveryMethod |o--o{ Order : "доставляє"
@@ -403,7 +405,7 @@ list(category_statistics().values(
 і `STRIPE_WEBHOOK_SECRET` для webhook. Docker читає ці змінні з `.env`.
 Для локального запуску через `manage.py` задайте їх у середовищі процесу.
 Щоб отримувати тестові події локально, запустіть Stripe CLI
-`stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired --forward-to localhost:8000/stripe/webhook/`
+`stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,refund.created,refund.updated,refund.failed --forward-to localhost:8000/stripe/webhook/`
 і використайте виданий CLI секрет webhook. Перезапустіть Django після зміни змінних.
 
 Відкрийте книгу в каталозі, додайте її до кошика, увійдіть, створіть
@@ -422,7 +424,7 @@ list(category_statistics().values(
 Книги списуються із залишку під час створення замовлення й повертаються після скасування.
 Кожна зміна потрапляє в «Рух залишків» і в історію статусів. Правила переходів — у `catalog/orders.py`;
 змінюйте статус лише через нього. Персонал змінює статуси діями у списку замовлень в адмінці або через API.
-Гроші за скасоване оплачене замовлення персонал повертає у Stripe вручну.
+Гроші за скасоване оплачене замовлення повертаються автоматично, разом із доставкою.
 
 Неоплачене замовлення тримає книги `ORDER_RESERVATION_HOURS` годин (за замовчуванням 24). Потім його скасовує
 `python manage.py cancel_expired_orders`: у Docker Compose її кожні 10 хвилин запускає сервіс `scheduler`,
@@ -455,10 +457,40 @@ stateDiagram-v2
   повернень дорівнює сплаченому за книги до копійки.
 - Коли склад отримує книги, вони повертаються в залишок («Рух залишків», причина «Повернення»).
   Пошкоджені книги в продаж не потрапляють.
-- Самі гроші персонал повертає у Stripe вручну; сайт показує суму.
+- Коли склад підтвердив отримання книг, гроші повертаються автоматично.
 
 Персонал працює із заявками на `/returns/` або через API; в адмінці їх можна лише переглядати.
 Усі правила — у `catalog/returns.py`.
+
+### Повернення грошей
+
+Сайт сам повертає гроші через Stripe у трьох випадках: персонал скасував оплачене замовлення, склад отримав книги за
+заявкою або оплата надійшла за вже скасоване замовлення. Покупець бачить стан на сторінці замовлення й отримує лист.
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending: скасування або отримання книг
+    pending --> sent: Stripe прийняв, банк ще ні
+    pending --> succeeded
+    sent --> succeeded
+    pending --> failed: Stripe відмовив
+    sent --> failed: банк відмовив
+    succeeded --> failed: банк відхилив пізніше
+    failed --> pending: надіслати ще раз
+    failed --> succeeded: повернуто вручну
+```
+
+- **Без дублів.** У базі може бути лише одне повернення на скасоване замовлення й одне на заявку. Кожен запит до
+  Stripe має ключ ідемпотентності, а перед відправленням сайт шукає у Stripe повернення з тим самим ключем.
+- **Немає зв'язку зі Stripe** — замовлення все одно скасовується, а гроші надішле `python manage.py send_refunds`.
+  У Docker Compose її кожні 10 хвилин запускає `scheduler`; без Docker додайте її до планувальника.
+- **Не вдалося** — причину видно в адмінці («Повернення коштів»). Там само менеджер надсилає повернення ще раз або
+  позначає, що гроші повернуто вручну; потрібен дозвіл `handle_refund`. Те саме є в API.
+- За тестову оплату повернення одразу стає успішним: справжніх грошей не було.
+- За замовлення, скасовані до появи цієї функції, сайт нічого не повертає: вважається, що це вже зробили вручну.
+
+У налаштуваннях webhook у Stripe додайте події `refund.created`, `refund.updated` і `refund.failed`.
+Правила — в `catalog/refunds.py`.
 
 ### Звіт про продажі
 
@@ -725,6 +757,8 @@ stateDiagram-v2
 | | POST, PATCH, DELETE | власник |
 | `/api/v1/orders/<id>/cancel/` | POST | власник, доки не оплачено; дозвіл `cancel_order` — будь-яке |
 | `/api/v1/orders/<id>/ship/`, `deliver/` | POST | дозвіл Django |
+| `/api/v1/refunds/`, `refunds/<id>/` | GET | власник; дозвіл `view_refund` — усі |
+| `/api/v1/refunds/<id>/retry/`, `mark-refunded/` | POST | дозвіл `handle_refund` |
 | `/api/v1/returns/`, `returns/<id>/` | GET | власник; дозвіл `view_returnrequest` — усі |
 | | POST | власник замовлення |
 | `/api/v1/returns/<id>/cancel/` | POST | власник, доки немає рішення |

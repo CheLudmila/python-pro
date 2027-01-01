@@ -553,9 +553,6 @@ msgstr "Оплачене замовлення може скасувати лиш
 msgid "Orders updated: %(count)s."
 msgstr "Оновлено замовлень: %(count)s."
 
-msgid "%(order)s: refund the money in Stripe."
-msgstr "%(order)s: поверніть гроші у Stripe."
-
 msgid "Mark as shipped"
 msgstr "Позначити як відправлені"
 
@@ -1251,9 +1248,6 @@ msgstr "Заявку на повернення скасовано."
 
 msgid "The return is now: %(status)s."
 msgstr "Статус повернення: %(status)s."
-
-msgid "Refund %(sum)s UAH in Stripe."
-msgstr "Поверніть %(sum)s грн у Stripe."
 
 msgid "Return books"
 msgstr "Повернути книги"
@@ -2270,6 +2264,63 @@ msgstr "Разом із цією книгою купують"
 
 msgid "Similar books"
 msgstr "Схожі книги"
+
+msgid "Refund"
+msgstr "Повернення коштів"
+
+msgid "Waiting to be sent"
+msgstr "Очікує відправлення"
+
+msgid "Sent to the bank"
+msgstr "Передано банку"
+
+msgid "Refunded"
+msgstr "Гроші повернено"
+
+msgid "Failed"
+msgstr "Не вдалося"
+
+msgid "Refund in Stripe"
+msgstr "Повернення у Stripe"
+
+msgid "Error"
+msgstr "Помилка"
+
+msgid "Updated"
+msgstr "Оновлено"
+
+msgid "Delayed, the shop is already dealing with it"
+msgstr "Затримується, магазин уже цим займається"
+
+msgid "Only a failed refund can be changed."
+msgstr "Змінити можна лише повернення, яке не вдалося."
+
+msgid "%(sum)s UAH refunded."
+msgstr "Повернено %(sum)s грн."
+
+msgid "%(sum)s UAH could not be refunded. Open “Refunds” in the admin."
+msgstr ""
+"Не вдалося повернути %(sum)s грн. Відкрийте «Повернення коштів» в адмінці."
+
+msgid "%(sum)s UAH will be refunded automatically."
+msgstr "%(sum)s грн буде повернено автоматично."
+
+msgid "Send failed refunds again"
+msgstr "Надіслати невдалі повернення ще раз"
+
+msgid "The money has been returned by hand"
+msgstr "Гроші повернено вручну"
+
+msgid "Money refunded"
+msgstr "Гроші повернено"
+
+msgid "We have refunded %(sum)s UAH for order No. %(order)s."
+msgstr "Ми повернули %(sum)s грн за замовлення № %(order)s."
+
+msgid ""
+"The bank may need up to 10 business days to show the money on your card."
+msgstr ""
+"Банку може знадобитися до 10 робочих днів, щоб зарахувати гроші на картку."
 
 msgid "%(counter)s review"
 msgid_plural "%(counter)s reviews"
