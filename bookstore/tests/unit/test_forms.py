@@ -1,6 +1,7 @@
 """Labels and validation of forms that need no data from the database."""
 
 import pytest
+from django.http import QueryDict
 from django.utils import translation
 
 from accounts.forms import RegistrationForm
@@ -30,3 +31,12 @@ def test_quantity_form(value, valid):
 @pytest.mark.parametrize("email, valid", [("a@b.com", True), ("bad", False), ("", False)])
 def test_checkout_form(email, valid):
     assert CheckoutForm({"email": email}).is_valid() is valid
+
+
+@pytest.mark.parametrize(("lang", "labels"), [
+    ("uk", ["від 99,5 грн", "до 200 грн"]), ("en", ["from 99.5 UAH", "to 200 UAH"]),
+])
+def test_price_filters_are_shown_in_the_format_of_the_language(lang, labels):
+    with translation.override(lang):
+        form = BookFilterForm(QueryDict("price_min=99.5&price_max=200"))
+        assert [str(row["label"]) for row in form.active()] == labels

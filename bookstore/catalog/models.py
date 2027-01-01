@@ -949,6 +949,11 @@ class ReturnRequest(models.Model):
     def __str__(self):
         return str(self.pk)
 
+    @property
+    def will_refund(self):
+        """Whether ``refund`` is still promised to the buyer: nobody pays for a refused or a withdrawn request."""
+        return self.status not in (self.Status.REJECTED, self.Status.CANCELLED)
+
 
 class ReturnItem(models.Model):
     request = models.ForeignKey(ReturnRequest, related_name="items", on_delete=models.CASCADE)

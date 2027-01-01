@@ -138,7 +138,7 @@ def test_order_for_nothing_is_paid_at_once(api, cart):
     ({"is_active": False}, "немає"),
     ({"starts_at": timedelta(hours=1)}, "немає"),
     ({"ends_at": -timedelta(hours=1)}, "немає"),
-    ({"min_total": D("85.01")}, "від 85.01"),
+    ({"min_total": D("85.01")}, "від 85,01"),
     ({"max_uses": 0}, "вичерпано"),
 ])
 def test_promo_code_refusals(api, cart, fields, message):

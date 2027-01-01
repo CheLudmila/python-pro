@@ -102,7 +102,7 @@ def test_cancelled_paid_order_gives_everything_back(bank, commit, order, mailout
     refund = order.refunds.get()
     assert (refund.amount, refund.status, refund.stripe_refund_id) == (D("170.10"), Status.SUCCEEDED, "re_1")
     assert [made.amount for made in bank.made] == [17010]
-    assert mailoutbox[-1].subject == "Гроші повернено" and "170.10 грн" in mailoutbox[-1].body
+    assert mailoutbox[-1].subject == "Гроші повернено" and "170,10 грн" in mailoutbox[-1].body
 
 
 def test_unpaid_and_free_orders_refund_nothing(bank, commit):
@@ -301,7 +301,7 @@ def test_manager_receives_books_on_the_site_and_sees_the_refund(bank, commit, cl
     client.force_login(manager)
     # In tests the commit comes after the answer, so the message still speaks of the future.
     html = commit(client.post, reverse("catalog:return_receive", args=[request.pk]), follow=True).content.decode()
-    assert "50.00 грн буде повернено автоматично" in html
+    assert "50,00 грн буде повернено автоматично" in html
     html = client.get(reverse("catalog:return_detail", args=[request.pk])).content.decode()
     assert "Гроші повернено" in html
 
