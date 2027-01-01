@@ -17,7 +17,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from .localized import local
-from .models import Bonus, Order, ReturnRequest
+from .models import Bonus, Order, Refund, ReturnRequest
 
 ORDER_EMAILS = {
     Order.Status.NEW: (
@@ -111,6 +111,23 @@ def return_changed(request, status):
     """The same for a return; the buyer's own cancellation needs no e-mail."""
     if status in RETURN_EMAILS:
         transaction.on_commit(partial(_send_return_email, request.pk, status), robust=True)
+
+
+def _send_refund_email(refund_id):
+    refund = Refund.objects.select_related("order").get(pk=refund_id)
+    with translation.override(refund.order.language):
+        send(
+            refund.order.email, _("Money refunded"),
+            _("We have refunded %(sum)s UAH for order No. %(order)s.")
+            % {"sum": f"{refund.amount:.2f}", "order": refund.order_id},
+            reverse("catalog:order_detail", args=[refund.order_id]),
+            details=[_("The bank may need up to 10 business days to show the money on your card.")]
+            if refund.stripe_refund_id else [],
+        )
+
+
+def refund_made(refund):
+    transaction.on_commit(partial(_send_refund_email, refund.pk), robust=True)
 
 
 def _send_birthday_email(bonus_id):

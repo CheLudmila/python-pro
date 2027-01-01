@@ -73,9 +73,10 @@ def test_cancellation_email_tells_the_reason_and_the_refund(committed, mailoutbo
     with committed():
         cancel_order(unpaid, note=PAYMENT_EXPIRED)
         cancel_order(paid, allow_paid=True)
-    expired, refunded = mailoutbox
+    expired, refunded, money = mailoutbox
     assert "Термін оплати минув" in expired.body and "поверне" not in expired.body
     assert "Магазин поверне 99.00 грн" in refunded.body and "Причина" not in refunded.body
+    assert money.subject == "Гроші повернено" and "99.00 грн" in money.body
 
 
 def test_email_uses_the_language_of_the_buyer(auth_client, book, committed, mailoutbox):
@@ -137,7 +138,7 @@ def test_return_emails(committed, mailoutbox):
         change_return(second, ReturnRequest.Status.RECEIVED)
     assert [mail.subject for mail in mailoutbox] == [
         "Заявку на повернення отримано", "Повернення відхилено", "Заявку на повернення отримано",
-        "Повернення схвалено", "Повернені книги отримано",
+        "Повернення схвалено", "Повернені книги отримано", "Гроші повернено",
     ]
     rejected, approved = mailoutbox[1].body, mailoutbox[3].body
     assert "Є сліди читання" in rejected and "Сума" not in rejected

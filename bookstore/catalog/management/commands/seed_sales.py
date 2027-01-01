@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
-from catalog.models import Book, Order, OrderItem, ReturnItem, ReturnRequest, reduced
+from catalog.models import Book, Order, OrderItem, Refund, ReturnItem, ReturnRequest, reduced
 
 # Nobody can log in as these buyers, and the domain cannot exist: the records are easy to tell from real ones.
 PREFIX, DOMAIN = "demo_buyer_", "@demo.invalid"
@@ -33,6 +33,7 @@ class Command(BaseCommand):
         if delete:
             orders = Order.objects.filter(user__in=buyers)
             count = orders.count()
+            Refund.objects.filter(order__in=orders).delete()
             ReturnRequest.objects.filter(order__in=orders).delete()
             orders.delete()
             buyers.delete()

@@ -1,6 +1,6 @@
 from django_filters import rest_framework as filters
 
-from catalog.models import Book, News, Offer, Order, ReturnRequest
+from catalog.models import Book, News, Offer, Order, Refund, ReturnRequest
 from catalog.offers import offer_books
 
 
@@ -73,6 +73,12 @@ class OrderFilter(filters.FilterSet):
     class Meta:
         model = Order
         fields = ("status", "paid", "created_after", "created_before")
+
+
+class RefundFilter(filters.FilterSet):
+    class Meta:
+        model = Refund
+        fields = ("status", "order")
 
 
 class ReturnFilter(filters.FilterSet):

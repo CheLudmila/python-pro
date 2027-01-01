@@ -13,6 +13,7 @@ from .emails import return_changed
 from .models import Book, Order, ReturnItem, ReturnRequest, StockMovement
 from .orders import OrderError
 from .pricing import CheckoutError
+from .refunds import refund_return
 
 Status = ReturnRequest.Status
 
@@ -158,6 +159,7 @@ def change_return(request, status, user=None, answer=""):
         elif status == Status.RECEIVED:
             current.received_at, current.received_by = timezone.now(), user
             _restock(current)
+            refund_return(current)
         current.save()
         return_changed(current, status)
     return current
