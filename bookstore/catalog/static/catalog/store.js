@@ -28,12 +28,15 @@
     if (current.dataset.liveRegion === "keep-focused" && current.contains(document.activeElement)) return;
     const bid = current.querySelector("#id_amount");
     const typedBid = bid && bid.value !== bid.defaultValue ? bid.value : null;
-    const typed = new Map(checkoutFields(current).map((field) => [field.name, field.value]));
+    const typed = new Map(checkoutFields(current).map((field) => [field.name, field]));
     const focused = current.contains(document.activeElement) ? document.activeElement : null;
     current.replaceWith(fresh);
     showCountdowns();
     for (const field of checkoutFields(fresh)) {
-      if (typed.has(field.name)) field.value = typed.get(field.name);
+      const old = typed.get(field.name);
+      if (!old) continue;
+      if (field.type === "checkbox") field.checked = old.checked;
+      else field.value = old.value;
     }
     const freshBid = fresh.querySelector("#id_amount");
     if (freshBid && typedBid !== null && Number(typedBid) >= Number(freshBid.min)) freshBid.value = typedBid;
