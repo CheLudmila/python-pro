@@ -3,22 +3,43 @@
 [![Перевірки](https://github.com/CheLudmila/python-pro/actions/workflows/bookstore.yml/badge.svg)](https://github.com/CheLudmila/python-pro/actions/workflows/bookstore.yml)
 
 Навчальний магазин на Django: від каталогу й кошика до оплати, доставки та звіту про продажі.
-Усе, що можна зробити на сайті, доступне й через REST API за тими самими правилами.
+Майже все, що можна зробити на сайті, доступне й через REST API за тими самими правилами.
 
 ![Каталог книг](docs/screenshots/catalog.jpg)
 
-**Покупець:** пошук і фільтри, кошик гостя, який переходить у кошик користувача після входу, доставка,
-промокоди, акції, накопичувальна знижка, аукціони рідкісних книг, оплата через Stripe, історія замовлень, адреси, відновлення пароля, обране, відгуки.
+**Покупець**
 
-**Персонал:** каталог, статуси замовлень, номери відправлень, облік залишку, промокоди, акції, модерація відгуків,
-звіт про продажі з CSV. Права поділено між групами.
+- пошук і фільтри без перезавантаження сторінки, обране, відгуки, рекомендації, лист про появу книги в наявності;
+- паперові й електронні книги, кошик гостя, який переходить у кошик користувача після входу;
+- акції, промокоди, накопичувальна знижка, бонуси, знижка на перше замовлення;
+- доставка, оплата через Stripe, історія замовлень, повернення книг і грошей;
+- аукціони рідкісних книг; світла й темна тема, українська та англійська мови.
+
+**Персонал**
+
+- каталог і облік залишку, статуси замовлень, номери відправлень, розгляд повернень;
+- акції, промокоди, пропозиції, новини, аукціони, модерація відгуків;
+- дашборд і звіт про продажі з CSV. Права поділено між групами.
 
 **Технології:** Python 3.13, Django 6, Django REST Framework, PostgreSQL 17, Redis, Stripe, Docker Compose,
-pytest, GitHub Actions. Інтерфейс — українською та англійською.
+pytest, GitHub Actions.
 
-| Оформлення замовлення | Звіт про продажі |
+**Тести:** 815 юніт- та інтеграційних тестів тут; план тестування, ручні кейси й автотести API та UI — в окремому
+репозиторії [bookstore-tests](https://github.com/CheLudmila/bookstore-tests).
+
+| Сторінка книги | Оформлення замовлення |
 |---|---|
-| ![Кошик](docs/screenshots/checkout.jpg) | ![Звіт](docs/screenshots/sales_report.jpg) |
+| ![Сторінка книги](docs/screenshots/book.jpg) | ![Кошик](docs/screenshots/checkout.jpg) |
+
+| Дашборд власника | Аукціони |
+|---|---|
+| ![Дашборд](docs/screenshots/dashboard.jpg) | ![Аукціони](docs/screenshots/auctions.jpg) |
+
+| Темна тема | Звіт про продажі |
+|---|---|
+| ![Каталог у темній темі](docs/screenshots/catalog_dark.jpg) | ![Звіт](docs/screenshots/sales_report.jpg) |
+
+На скріншотах — демонстраційні дані. Обкладинки книг додано вручну, вони належать видавцям і до репозиторію не входять.
 
 ## Як влаштовано
 
@@ -56,6 +77,10 @@ erDiagram
     User ||--o{ Participant : "має номер"
     Participant ||--|{ Bid : "ставить"
     Participant |o--o| Order : "викуповує"
+    Promotion |o--o{ Offer : "книги й ціни"
+    User ||--o{ Bonus : "отримує"
+    Bonus ||--o{ BonusUse : "витрачається"
+    Order ||--o{ BonusUse : "оплачено бонусами"
 ```
 
 Кілька рішень, на які варто звернути увагу:
@@ -79,7 +104,8 @@ docker compose up --build --wait
 ```
 
 Каталог доступний за адресою http://127.0.0.1:8000/. Під час запуску
-`web` застосовує міграції Django та збирає статику. PostgreSQL зберігає
+`web` застосовує міграції Django та збирає статику. Сайт обслуговує gunicorn: 4 потоки на процес
+(`gunicorn.conf.py`), кількість процесів задає `WEB_CONCURRENCY`, типово один. PostgreSQL зберігає
 дані у томі `postgres_data`, а Django зберігає зібрану статику у
 `static_data`. Redis використовується як кеш Django.
 
@@ -222,10 +248,13 @@ Middleware пише в консоль HTTP-метод, ім’я маршрут�
 | `/books/<pk>/delete/` | DeleteView | `catalog:book_delete` |
 | `/authors/`, `/authors/<pk>/` | ListView | `catalog:author_list`, `catalog:author_detail` |
 | `/publishers/`, `/publishers/<pk>/` | ListView | `catalog:publisher_list`, `catalog:publisher_detail` |
+| `/offers/`, `/offers/<slug>/` | ListView | `catalog:offer_list`, `catalog:offer_detail` |
+| `/news/` | ListView | `catalog:news_list` |
+| `/auctions/` | ListView | `auctions:lot_list` |
 
 Пошук за назвою або автором, категорію, автора, видавництво, мову, межі ціни
-й наявність можна поєднувати; список сортується за назвою, ціною, роком або новизною.
-У списку відображаються 12 книг на сторінку; посилання пагінації
+наявність, акцію й електронну версію можна поєднувати; список сортується за назвою, ціною, роком, новизною
+або оцінкою. У списку відображаються 12 книг на сторінку; посилання пагінації
 зберігають параметри фільтра. Змінювати каталог можуть користувачі
 з відповідними правами Django. Видалення потребує підтвердження через POST.
 
@@ -246,6 +275,8 @@ Bootstrap CSS завантажується з CDN, а власний CSS —
 `DEBUG=True` і локальний ключ Django.
 
 ## Моделі
+
+Тут — моделі каталогу; зв'язки решти показано на [схемі](#як-влаштовано), а правила описано в розділах нижче.
 
 - `Category`: `name`, унікальний `slug` для URL.
 - `Author`: `name`, `bio`.
@@ -686,7 +717,7 @@ stateDiagram-v2
 
 Мова за замовчуванням — українська (`LANGUAGE_CODE = "uk"`), доступна й
 англійська. `LocaleMiddleware` визначає мову за сесією/cookie/`Accept-Language`;
-перемикач `UK | EN` у шапці надсилає форму на `i18n/setlang/`. Перекладено моделі
+меню мови (`UK` / `EN`) у шапці надсилає форму на `i18n/setlang/`. Перекладено моделі
 (`verbose_name`), форми, шаблони (`{% translate %}`, `{% blocktranslate %}`
 із множиною), повідомлення у views та листи.
 Вихідні рядки в коді — англійські, переклади — у `locale/uk/LC_MESSAGES/django.po`
@@ -714,14 +745,14 @@ stateDiagram-v2
 Код — у застосунку `api/`, тести — у `tests/test_api.py`. Після оновлення коду
 встановіть залежності та застосуйте міграції (`cart_cartitem` створює таблиці кошика).
 
-![Swagger UI: розділи books, cart, categories, orders, token](docs/screenshots/swagger_ui.png)
+![Swagger UI: усі розділи API, методи розділу books](docs/screenshots/swagger_ui.png)
 
 | Адреса | Методи | Доступ |
 |---|---|---|
 | `/api/v1/token/`, `token/refresh/`, `token/verify/` | POST | усі |
 | `/api/v1/books/`, `books/<id>/` | GET | усі |
-| `/api/v1/books/<id>/recommendations/` | GET | усі |
 | | POST, PUT, PATCH, DELETE | дозвіл Django |
+| `/api/v1/books/<id>/recommendations/` | GET | усі |
 | `/api/v1/categories/`, `categories/<id>/` | GET | усі |
 | | POST, PUT, PATCH, DELETE | дозвіл Django |
 | `/api/v1/authors/`, `authors/<id>/` | GET | усі |
@@ -779,7 +810,7 @@ stateDiagram-v2
   У відповіді `authors` — список, `author` — ті самі імена одним рядком. Обкладинку (`cover`)
   надсилайте як `multipart/form-data`.
 - **Фільтри книг.** `category` (slug), `author` (частина імені), `author_id`, `publisher` (id), `language`,
-  `year_min`, `year_max`, `price_min`, `price_max`, `in_stock`, `search`,
+  `year_min`, `year_max`, `price_min`, `price_max`, `in_stock`, `on_sale`, `ebook`, `offer` (id), `search`,
   `ordering` (`title`, `price`, `stock`, `year`; `-price` — за спаданням).
 - **Фільтри замовлень.** `status`, `paid`, `created_after`, `created_before`, `search`, `ordering`.
 - **Throttling.** 1000 запитів на годину для анонімів, 5000 — для користувачів, 10 спроб входу
@@ -834,17 +865,19 @@ GitHub Actions (`.github/workflows/bookstore.yml`) на кожен PR запус
 | `api/` | REST API: серіалізатори, ViewSets, фільтри, права доступу |
 | `accounts/` | кастомний `User`, адреси, вхід, реєстрація та кабінет покупця |
 | `config/` | налаштування, URL, middleware логування запитів |
+| `scripts/` | `build_locale.py`: словник перекладів і збирання `.po`/`.mo` |
+| `gunicorn.conf.py` | налаштування сервера в Docker |
 | `locale/` | переклади uk/en (`.po`/`.mo`) |
 | `tests/` | інтеграційні pytest-тести, `factories.py` (factory-boy); юніт-тести — в `tests/unit/` |
-| `docs/` | звіт coverage (`coverage_report.txt`, `htmlcov/`) |
+| `docs/` | інструкції до аукціонів, скріншоти, звіт coverage (`coverage_report.txt`; `htmlcov/` — давніший, від 25.12.2026) |
 
 Усі views мають docstrings (що робить, метод, права, коди відповіді). Звіт про покриття:
-[docs/coverage_report.txt](docs/coverage_report.txt) — загалом ≈97%, моделі (`catalog/models.py`) за
-AI-згенерованими тестами — 95% (вимога ≥ 60%).
+[docs/coverage_report.txt](docs/coverage_report.txt) — загалом ≈98%. Моделі (`catalog/models.py`) —
+98% усіма тестами, 78% лише AI-згенерованими (вимога ≥ 60%).
 
 ## AI Usage
 
-Для покращення проєкту використано **Claude Code** (Claude Sonnet 5.5). Усе згенероване перевірялось
+Для покращення проєкту використано **Claude Code** (Claude Sonnet 5.5 і Claude Opus 5.6). Усе згенероване перевірялось
 вручну й тестами.
 
 - **Code review** трьох складних views (`create_order`, `order_pay`, `stripe_webhook`) — оригінальний код,
@@ -858,6 +891,8 @@ AI-згенерованими тестами — 95% (вимога ≥ 60%).
 
 ### Скріншоти прогону тестів
 
-![pytest: 167 passed, coverage 97%](docs/screenshots/pytest_result.png)
+Повний запуск на SQLite: 808 пройдено, 7 пропущено (одночасні дії, їх перевіряє PostgreSQL у GitHub Actions).
+
+![pytest: 808 passed, 7 skipped, coverage 98%](docs/screenshots/pytest_result.png)
 
 ![HTML coverage report](docs/screenshots/coverage_report.png)

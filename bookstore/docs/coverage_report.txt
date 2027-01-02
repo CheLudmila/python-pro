@@ -1,43 +1,86 @@
-# Full suite
-...................................................................... [ 41%]
-........................................................................ [ 85%]
-.........................                                                [100%]
 =============================== tests coverage ================================
 _______________ coverage: platform win32, python 3.13.3-final-0 _______________
-Name                     Stmts   Miss Branch BrPart  Cover   Missing
---------------------------------------------------------------------
-accounts\__init__.py         0      0      0      0   100%
-accounts\admin.py           10      0      0      0   100%
-accounts\forms.py            9      0      0      0   100%
-accounts\models.py           3      0      0      0   100%
-accounts\urls.py             7      0      0      0   100%
-catalog\__init__.py          0      0      0      0   100%
-catalog\admin.py            49      0      0      0   100%
-catalog\apps.py              3      0      0      0   100%
-catalog\async_views.py      37      0      8      0   100%
-catalog\cart.py             36      0      6      1    98%   29->exit
-catalog\checkout.py        123      1     28      3    97%   131->139, 208, 232->236
-catalog\forms.py            12      0      0      0   100%
-catalog\models.py           58      0      0      0   100%
-catalog\queries.py          11      0      2      0   100%
-catalog\urls.py              4      0      0      0   100%
-catalog\views.py            41      0      8      1    98%   21->29
-config\__init__.py           0      0      0      0   100%
-config\middleware.py        12      0      0      0   100%
-config\settings.py          44      4     10      5    83%   89, 99, 105, 168, 192->197
-config\urls.py               7      0      2      1    89%   30->exit
---------------------------------------------------------------------
-TOTAL                      466      5     64     11    97%
-Required test coverage of 70.0% reached. Total coverage: 96.98%
-167 passed, 2 subtests passed in 4.63s
 
-# AI-generated model tests only (tests/test_ai_models.py) -> catalog/models.py
-...................                                                      [100%]
-=============================== tests coverage ================================
-_______________ coverage: platform win32, python 3.13.3-final-0 _______________
-Name                Stmts   Miss Branch BrPart  Cover   Missing
----------------------------------------------------------------
-catalog\models.py      58      3      0      0    95%   20, 47, 64
----------------------------------------------------------------
-TOTAL                  58      3      0      0    95%
-19 passed in 0.59s
+Name                                                   Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------------------------
+accounts\__init__.py                                       0      0      0      0   100%
+accounts\admin.py                                         18      0      0      0   100%
+accounts\forms.py                                         50      0      8      0   100%
+accounts\models.py                                        56      0     10      0   100%
+accounts\urls.py                                           9      0      0      0   100%
+accounts\views.py                                         92      0      2      0   100%
+api\__init__.py                                            0      0      0      0   100%
+api\apps.py                                                3      0      0      0   100%
+api\auctions.py                                          149      0     10      0   100%
+api\exceptions.py                                          8      0      0      0   100%
+api\filters.py                                            61      0      0      0   100%
+api\permissions.py                                        12      0      0      0   100%
+api\serializers.py                                       374      1     40      2    99%   200, 287->291
+api\urls.py                                               28      0      0      0   100%
+api\views.py                                             433      0     26      0   100%
+auctions\__init__.py                                       0      0      0      0   100%
+auctions\admin.py                                         80      2      6      1    97%   63, 67, 77->exit
+auctions\apps.py                                           9      0      0      0   100%
+auctions\emails.py                                        55      2      2      0    96%   33-34
+auctions\forms.py                                         86      1     18      1    98%   58
+auctions\management\__init__.py                            0      0      0      0   100%
+auctions\management\commands\__init__.py                   0      0      0      0   100%
+auctions\management\commands\run_auctions.py              19      0      2      0   100%
+auctions\management\commands\runserver.py                  7      0      0      0   100%
+auctions\models.py                                       136      1     16      1    99%   168
+auctions\rules.py                                        187      0     66      0   100%
+auctions\urls.py                                           4      0      0      0   100%
+auctions\views.py                                        183      0     26      1    99%   255->257
+auctions\worker.py                                        20      5      4      1    67%   23-27
+catalog\__init__.py                                        0      0      0      0   100%
+catalog\admin.py                                         254      2      8      1    99%   153->exit, 341-342
+catalog\apps.py                                           34      0      8      1    98%   29->exit
+catalog\async_views.py                                    37      0      8      0   100%
+catalog\bonuses.py                                        55      1     18      1    97%   90
+catalog\cart.py                                          119      0     36      3    98%   82->exit, 133->exit, 171->167
+catalog\checkout.py                                      270      3     76      3    98%   102->exit, 111-112, 432, 464->466
+catalog\community.py                                      63      0     10      0   100%
+catalog\context_processors.py                             13      0      2      0   100%
+catalog\dashboard.py                                     189      0     50      0   100%
+catalog\demo_english.py                                    5      0      0      0   100%
+catalog\demo_payment.py                                   69      5     18      0    92%   102-106
+catalog\ebooks.py                                         41      0      6      0   100%
+catalog\emails.py                                         69      0     20      0   100%
+catalog\fields.py                                         37      0      6      0   100%
+catalog\forms.py                                         101      0     34      0   100%
+catalog\localized.py                                       8      0      0      0   100%
+catalog\loyalty.py                                        27      0      2      0   100%
+catalog\mail_console.py                                    8      0      0      0   100%
+catalog\management\__init__.py                             0      0      0      0   100%
+catalog\management\commands\__init__.py                    0      0      0      0   100%
+catalog\management\commands\cancel_expired_orders.py      18      0      2      0   100%
+catalog\management\commands\give_birthday_bonuses.py       8      0      0      0   100%
+catalog\management\commands\seed_demo.py                 136      0     56      2    99%   331->333, 343->341
+catalog\management\commands\seed_sales.py                 80      2     24      2    96%   43, 107
+catalog\management\commands\send_refunds.py                6      0      0      0   100%
+catalog\management\commands\send_stock_alerts.py           6      0      0      0   100%
+catalog\models.py                                        618     11     28      3    98%   51, 310, 364, 382, 486, 612, 634, 660, 1044, 1058, 1089
+catalog\news.py                                           40      0      8      0   100%
+catalog\offers.py                                         29      0      4      0   100%
+catalog\orders.py                                         71      1     30      1    98%   47
+catalog\pricing.py                                        89      0     26      0   100%
+catalog\queries.py                                        17      0      2      0   100%
+catalog\recommendations.py                                20      0      0      0   100%
+catalog\refunds.py                                       119      8     42      5    92%   80, 94-95, 111, 116, 153-154, 198
+catalog\reports.py                                        71      0      8      0   100%
+catalog\return_views.py                                   89      4      8      0    96%   86-87, 135-136
+catalog\returns.py                                       106      1     42      1    99%   34
+catalog\stock_alerts.py                                   39      0     12      1    98%   50->42
+catalog\templatetags\__init__.py                           0      0      0      0   100%
+catalog\templatetags\localized.py                          4      0      0      0   100%
+catalog\templatetags\pages.py                              7      0      0      0   100%
+catalog\urls.py                                            4      0      0      0   100%
+catalog\views.py                                          95      0      8      0   100%
+config\__init__.py                                         0      0      0      0   100%
+config\middleware.py                                      15      0      0      0   100%
+config\settings.py                                        81      8     20      8    84%   26->37, 43, 51-54, 124, 134, 140, 211, 313->319
+config\urls.py                                            10      0      4      2    86%   32->36, 36->exit
+--------------------------------------------------------------------------------------------------
+TOTAL                                                   5256     58    862     41    98%
+Required test coverage of 70.0% reached. Total coverage: 98.32%
+================= 808 passed, 7 skipped in 279.45s (0:04:39) ==================
